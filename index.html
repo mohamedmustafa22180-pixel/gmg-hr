@@ -8447,7 +8447,8 @@ function apply(){
   if(!O.tree)return 0;
   var map={},placed=0;
   O.tree.sectors.forEach(function(s){s.mgmts.forEach(function(m){m.depts.forEach(function(d){
-    map[d.name]={sec:s.name,mgmt:m.name,head:(d.head&&d.head.name)||(m.head&&m.head.name)||(s.head&&s.head.name)||''};
+    var rec={sec:s.name,mgmt:m.name,head:(d.head&&d.head.name)||(m.head&&m.head.name)||(s.head&&s.head.name)||''};
+    nodeNames(d).forEach(function(nm){if(!map[nm])map[nm]=rec});
   })})});
   employees.forEach(function(e){
     var hit=map[String(e.dept||'').trim()];
@@ -8481,7 +8482,7 @@ function find(level,id){
       if(level==='mgmt'&&m.id===id)out={node:m,parent:s,level:'mgmt'};
       m.depts.forEach(function(d){
         if(level==='dept'&&d.id===id)out={node:d,parent:m,level:'dept'};
-        (d.jobs||[]).forEach(function(j){if(level==='job'&&j.id===id)out={node:j,parent:d,level:'job'}});
+        (d.jobs||[]).forEach(function(j){if(level==='job'&&j.id===id)out={node:j,parent:d,level:'job'};(j.jobs||[]).forEach(function(k){if(level==='job'&&k.id===id)out={node:k,parent:j,level:'job'}})});
       });
     });
   });
@@ -8496,6 +8497,8 @@ function ensureRoot(){
 }
 function countAll(){return employees.length}
 function countIn(fn){return employees.filter(fn).length}
+function nodeNames(n){var a=[String((n&&n.name)||'').trim()].concat(((n&&n.alias)||[]).map(function(x){return String(x).trim()}));((n&&n.jobs)||[]).forEach(function(j){a=a.concat(nodeNames(j))});return a.filter(Boolean)}
+function countNode(n){var ns=nodeNames(n);return countIn(function(e){return ns.indexOf(String(e.dept||'').trim())>=0})}
 
 function headOpts(cur){
   var o=[['','— بدون مسئول —']];
@@ -8620,13 +8623,19 @@ function sectorLi(s){
       if(!O.collapsed[m.id]){
         h+='<ul>';
         m.depts.forEach(function(d){
-          var cD=countIn(function(e){return String(e.dept||'').trim()===d.name});
+          var cD=countNode(d);
           h+='<li>'+box('dept',d,cD,{kids:(d.jobs||[]).length>0,open:!O.collapsed[d.id]});
           if(!O.collapsed[d.id]&&(d.jobs||[]).length){
             h+='<ul>';
             d.jobs.forEach(function(j){
-              var cJ=countIn(function(e){return String(e.dept||'').trim()===d.name&&String(e.job||'').trim()===j.name});
-              h+='<li>'+box('job',j,cJ,null)+'</li>';
+              var cJ=countNode(j);
+              h+='<li>'+box('job',j,cJ,{kids:(j.jobs||[]).length>0,open:!O.collapsed[j.id]});
+              if((j.jobs||[]).length&&!O.collapsed[j.id]){
+                h+='<ul>';
+                j.jobs.forEach(function(k){h+='<li>'+box('job',k,countNode(k),null)+'</li>'});
+                h+='</ul>';
+              }
+              h+='</li>';
             });
             h+='</ul>';
           }
@@ -8702,13 +8711,16 @@ function paint(){
       rows+='<tr><td>إدارة</td><td style="padding-right:22px">↳ <b>'+esc(m.name)+'</b></td><td>'+head(m.head)+'</td><td>'+cM+'</td><td>'+btn('org-add:dept:'+m.id,'➕ قسم','btn')+' '+btn('org-edit:mgmt:'+m.id,'تعديل')+' '+btn('org-del:mgmt:'+m.id,'حذف','danger')+'</td></tr>';
       m.depts.forEach(function(d){
         nD++;
-        var cD=countIn(function(e){return String(e.dept||'').trim()===d.name});
+        var cD=countNode(d);
         if(cD)placed+=0;
         rows+='<tr><td>قسم</td><td style="padding-right:44px">↳ '+esc(d.name)+'</td><td>'+head(d.head)+'</td><td>'+cD+'</td><td>'+btn('org-add:job:'+d.id,'➕ وظيفة','btn')+' '+btn('org-edit:dept:'+d.id,'تعديل')+' '+btn('org-del:dept:'+d.id,'حذف','danger')+'</td></tr>';
         (d.jobs||[]).forEach(function(j){
           nJ++;
-          var cJ=countIn(function(e){return String(e.dept||'').trim()===d.name&&String(e.job||'').trim()===j.name});
-          rows+='<tr><td>وظيفة</td><td style="padding-right:66px">• '+esc(j.name)+'</td><td>'+(j.head&&j.head.name?esc(j.head.name):'<span class="muted">—</span>')+'</td><td>'+cJ+'</td><td>'+btn('org-edit:job:'+j.id,'تعديل')+' '+btn('org-del:job:'+j.id,'حذف','danger')+'</td></tr>';
+          rows+='<tr><td>وظيفة</td><td style="padding-right:66px">• '+esc(j.name)+'</td><td>'+(j.head&&j.head.name?esc(j.head.name):'<span class="muted">—</span>')+'</td><td>'+countNode(j)+'</td><td>'+btn('org-edit:job:'+j.id,'تعديل')+' '+btn('org-del:job:'+j.id,'حذف','danger')+'</td></tr>';
+          (j.jobs||[]).forEach(function(k){
+            nJ++;
+            rows+='<tr><td>وظيفة فرعية</td><td style="padding-right:88px">◦ '+esc(k.name)+'</td><td>'+(k.head&&k.head.name?esc(k.head.name):'<span class="muted">—</span>')+'</td><td>'+countNode(k)+'</td><td>'+btn('org-edit:job:'+k.id,'تعديل')+' '+btn('org-del:job:'+k.id,'حذف','danger')+'</td></tr>';
+          });
         });
       });
     });
