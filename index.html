@@ -8125,7 +8125,7 @@ function build(){
   (S.pens||[]).forEach(function(p){if(!p||!p.id)return;add('pensions',p.id,{id:String(p.id),employee_code:txt(p.code),reason:txt(p.reason),date:dstr(p.date),days:num(p.days),source:txt(p.src),month:txt(p.month),data:p})});
   (S.missions||[]).forEach(function(m){if(!m||!m.id)return;add('missions',m.id,{id:String(m.id),employee_code:txt(m.code),date:dstr(m.date),from_date:dstr(m.from),to_date:dstr(m.to),hours:num(m.hours),place:txt(m.place),reason:txt(m.reason),status:txt(m.status),data:m})});
   (S.insSettings||[]).forEach(function(r){if(!r||!r.id)return;add('insurance_settings',r.id,{id:String(r.id),type:txt(r.type),effective_from:dstr(r.effective_from),worker_pct:num(r.worker_pct),employer_pct:num(r.employer_pct),min_wage:num(r.min_wage),max_wage:num(r.max_wage),exempt_cap_pct:num(r.exempt_cap_pct),data:r})});
-  [['leaveSettings',S.leaveSettings],['payLock',S.payLock],['carryReview',S.carryReview],['leaveTypes',S.leaveTypes],['imports',S.imports],['leaveAdj',S.leaveAdj],['rates',S.rates],['leaveMeta',S.leaveMeta]].forEach(function(p){if(p[1]!==undefined&&p[1]!==null)add('app_settings',p[0],{key:p[0],value:p[1]})});
+  [['leaveSettings',S.leaveSettings],['payLock',S.payLock],['carryReview',S.carryReview],['leaveTypes',S.leaveTypes],['imports',S.imports],['leaveAdj',S.leaveAdj],['rates',S.rates],['leaveMeta',S.leaveMeta],['orgTree',S.orgTree]].forEach(function(p){if(p[1]!==undefined&&p[1]!==null)add('app_settings',p[0],{key:p[0],value:p[1]})});
   var addon=gj('gmg_addon_v1',null);if(addon)add('app_settings','addon',{key:'addon',value:addon});
   var pay=S.pay||{};Object.keys(pay).forEach(function(m){var o=pay[m]||{};Object.keys(o).forEach(function(c){add('payroll',m+'|'+c,{month:m,employee_code:String(c),data:o[c]})})});
   var eff=S.eff||{};Object.keys(eff).forEach(function(m){var o=eff[m]||{};Object.keys(o).forEach(function(c){add('efficiency',m+'|'+c,{month:m,employee_code:String(c),data:o[c]})})});
@@ -8192,7 +8192,7 @@ async function pullAll(){
   S.pay=pay;S.eff=eff;
   D.app_settings.forEach(function(r){var k=r.key,v=r.value;if(k==='addon'){try{localStorage.setItem('gmg_addon_v1',JSON.stringify(v))}catch(e){}}
     else if(k==='leaveSettings')S.leaveSettings=v;else if(k==='payLock')S.payLock=v;else if(k==='carryReview')S.carryReview=v;
-    else if(k==='leaveTypes')S.leaveTypes=v;else if(k==='imports')S.imports=v;else if(k==='leaveAdj')S.leaveAdj=v;else if(k==='rates')S.rates=v;});
+    else if(k==='leaveTypes')S.leaveTypes=v;else if(k==='imports')S.imports=v;else if(k==='leaveAdj')S.leaveAdj=v;else if(k==='rates')S.rates=v;else if(k==='orgTree')S.orgTree=v;});
   C.suppress=true;
   try{
     localStorage.setItem('gmg_hr_v3',JSON.stringify(S));
@@ -8361,6 +8361,241 @@ async function boot(){
   }
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+
+</script>
+<script id="gmgorg">
+/* ===== GMG — الهيكل الوظيفي (قطاع ← إدارة ← قسم ← وظيفة) ===== */
+(function(){
+'use strict';
+var MG={'شطف سيكوريت':'إدارة الإنتاج','تقطيع':'إدارة الإنتاج','التربلكس':'إدارة الإنتاج','الفرز':'إدارة الإنتاج',
+'فرن الملاكي':'إدارة الإنتاج','فرن سيكوريت':'إدارة الإنتاج','فرن الاتوبيس':'إدارة الإنتاج','شطف تربلكس':'إدارة الإنتاج',
+'السيكوريت':'إدارة الإنتاج','سيكوريت':'إدارة الإنتاج','شطف السيكوريت':'إدارة الإنتاج','الفاكيوم':'إدارة الإنتاج',
+'الثلاجة':'إدارة الإنتاج','فرن تام جلاس':'إدارة الإنتاج','مناولة تربلكس':'إدارة الإنتاج','اسطمبات':'إدارة الإنتاج',
+'الطباعة':'إدارة الطباعة','الصيانة':'إدارة الصيانة','ورشة الحدادة':'إدارة الصيانة','ورشة النجارة':'إدارة الصيانة',
+'المشتريات':'إدارة المشتريات','الفنية':'إدارة المصنع',
+'الخدمات':'إدارة الخدمات','النظافة':'إدارة الخدمات','الحركة':'إدارة الخدمات','الامن':'إدارة الأمن',
+'الشئون الادارية':'إدارة الشئون الإدارية','ادارة':'إدارة الشئون الإدارية',
+'المبيعات والتسويق':'إدارة المبيعات','المخازن':'إدارة المخازن','مخزن المنتج التام':'إدارة المخازن',
+'الجودة':'إدارة الجودة','جودة':'إدارة الجودة','المالية':'إدارة المالية','الحسابات':'إدارة المالية'};
+var SECT={'إدارة الإنتاج':'القطاع الفني','إدارة الطباعة':'القطاع الفني','إدارة الصيانة':'القطاع الفني',
+'إدارة المشتريات':'القطاع الفني','إدارة المصنع':'القطاع الفني','إدارة الخدمات':'القطاع الإداري',
+'إدارة الأمن':'القطاع الإداري','إدارة الشئون الإدارية':'القطاع الإداري','إدارة المبيعات':'القطاع التجاري',
+'إدارة المخازن':'القطاع التجاري','إدارة الجودة':'قطاع الجودة','إدارة المالية':'القطاع المالي'};
+var ORDER=['القطاع الفني','القطاع الإداري','القطاع التجاري','قطاع الجودة','القطاع المالي'];
+var uid=function(p){return p+Date.now().toString(36)+Math.floor(Math.random()*900+100)};
+var O=window.GMGORG={tree:null,tab:-1};
+
+function snap(){try{return JSON.parse(localStorage.getItem('gmg_hr_v3')||'{}')||{}}catch(e){return{}}}
+function loadTree(){var s=snap();if(s.orgTree&&Array.isArray(s.orgTree.sectors)){O.tree=s.orgTree;return O.tree}return null}
+function headOfDept(d){
+  var cand=employees.filter(function(e){return e.dept===d&&/رئيس|مدير|مشرف|نائب|مسئول/.test(String(e.job||''))});
+  if(!cand.length)return {code:'',name:''};
+  var rank=function(e){var j=String(e.job||'');return /مدير/.test(j)&&!/نائب/.test(j)?0:/رئيس/.test(j)?1:/مشرف/.test(j)?2:/نائب/.test(j)?3:4};
+  cand.sort(function(a,b){return rank(a)-rank(b)});
+  return {code:cand[0].c,name:cand[0].n};
+}
+function seed(){
+  var byS={},seen={};
+  employees.forEach(function(e){
+    var d=String(e.dept||'').trim();if(!d)return;
+    var mg=MG[d]||'إدارة غير مصنفة',sec=SECT[mg]||'القطاع الإداري';
+    byS[sec]=byS[sec]||{};byS[sec][mg]=byS[sec][mg]||{};
+    byS[sec][mg][d]=byS[sec][mg][d]||{};
+    var j=String(e.job||'').trim();if(j)byS[sec][mg][d][j]=1;
+  });
+  var sectors=[];
+  ORDER.forEach(function(sec){
+    var ms=byS[sec];if(!ms)return;
+    var mgmts=[];
+    Object.keys(ms).sort().forEach(function(mg){
+      var depts=[];
+      Object.keys(ms[mg]).sort().forEach(function(d){
+        depts.push({id:uid('D'),name:d,head:headOfDept(d),jobs:Object.keys(ms[mg][d]).sort().map(function(j){return {id:uid('J'),name:j,head:{code:'',name:''}}})});
+      });
+      mgmts.push({id:uid('M'),name:mg,head:{code:'',name:''},depts:depts});
+    });
+    sectors.push({id:uid('S'),name:sec,head:{code:'',name:''},mgmts:mgmts});
+  });
+  O.tree={sectors:sectors};
+  return O.tree;
+}
+function derive(){
+  var st=O.tree?O.tree.sectors.map(function(s){
+    var depts=[];s.mgmts.forEach(function(m){m.depts.forEach(function(d){depts.push(d.name)})});
+    return {mgmt:s.name,depts:depts};
+  }):[];
+  try{orgStruct=st}catch(e){}
+  try{localStorage.setItem('gmg_org',JSON.stringify(st))}catch(e){}
+}
+function apply(){
+  if(!O.tree)return 0;
+  var map={},placed=0;
+  O.tree.sectors.forEach(function(s){s.mgmts.forEach(function(m){m.depts.forEach(function(d){
+    map[d.name]={sec:s.name,mgmt:m.name,head:(d.head&&d.head.name)||(m.head&&m.head.name)||(s.head&&s.head.name)||''};
+  })})});
+  employees.forEach(function(e){
+    var hit=map[String(e.dept||'').trim()];
+    if(!hit)return;
+    placed++;
+    if(e.sec!==hit.sec)e.sec=hit.sec;
+    if(e.mgmt!==hit.mgmt)e.mgmt=hit.mgmt;
+    if(hit.head&&e.manager!==hit.head)e.manager=hit.head;
+  });
+  return placed;
+}
+function saveOrg(){
+  derive();apply();
+  var s=snap();s.orgTree=O.tree;
+  try{localStorage.setItem('gmg_hr_v3',JSON.stringify(s))}catch(e){}
+  try{save()}catch(e){}
+  try{render()}catch(e){}
+}
+function find(level,id){
+  var out=null;
+  (O.tree?sectors():[]).forEach(function(s){});
+  function walk(){}
+  if(!O.tree)return null;
+  O.tree.sectors.forEach(function(s){
+    if(level==='sector'&&s.id===id)out={node:s,parent:null,level:'sector'};
+    s.mgmts.forEach(function(m){
+      if(level==='mgmt'&&m.id===id)out={node:m,parent:s,level:'mgmt'};
+      m.depts.forEach(function(d){
+        if(level==='dept'&&d.id===id)out={node:d,parent:m,level:'dept'};
+        (d.jobs||[]).forEach(function(j){if(level==='job'&&j.id===id)out={node:j,parent:d,level:'job'}});
+      });
+    });
+  });
+  return out;
+}
+function sectors(){return O.tree?O.tree.sectors:[]}
+function countIn(fn){return employees.filter(fn).length}
+
+function headOpts(cur){
+  var o=[['','— بدون مسئول —']];
+  employees.slice().sort(function(a,b){return String(a.n).localeCompare(String(b.n))}).forEach(function(e){o.push([e.c,e.c+' — '+e.n])});
+  return o;
+}
+function headVal(h){
+  var fd=h||{};
+  if(fd.code)return fd.code;
+  return '';
+}
+function formFor(level,node,parent){
+  var n=node||{name:'',head:{code:'',name:''}};
+  var t={sector:'القطاع',mgmt:'الإدارة',dept:'القسم',job:'الوظيفة'}[level];
+  var html=field('اسم '+t,'name',n.name||'')+field('المسئول','head',headVal(n.head),'text',headOpts());
+  if(level==='job')html=field('اسم الوظيفة','name',n.name||'');
+  openModal((node?'تعديل ':'إضافة ')+t,html,function(fd){
+    var name=String(fd.get('name')||'').trim();
+    if(!name){alert('اكتب الاسم.');return}
+    var hc=String(fd.get('head')||''),emp=hc?employeeByCode(hc):null;
+    var head={code:hc,name:emp?emp.n:(node&&node.head?node.head.name:'')};
+    if(node){node.name=name;if(level!=='job')node.head=head}
+    else{
+      var nn={id:uid(level[0].toUpperCase()),name:name,head:head};
+      if(level==='sector'){nn.mgmts=[];sectors().push(nn)}
+      else if(level==='mgmt'){nn.depts=[];parent.mgmts.push(nn)}
+      else if(level==='dept'){nn.jobs=[];parent.depts.push(nn)}
+      else{parent.jobs=parent.jobs||[];parent.jobs.push({id:uid('J'),name:name})}
+    }
+    saveOrg();
+  });
+}
+function del(level,id){
+  var f=find(level,id);if(!f)return;
+  var node=f.node;
+  var msg=level==='sector'?('حذف القطاع «'+node.name+'» وكل ما تحته؟'):level==='mgmt'?('حذف الإدارة «'+node.name+'» وأقسامها؟'):level==='dept'?('حذف القسم «'+node.name+'»؟'):('حذف الوظيفة «'+node.name+'»؟');
+  if(level==='dept'){
+    var n=countIn(function(e){return String(e.dept||'').trim()===node.name});
+    if(n)msg+='\n'+n+' موظف مرتبط بالقسم ده. هيفضلوا في ملفاتهم لكن مش هيكونوا جوه الشجرة.';
+  }
+  if(!confirm(msg))return;
+  if(level==='sector')O.tree.sectors=O.tree.sectors.filter(function(x){return x.id!==id});
+  else if(level==='mgmt')f.parent.mgmts=f.parent.mgmts.filter(function(x){return x.id!==id});
+  else if(level==='dept')f.parent.depts=f.parent.depts.filter(function(x){return x.id!==id});
+  else f.parent.jobs=(f.parent.jobs||[]).filter(function(x){return x.id!==id});
+  saveOrg();
+}
+
+function paint(){
+  if(!O.tree||!O.tree.sectors||!O.tree.sectors.length){seed();derive();apply();try{var _s=snap();_s.orgTree=O.tree;localStorage.setItem('gmg_hr_v3',JSON.stringify(_s));save()}catch(e){}}
+  else{derive();apply()}
+  var rows='',nS=0,nM=0,nD=0,nJ=0,placed=0;
+  var head=function(h){return h&&h.name?esc(h.name):'<span class="muted">—</span>'};
+  var btn=function(a,t,c){return '<button class="btn '+(c||'alt')+' small" data-action="'+a+'">'+t+'</button>'};
+  O.tree.sectors.forEach(function(s){
+    nS++;
+    var cS=countIn(function(e){return String(e.sec||'')===s.name});
+    rows+='<tr style="background:#eef3f4"><td><b>قطاع</b></td><td><b>'+esc(s.name)+'</b></td><td>'+head(s.head)+'</td><td>'+cS+'</td><td>'+btn('org-add:mgmt:'+s.id,'➕ إدارة','btn')+' '+btn('org-edit:sector:'+s.id,'تعديل')+' '+btn('org-del:sector:'+s.id,'حذف','danger')+'</td></tr>';
+    s.mgmts.forEach(function(m){
+      nM++;
+      var cM=countIn(function(e){return String(e.mgmt||'')===m.name});
+      rows+='<tr><td>إدارة</td><td style="padding-right:22px">↳ <b>'+esc(m.name)+'</b></td><td>'+head(m.head)+'</td><td>'+cM+'</td><td>'+btn('org-add:dept:'+m.id,'➕ قسم','btn')+' '+btn('org-edit:mgmt:'+m.id,'تعديل')+' '+btn('org-del:mgmt:'+m.id,'حذف','danger')+'</td></tr>';
+      m.depts.forEach(function(d){
+        nD++;
+        var cD=countIn(function(e){return String(e.dept||'').trim()===d.name});
+        if(cD)placed+=0;
+        rows+='<tr><td>قسم</td><td style="padding-right:44px">↳ '+esc(d.name)+'</td><td>'+head(d.head)+'</td><td>'+cD+'</td><td>'+btn('org-add:job:'+d.id,'➕ وظيفة','btn')+' '+btn('org-edit:dept:'+d.id,'تعديل')+' '+btn('org-del:dept:'+d.id,'حذف','danger')+'</td></tr>';
+        (d.jobs||[]).forEach(function(j){
+          nJ++;
+          var cJ=countIn(function(e){return String(e.dept||'').trim()===d.name&&String(e.job||'').trim()===j.name});
+          rows+='<tr><td>وظيفة</td><td style="padding-right:66px">• '+esc(j.name)+'</td><td>'+(j.head&&j.head.name?esc(j.head.name):'<span class="muted">—</span>')+'</td><td>'+cJ+'</td><td>'+btn('org-edit:job:'+j.id,'تعديل')+' '+btn('org-del:job:'+j.id,'حذف','danger')+'</td></tr>';
+        });
+      });
+    });
+  });
+  var deptNames={};O.tree.sectors.forEach(function(s){s.mgmts.forEach(function(m){m.depts.forEach(function(d){deptNames[d.name]=1})})});
+  var unplaced=employees.filter(function(e){return !deptNames[String(e.dept||'').trim()]});
+  var tHtml='<table><thead><tr><th>المستوى</th><th>الاسم</th><th>المسئول</th><th>عدد الموظفين</th><th>إجراء</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5" class="empty">لا توجد بيانات</td></tr>')+'</tbody></table>';
+  if(unplaced.length){
+    tHtml+='<div class="section-title" style="margin-top:14px">موظفون خارج الشجرة ('+unplaced.length+')</div><div class="muted" style="margin-bottom:6px">قسمهم مش موجود في الشجرة. ضيف القسم أو عدّل قسم الموظف من شاشة العاملين.</div><div style="max-height:220px;overflow:auto"><table><thead><tr><th>الكود</th><th>الاسم</th><th>القسم في الملف</th><th>الوظيفة</th></tr></thead><tbody>'+
+      unplaced.slice(0,200).map(function(e){return '<tr><td>'+esc(e.c)+'</td><td>'+esc(e.n)+'</td><td>'+esc(e.dept||'—')+'</td><td>'+esc(e.job||'—')+'</td></tr>'}).join('')+'</tbody></table></div>';
+  }
+  try{
+    $('sectionTitle').textContent='الهيكل الوظيفي';
+    $('sectionDesc').textContent='قطاع ← إدارة ← قسم ← وظيفة، ولكل مستوى مسئول. مكان الموظف في الشجرة بيحدد القطاع والإدارة والقسم ورئيس القسم في كل الشاشات.';
+    $('mainActions').innerHTML='<button class="btn" data-action="org-add:sector:0">➕ قطاع</button><button class="btn gold" data-action="org-reseed">↻ إعادة بناء من بيانات الموظفين</button><button class="btn alt" data-action="print">🖨 طباعة</button>';
+    kpis([['القطاعات',nS],['الإدارات',nM],['الأقسام',nD],['الوظائف',nJ],['موظفون داخل الشجرة',employees.length-unplaced.length],['خارج الشجرة',unplaced.length]]);
+    $('chips').innerHTML='';$('extra').innerHTML='';
+    $('table').innerHTML=tHtml;
+    $('note').textContent='المسئول المختار في القسم بيتحول تلقائيًا لرئيس القسم في ملف كل موظف تابع له. تغيير القسم من ملف الموظف بيحدّث القطاع والإدارة ورئيس القسم من الشجرة.';
+  }catch(e){console.warn(e)}
+}
+
+document.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('[data-action]'):null;if(!b)return;
+  var a=b.dataset.action||'';if(a.indexOf('org-')!==0)return;
+  ev.preventDefault();ev.stopPropagation();
+  if(a==='org-add:sector:0'){formFor('sector',null,null)}
+  else if(a==='org-reseed'){if(confirm('إعادة بناء الشجرة من أقسام ووظائف الموظفين؟ الشجرة الحالية هتتستبدل.')){seed();saveOrg();toast('✅ اتعملت الشجرة من بيانات الموظفين')}}
+  else if(a.indexOf('org-add:')===0){var p=a.split(':');var lv=p[1],pid=p[2];var f=find(lv==='mgmt'?'sector':lv==='dept'?'mgmt':'dept',pid);if(f)formFor(lv,null,f.node)}
+  else if(a.indexOf('org-edit:')===0){var q=a.split(':');var g=find(q[1],q[2]);if(g)formFor(q[1],g.node,g.parent)}
+  else if(a.indexOf('org-del:')===0){var r=a.split(':');del(r[1],r[2])}
+},true);
+
+/* ---- الربط: الشاشة والموضع ---- */
+try{
+  if(typeof tabs!=='undefined'&&tabs.indexOf('الهيكل الوظيفي')<0){tabs.push('الهيكل الوظيفي');if(typeof TAB_EMO!=='undefined')TAB_EMO.push('🏗️')}
+  O.tab=(typeof tabs!=='undefined')?tabs.indexOf('الهيكل الوظيفي'):-1;
+}catch(e){}
+
+var _render=window.render;
+window.render=function(){
+  var r=_render.apply(this,arguments);
+  try{if(typeof current!=='undefined'&&current===O.tab&&typeof session!=='undefined'&&session)paint()}catch(e){console.warn('org paint',e)}
+  return r;
+};
+var _save=window.save;
+window.save=function(){
+  try{if(O.tree){derive();apply()}}catch(e){}
+  return _save.apply(this,arguments);
+};
+/* تحميل/تهيئة */
+setTimeout(function(){
+  try{ if(loadTree()){derive();apply()} }catch(e){console.warn('org init',e)}
+},2000);
+window.GMGORG.paint=paint;window.GMGORG.seed=seed;window.GMGORG.getTree=function(){return O.tree};
 })();
 
 </script>
