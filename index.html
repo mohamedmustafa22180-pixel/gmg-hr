@@ -8343,6 +8343,20 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 C.push=push;C.pull=pullAll;C.signIn=signIn;C.signUp=signUp;C.signOut=function(){setSess(null);location.reload()};
 C.gate=showGate;C.enter=enterApp;C.status_line=function(){return {on:C.on,lastPush:C.lastPush,lastErr:C.lastErr}};
 
+/* ---------- تسجيل الخروج من داخل النظام يرجع لصفحة الدخول السحابية ---------- */
+document.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('#homeBtn'):null;
+  if(!b)return;
+  setTimeout(function(){
+    try{ if(!C.on&&!getSess())return;
+      var L=el('landing');if(L)L.style.display='none';
+      try{if(typeof session!=='undefined')session=null}catch(e){}
+      setSess(null);C.on=false;C.profile=null;C.snap={};
+      showGate('اتفضل سجّل دخولك تاني.');
+    }catch(e){}
+  },120);
+},true);
+
 /* ---------- البدء ---------- */
 async function boot(){
   injectUI();
