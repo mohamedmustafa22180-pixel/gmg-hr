@@ -8725,7 +8725,7 @@ function paint(){
       });
     });
   });
-  var deptNames={};O.tree.sectors.forEach(function(s){s.mgmts.forEach(function(m){m.depts.forEach(function(d){deptNames[d.name]=1})})});
+  var deptNames={};O.tree.sectors.forEach(function(s){s.mgmts.forEach(function(m){m.depts.forEach(function(d){nodeNames(d).forEach(function(nm){deptNames[nm]=1})})})});
   var unplaced=employees.filter(function(e){return !deptNames[String(e.dept||'').trim()]});
   var tHtml='<table><thead><tr><th>المستوى</th><th>الاسم</th><th>المسئول</th><th>عدد الموظفين</th><th>إجراء</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5" class="empty">لا توجد بيانات</td></tr>')+'</tbody></table>';
   if(unplaced.length){
