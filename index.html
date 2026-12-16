@@ -8398,7 +8398,7 @@ var SECT={'إدارة الإنتاج':'القطاع الفني','إدارة ال
 'إدارة المخازن':'القطاع التجاري','إدارة الجودة':'قطاع الجودة','إدارة المالية':'القطاع المالي'};
 var ORDER=['القطاع الفني','القطاع الإداري','القطاع التجاري','قطاع الجودة','القطاع المالي'];
 var uid=function(p){return p+Date.now().toString(36)+Math.floor(Math.random()*900+100)};
-var O=window.GMGORG={tree:null,tab:-1};
+var O=window.GMGORG={tree:null,tab:-1,view:(function(){try{return localStorage.getItem('gmg_orgview')||'chart'}catch(e){return 'chart'}})(),collapsed:{},sector:''};
 
 function snap(){try{return JSON.parse(localStorage.getItem('gmg_hr_v3')||'{}')||{}}catch(e){return{}}}
 function loadTree(){var s=snap();if(s.orgTree&&Array.isArray(s.orgTree.sectors)){O.tree=s.orgTree;return O.tree}return null}
@@ -8532,6 +8532,101 @@ function del(level,id){
   saveOrg();
 }
 
+function css(){
+  if(document.getElementById('orgcss'))return;
+  var st=document.createElement('style');st.id='orgcss';
+  st.textContent=[
+  '.ocwrap{overflow:auto;padding:8px 4px 18px;background:#fff;border:1px solid #e3e8ea;border-radius:14px}',
+  '.oc{display:flex;justify-content:center;min-width:max-content;padding:6px 10px;direction:rtl}',
+  '.oc ul{display:flex;justify-content:center;gap:10px;position:relative;padding:20px 0 0;margin:0;list-style:none}',
+  '.oc li{list-style:none;position:relative;padding:0 6px;text-align:center;display:flex;flex-direction:column;align-items:center}',
+  '.oc li::before,.oc li::after{content:"";position:absolute;top:0;right:50%;border-top:2px solid #b9c6c9;width:50%;height:20px}',
+  '.oc li::after{right:auto;left:50%;border-left:2px solid #b9c6c9}',
+  '.oc li:only-child::before,.oc li:only-child::after{display:none}',
+  '.oc li:only-child{padding-top:0}',
+  '.oc li:first-child::before,.oc li:last-child::after{border:0 none}',
+  '.oc li:last-child::before{border-right:2px solid #b9c6c9;border-radius:0 8px 0 0}',
+  '.oc li:first-child::after{border-radius:8px 0 0 0}',
+  '.oc ul ul::before{content:"";position:absolute;top:0;right:50%;border-right:2px solid #b9c6c9;width:0;height:20px}',
+  '.ocbox{position:relative;min-width:132px;max-width:190px;border-radius:12px;padding:8px 10px 9px;font-size:12.5px;line-height:1.5;box-shadow:0 2px 8px rgba(14,59,67,.08);border:1.5px solid transparent;cursor:pointer;transition:transform .12s}',
+  '.ocbox:hover{transform:translateY(-1px)}',
+  '.ocbox b{display:block;font-size:13px;color:#0E3B43;word-break:break-word}',
+  '.ocbox .och{display:block;color:#4a5d61;font-size:11.5px;margin-top:2px;min-height:15px}',
+  '.ocbox .occ{display:inline-block;margin-top:5px;font-size:10.5px;background:rgba(255,255,255,.65);border-radius:999px;padding:1px 8px;color:#234}',
+  '.ocbox .ocacts{position:absolute;top:-10px;left:-6px;display:none;gap:2px;background:#fff;border:1px solid #dde3e5;border-radius:9px;padding:2px}',
+  '.ocbox:hover .ocacts{display:flex}',
+  '.ocbox .ocacts button{border:0;background:#f4f7f8;border-radius:7px;width:22px;height:22px;font-size:12px;cursor:pointer;line-height:1}',
+  '.ocbox .ocacts button:hover{background:#e6eef0}',
+  '.ocbox .octg{position:absolute;bottom:-9px;right:-6px;width:18px;height:18px;border-radius:50%;background:#fff;border:1px solid #cfd8da;font-size:10px;line-height:16px;text-align:center;color:#456}',
+  '.lvl-sector{background:#0E3B43;border-color:#0E3B43}.lvl-sector b{color:#fff}.lvl-sector .och{color:#d7e3e5}.lvl-sector .occ{background:rgba(255,255,255,.18);color:#fff}',
+  '.lvl-mgmt{background:#dbe9ec;border-color:#b7d2d8}',
+  '.lvl-dept{background:#f6efdd;border-color:#e3cf9e}',
+  '.lvl-job{background:#fff;border-color:#dde3e5}',
+  '.ocbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}',
+  '.ocbar .chip{padding:6px 11px;border-radius:999px;border:1px solid #cfd8da;background:#fff;font-size:12px;cursor:pointer}',
+  '.ocbar .chip.active{background:#0E3B43;color:#fff;border-color:#0E3B43}'
+  ].join('\n');
+  document.head.appendChild(st);
+}
+function headTxt(h){return (h&&h.name)?esc(h.name):'—'}
+function box(lv,node,cnt,extra){
+  var cls=lv==='sector'?'lvl-sector':lv==='mgmt'?'lvl-mgmt':lv==='dept'?'lvl-dept':'lvl-job';
+  var can=lv!=='job';
+  var acts='<div class="ocacts">'
+    +(lv==='sector'?'<button title="إدارة" data-action="org-add:mgmt:'+node.id+'">＋</button>':'')
+    +(lv==='mgmt'?'<button title="قسم" data-action="org-add:dept:'+node.id+'">＋</button>':'')
+    +(lv==='dept'?'<button title="وظيفة" data-action="org-add:job:'+node.id+'">＋</button>':'')
+    +'<button title="تعديل" data-action="org-edit:'+lv+':'+node.id+'">✎</button>'
+    +'<button title="حذف" data-action="org-del:'+lv+':'+node.id+'">✕</button></div>';
+  var kids=extra&&extra.kids;
+  var tg=kids?'<span class="octg">'+(extra.open?'−':'+')+'</span>':'';
+  return '<div class="ocbox '+cls+'" data-action="org-toggle:'+lv+':'+node.id+'">'+acts+'<b>'+esc(node.name)+'</b><span class="och">'+(lv==='job'?'':headTxt(node.head))+'</span><span class="occ">'+(cnt||0)+' موظف</span>'+tg+'</div>';
+}
+function chartHTML(){
+  if(!O.initd){O.initd=1;O.tree.sectors.forEach(function(s){s.mgmts.forEach(function(m){m.depts.forEach(function(d){O.collapsed[d.id]=1})})})}
+  var sel=O.sector||'';
+  var chips='<div class="ocbar"><span class="muted" style="font-size:12px">عرض:</span>'
+    +'<button class="chip '+(sel===''?'active':'')+'" data-action="org-filter:">الكل</button>'
+    +O.tree.sectors.map(function(s){return '<button class="chip '+(sel===s.name?'active':'')+'" data-action="org-filter:'+esc(s.name)+'">'+esc(s.name)+'</button>'}).join('')
+    +'<span style="flex:1"></span>'
+    +'<button class="chip" data-action="org-expand">توسيع الكل</button><button class="chip" data-action="org-collapse">طي الكل</button>'
+    +'<button class="chip" data-action="org-view:table">عرض جدول</button></div>';
+  var html='<div class="oc">';
+  O.tree.sectors.forEach(function(s){
+    if(sel&&s.name!==sel)return;
+    var cS=countIn(function(e){return String(e.sec||'')===s.name});
+    html+='<ul><li>'+box('sector',s,cS,{kids:true,open:!O.collapsed[s.id]});
+    if(!O.collapsed[s.id]){
+      html+='<ul>';
+      s.mgmts.forEach(function(m){
+        var cM=countIn(function(e){return String(e.mgmt||'')===m.name});
+        html+='<li>'+box('mgmt',m,cM,{kids:true,open:!O.collapsed[m.id]});
+        if(!O.collapsed[m.id]){
+          html+='<ul>';
+          m.depts.forEach(function(d){
+            var cD=countIn(function(e){return String(e.dept||'').trim()===d.name});
+            html+='<li>'+box('dept',d,cD,{kids:(d.jobs||[]).length>0,open:!O.collapsed[d.id]});
+            if(!O.collapsed[d.id]&&(d.jobs||[]).length){
+              html+='<ul>';
+              d.jobs.forEach(function(j){
+                var cJ=countIn(function(e){return String(e.dept||'').trim()===d.name&&String(e.job||'').trim()===j.name});
+                html+='<li>'+box('job',j,cJ,null)+'</li>';
+              });
+              html+='</ul>';
+            }
+            html+='</li>';
+          });
+          html+='</ul>';
+        }
+        html+='</li>';
+      });
+      html+='</ul>';
+    }
+    html+='</li></ul>';
+  });
+  html+='</div>';
+  return chips+'<div class="ocwrap">'+html+'</div>';
+}
 function paint(){
   if(!O.tree||!O.tree.sectors||!O.tree.sectors.length){seed();derive();apply();try{var _s=snap();_s.orgTree=O.tree;localStorage.setItem('gmg_hr_v3',JSON.stringify(_s));save()}catch(e){}}
   else{derive();apply()}
@@ -8566,10 +8661,23 @@ function paint(){
     tHtml+='<div class="section-title" style="margin-top:14px">موظفون خارج الشجرة ('+unplaced.length+')</div><div class="muted" style="margin-bottom:6px">قسمهم مش موجود في الشجرة. ضيف القسم أو عدّل قسم الموظف من شاشة العاملين.</div><div style="max-height:220px;overflow:auto"><table><thead><tr><th>الكود</th><th>الاسم</th><th>القسم في الملف</th><th>الوظيفة</th></tr></thead><tbody>'+
       unplaced.slice(0,200).map(function(e){return '<tr><td>'+esc(e.c)+'</td><td>'+esc(e.n)+'</td><td>'+esc(e.dept||'—')+'</td><td>'+esc(e.job||'—')+'</td></tr>'}).join('')+'</tbody></table></div>';
   }
+  css();
+  if(O.view==='chart'){
+    try{
+      $('sectionTitle').textContent='الهيكل الوظيفي';
+      $('sectionDesc').textContent='شجرة المستويات: قطاع ← إدارة ← قسم ← وظيفة. دوس على أي مربع يفتح أو يقفل اللي تحته، وأزرار ＋ ✎ ✕ على المربع للإضافة والتعديل والحذف.';
+      $('mainActions').innerHTML='<button class="btn" data-action="org-add:sector:0">➕ قطاع</button><button class="btn gold" data-action="org-reseed">↻ إعادة بناء من بيانات الموظفين</button><button class="btn alt" data-action="print">🖨 طباعة</button>';
+      kpis([['القطاعات',nS],['الإدارات',nM],['الأقسام',nD],['الوظائف',nJ],['موظفون داخل الشجرة',employees.length-unplaced.length],['خارج الشجرة',unplaced.length]]);
+      $('chips').innerHTML='';$('extra').innerHTML='';
+      $('table').innerHTML=chartHTML();
+      $('note').textContent='المربع الغامق = قطاع، الأزرق الفاتح = إدارة، الذهبي = قسم، الأبيض = وظيفة. المسئول مكتوب داخل المربع، والرقم = عدد الموظفين تحته.';
+      return;
+    }catch(e){console.warn('chart',e)}
+  }
   try{
     $('sectionTitle').textContent='الهيكل الوظيفي';
     $('sectionDesc').textContent='قطاع ← إدارة ← قسم ← وظيفة، ولكل مستوى مسئول. مكان الموظف في الشجرة بيحدد القطاع والإدارة والقسم ورئيس القسم في كل الشاشات.';
-    $('mainActions').innerHTML='<button class="btn" data-action="org-add:sector:0">➕ قطاع</button><button class="btn gold" data-action="org-reseed">↻ إعادة بناء من بيانات الموظفين</button><button class="btn alt" data-action="print">🖨 طباعة</button>';
+    $('mainActions').innerHTML='<button class="btn" data-action="org-add:sector:0">➕ قطاع</button><button class="btn" data-action="org-view:chart">🌳 عرض شجرة</button><button class="btn gold" data-action="org-reseed">↻ إعادة بناء من بيانات الموظفين</button><button class="btn alt" data-action="print">🖨 طباعة</button>';
     kpis([['القطاعات',nS],['الإدارات',nM],['الأقسام',nD],['الوظائف',nJ],['موظفون داخل الشجرة',employees.length-unplaced.length],['خارج الشجرة',unplaced.length]]);
     $('chips').innerHTML='';$('extra').innerHTML='';
     $('table').innerHTML=tHtml;
@@ -8582,6 +8690,11 @@ document.addEventListener('click',function(ev){
   var a=b.dataset.action||'';if(a.indexOf('org-')!==0)return;
   ev.preventDefault();ev.stopPropagation();
   if(a==='org-add:sector:0'){formFor('sector',null,null)}
+  else if(a.indexOf('org-toggle:')===0){var q2=a.split(':');O.collapsed[q2[2]]=!O.collapsed[q2[2]];paint()}
+  else if(a.indexOf('org-filter:')===0){O.sector=a.slice(11);paint()}
+  else if(a==='org-expand'){O.collapsed={};paint()}
+  else if(a==='org-collapse'){O.collapsed={};O.tree.sectors.forEach(function(s){O.collapsed[s.id]=1;s.mgmts.forEach(function(m){O.collapsed[m.id]=1;m.depts.forEach(function(d){O.collapsed[d.id]=1})})});paint()}
+  else if(a.indexOf('org-view:')===0){O.view=a.slice(9);try{localStorage.setItem('gmg_orgview',O.view)}catch(e){};render()}
   else if(a==='org-reseed'){if(confirm('إعادة بناء الشجرة من أقسام ووظائف الموظفين؟ الشجرة الحالية هتتستبدل.')){seed();saveOrg();toast('✅ اتعملت الشجرة من بيانات الموظفين')}}
   else if(a.indexOf('org-add:')===0){var p=a.split(':');var lv=p[1],pid=p[2];var f=find(lv==='mgmt'?'sector':lv==='dept'?'mgmt':'dept',pid);if(f)formFor(lv,null,f.node)}
   else if(a.indexOf('org-edit:')===0){var q=a.split(':');var g=find(q[1],q[2]);if(g)formFor(q[1],g.node,g.parent)}
