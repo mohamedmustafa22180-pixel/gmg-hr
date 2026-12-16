@@ -8147,7 +8147,7 @@ async function push(force){
       if(pres[tbl]===false)continue;
       var cur=T[tbl]||{},old=C.snap[tbl]||{},up=[],next={},keys=Object.keys(cur);
       for(var i=0;i<keys.length;i++){var k=keys[i],s=JSON.stringify(cur[k]);next[k]=s;if(force||old[k]!==s)up.push(cur[k])}
-      var del=Object.keys(old).filter(function(x){return !next[x]});
+      var del=(tbl==='app_settings')?[]:Object.keys(old).filter(function(x){return !next[x]});
       for(var a=0;a<up.length;a+=200){
         var q=COMPOSITE[tbl]?('?on_conflict='+COMPOSITE[tbl].join(',')):('?on_conflict='+KEYCOL[tbl]);
         await rest('POST',tbl+q,up.slice(a,a+200),{'Prefer':'resolution=merge-duplicates,return=minimal'});
@@ -8200,6 +8200,7 @@ async function pullAll(){
     if(D.app_users.length)localStorage.setItem('gmg_users',JSON.stringify(D.app_users.map(function(r){return {id:r.id,uid:r.user_id,u:r.username||r.email,email:r.email,lv:r.perms||{},tabs:r.tabs||[],active:r.active!==false,emp:r.emp_code||'',dept:r.dept||'',manager:r.manager||'',head:!!r.head,perms2:r.perms2||{},full_name:r.full_name||'',job_title:r.job_title||'',mgmt:r.mgmt||'',dept2:r.dept2||[],role2:r.role2||'',role:r.role||'user',p:''}})));
     if(D.audit_log.length)localStorage.setItem('gmg_audit',JSON.stringify(D.audit_log.map(function(r){return r.data||{ts:r.ts,who:r.actor,act:r.action}})));
   }finally{C.suppress=false}
+  try{if(window.GMGORG&&GMGORG.reload)GMGORG.reload()}catch(e){}
   try{if(typeof load==='function')load()}catch(e){}
   try{if(typeof migAll==='function')migAll()}catch(e){}
   C.snap={};var R2=build();for(var t in R2.T){var o={};for(var kk in R2.T[t])o[kk]=JSON.stringify(R2.T[t][kk]);C.snap[t]=o}
@@ -8398,16 +8399,16 @@ var SECT={'إدارة الإنتاج':'القطاع الفني','إدارة ال
 'إدارة المخازن':'القطاع التجاري','إدارة الجودة':'قطاع الجودة','إدارة المالية':'القطاع المالي'};
 var ORDER=['القطاع الفني','القطاع الإداري','القطاع التجاري','قطاع الجودة','القطاع المالي'];
 var uid=function(p){return p+Date.now().toString(36)+Math.floor(Math.random()*900+100)};
-var O=window.GMGORG={tree:null,tab:-1,view:(function(){try{return localStorage.getItem('gmg_orgview')||'chart'}catch(e){return 'chart'}})(),collapsed:{},sector:''};
+var O=window.GMGORG={tree:null,tab:-1,view:(function(){try{return localStorage.getItem('gmg_orgview')||'chart'}catch(e){return 'chart'}})(),collapsed:{},sector:'',zoom:(window.innerWidth<700?'fit':'100')};
 
 function snap(){try{return JSON.parse(localStorage.getItem('gmg_hr_v3')||'{}')||{}}catch(e){return{}}}
 function loadTree(){var s=snap();if(s.orgTree&&Array.isArray(s.orgTree.sectors)){O.tree=s.orgTree;return O.tree}return null}
 function headOfDept(d){
   var cand=employees.filter(function(e){return e.dept===d&&/رئيس|مدير|مشرف|نائب|مسئول/.test(String(e.job||''))});
-  if(!cand.length)return {code:'',name:''};
+  if(!cand.length)return {code:'',name:'',title:'رئيس القسم'};
   var rank=function(e){var j=String(e.job||'');return /مدير/.test(j)&&!/نائب/.test(j)?0:/رئيس/.test(j)?1:/مشرف/.test(j)?2:/نائب/.test(j)?3:4};
   cand.sort(function(a,b){return rank(a)-rank(b)});
-  return {code:cand[0].c,name:cand[0].n};
+  return {code:cand[0].c,name:cand[0].n,title:String(cand[0].job||'').trim()};
 }
 function seed(){
   var byS={},seen={};
@@ -8427,9 +8428,9 @@ function seed(){
       Object.keys(ms[mg]).sort().forEach(function(d){
         depts.push({id:uid('D'),name:d,head:headOfDept(d),jobs:Object.keys(ms[mg][d]).sort().map(function(j){return {id:uid('J'),name:j,head:{code:'',name:''}}})});
       });
-      mgmts.push({id:uid('M'),name:mg,head:{code:'',name:''},depts:depts});
+      mgmts.push({id:uid('M'),name:mg,head:{code:'',name:'',title:'مدير الإدارة'},depts:depts});
     });
-    sectors.push({id:uid('S'),name:sec,head:{code:'',name:''},mgmts:mgmts});
+    sectors.push({id:uid('S'),name:sec,head:{code:'',name:'',title:'مدير القطاع'},mgmts:mgmts});
   });
   O.tree={sectors:sectors};
   return O.tree;
@@ -8467,6 +8468,10 @@ function saveOrg(){
 }
 function find(level,id){
   var out=null;
+  if(O.tree&&O.tree.root){
+    if(level==='root'&&O.tree.root.id===id)return {node:O.tree.root,parent:null,level:'root'};
+    (O.tree.root.units||[]).forEach(function(u){if(level==='unit'&&u.id===id)out={node:u,parent:O.tree.root,level:'unit'}});
+  }
   (O.tree?sectors():[]).forEach(function(s){});
   function walk(){}
   if(!O.tree)return null;
@@ -8483,6 +8488,13 @@ function find(level,id){
   return out;
 }
 function sectors(){return O.tree?O.tree.sectors:[]}
+function ensureRoot(){
+  if(!O.tree)return null;
+  if(!O.tree.root)O.tree.root={id:'ROOT',name:'رئيس مجلس الإدارة',head:{code:'',name:'الأستاذ هشام عيسى',title:'رئيس مجلس الإدارة'},units:[]};
+  if(!Array.isArray(O.tree.root.units))O.tree.root.units=[];
+  return O.tree.root;
+}
+function countAll(){return employees.length}
 function countIn(fn){return employees.filter(fn).length}
 
 function headOpts(cur){
@@ -8497,18 +8509,20 @@ function headVal(h){
 }
 function formFor(level,node,parent){
   var n=node||{name:'',head:{code:'',name:''}};
-  var t={sector:'القطاع',mgmt:'الإدارة',dept:'القسم',job:'الوظيفة'}[level];
+  var t={root:'الجهة العليا',unit:'الوحدة',sector:'القطاع',mgmt:'الإدارة',dept:'القسم',job:'الوظيفة'}[level];
   var html=field('اسم '+t,'name',n.name||'')+field('المسئول','head',headVal(n.head),'text',headOpts());
   if(level==='job')html=field('اسم الوظيفة','name',n.name||'');
   openModal((node?'تعديل ':'إضافة ')+t,html,function(fd){
     var name=String(fd.get('name')||'').trim();
     if(!name){alert('اكتب الاسم.');return}
     var hc=String(fd.get('head')||''),emp=hc?employeeByCode(hc):null;
-    var head={code:hc,name:emp?emp.n:(node&&node.head?node.head.name:'')};
+    var _pt=(node&&node.head&&node.head.title)||'';
+    var head={code:hc,name:emp?emp.n:(node&&node.head?node.head.name:''),title:emp?(String(emp.job||'').trim()||_pt):_pt};
     if(node){node.name=name;if(level!=='job')node.head=head}
     else{
       var nn={id:uid(level[0].toUpperCase()),name:name,head:head};
-      if(level==='sector'){nn.mgmts=[];sectors().push(nn)}
+      if(level==='unit'){ensureRoot().units.push({id:uid('U'),name:name,head:head})}
+      else if(level==='sector'){nn.mgmts=[];sectors().push(nn)}
       else if(level==='mgmt'){nn.depts=[];parent.mgmts.push(nn)}
       else if(level==='dept'){nn.jobs=[];parent.depts.push(nn)}
       else{parent.jobs=parent.jobs||[];parent.jobs.push({id:uid('J'),name:name})}
@@ -8519,13 +8533,14 @@ function formFor(level,node,parent){
 function del(level,id){
   var f=find(level,id);if(!f)return;
   var node=f.node;
-  var msg=level==='sector'?('حذف القطاع «'+node.name+'» وكل ما تحته؟'):level==='mgmt'?('حذف الإدارة «'+node.name+'» وأقسامها؟'):level==='dept'?('حذف القسم «'+node.name+'»؟'):('حذف الوظيفة «'+node.name+'»؟');
+  var msg=level==='unit'?('حذف الوحدة «'+node.name+'»؟'):level==='sector'?('حذف القطاع «'+node.name+'» وكل ما تحته؟'):level==='mgmt'?('حذف الإدارة «'+node.name+'» وأقسامها؟'):level==='dept'?('حذف القسم «'+node.name+'»؟'):('حذف الوظيفة «'+node.name+'»؟');
   if(level==='dept'){
     var n=countIn(function(e){return String(e.dept||'').trim()===node.name});
     if(n)msg+='\n'+n+' موظف مرتبط بالقسم ده. هيفضلوا في ملفاتهم لكن مش هيكونوا جوه الشجرة.';
   }
   if(!confirm(msg))return;
-  if(level==='sector')O.tree.sectors=O.tree.sectors.filter(function(x){return x.id!==id});
+  if(level==='unit')O.tree.root.units=(O.tree.root.units||[]).filter(function(x){return x.id!==id});
+  else if(level==='sector')O.tree.sectors=O.tree.sectors.filter(function(x){return x.id!==id});
   else if(level==='mgmt')f.parent.mgmts=f.parent.mgmts.filter(function(x){return x.id!==id});
   else if(level==='dept')f.parent.depts=f.parent.depts.filter(function(x){return x.id!==id});
   else f.parent.jobs=(f.parent.jobs||[]).filter(function(x){return x.id!==id});
@@ -8537,9 +8552,9 @@ function css(){
   var st=document.createElement('style');st.id='orgcss';
   st.textContent=[
   '.ocwrap{overflow:auto;padding:8px 4px 18px;background:#fff;border:1px solid #e3e8ea;border-radius:14px}',
-  '.oc{display:flex;justify-content:center;min-width:max-content;padding:6px 10px;direction:rtl}',
-  '.oc ul{display:flex;justify-content:center;gap:10px;position:relative;padding:20px 0 0;margin:0;list-style:none}',
-  '.oc li{list-style:none;position:relative;padding:0 6px;text-align:center;display:flex;flex-direction:column;align-items:center}',
+  '.oc{display:flex;justify-content:center;min-width:max-content;padding:6px 4px;direction:rtl}',
+  '.oc ul{display:flex;justify-content:center;gap:2px;position:relative;padding:16px 0 0;margin:0;list-style:none}',
+  '.oc li{list-style:none;position:relative;padding:0 1px;text-align:center;display:flex;flex-direction:column;align-items:center}',
   '.oc li::before,.oc li::after{content:"";position:absolute;top:0;right:50%;border-top:2px solid #b9c6c9;width:50%;height:20px}',
   '.oc li::after{right:auto;left:50%;border-left:2px solid #b9c6c9}',
   '.oc li:only-child::before,.oc li:only-child::after{display:none}',
@@ -8547,21 +8562,25 @@ function css(){
   '.oc li:first-child::before,.oc li:last-child::after{border:0 none}',
   '.oc li:last-child::before{border-right:2px solid #b9c6c9;border-radius:0 8px 0 0}',
   '.oc li:first-child::after{border-radius:8px 0 0 0}',
-  '.oc ul ul::before{content:"";position:absolute;top:0;right:50%;border-right:2px solid #b9c6c9;width:0;height:20px}',
-  '.ocbox{position:relative;min-width:132px;max-width:190px;border-radius:12px;padding:8px 10px 9px;font-size:12.5px;line-height:1.5;box-shadow:0 2px 8px rgba(14,59,67,.08);border:1.5px solid transparent;cursor:pointer;transition:transform .12s}',
+  '.oc ul ul::before{content:"";position:absolute;top:0;right:50%;border-right:2px solid #b9c6c9;width:0;height:16px}',
+  '.ocbox{position:relative;min-width:74px;max-width:104px;border-radius:10px;padding:6px 6px 7px;font-size:11px;line-height:1.4;box-shadow:0 2px 8px rgba(14,59,67,.08);border:1.5px solid transparent;cursor:pointer;transition:transform .12s}',
   '.ocbox:hover{transform:translateY(-1px)}',
-  '.ocbox b{display:block;font-size:13px;color:#0E3B43;word-break:break-word}',
-  '.ocbox .och{display:block;color:#4a5d61;font-size:11.5px;margin-top:2px;min-height:15px}',
-  '.ocbox .occ{display:inline-block;margin-top:5px;font-size:10.5px;background:rgba(255,255,255,.65);border-radius:999px;padding:1px 8px;color:#234}',
+  '.ocbox b{display:block;font-size:11.5px;color:#0E3B43;word-break:break-word}',
+  '.ocbox .och{display:block;color:#173c43;font-size:10.5px;font-weight:600;margin-top:1px;min-height:13px;word-break:break-word}',
+  '.ocbox .ocht{display:block;color:#7c8d91;font-size:9.5px;margin-top:1px;word-break:break-word}',
+  '.ocbox .ochx{color:#9aa8ab;font-weight:400;font-style:italic}',
+  '.ocbox .occ{display:inline-block;margin-top:3px;font-size:9.5px;background:rgba(255,255,255,.65);border-radius:999px;padding:1px 8px;color:#234}',
   '.ocbox .ocacts{position:absolute;top:-10px;left:-6px;display:none;gap:2px;background:#fff;border:1px solid #dde3e5;border-radius:9px;padding:2px}',
   '.ocbox:hover .ocacts{display:flex}',
   '.ocbox .ocacts button{border:0;background:#f4f7f8;border-radius:7px;width:22px;height:22px;font-size:12px;cursor:pointer;line-height:1}',
   '.ocbox .ocacts button:hover{background:#e6eef0}',
   '.ocbox .octg{position:absolute;bottom:-9px;right:-6px;width:18px;height:18px;border-radius:50%;background:#fff;border:1px solid #cfd8da;font-size:10px;line-height:16px;text-align:center;color:#456}',
-  '.lvl-sector{background:#0E3B43;border-color:#0E3B43}.lvl-sector b{color:#fff}.lvl-sector .och{color:#d7e3e5}.lvl-sector .occ{background:rgba(255,255,255,.18);color:#fff}',
+  '.lvl-sector{background:#0E3B43;border-color:#0E3B43}.lvl-sector b{color:#fff}.lvl-sector .och{color:#eef6f7}.lvl-sector .ocht{color:#a9c6ca}.lvl-sector .occ{background:rgba(255,255,255,.18);color:#fff}',
   '.lvl-mgmt{background:#dbe9ec;border-color:#b7d2d8}',
   '.lvl-dept{background:#f6efdd;border-color:#e3cf9e}',
   '.lvl-job{background:#fff;border-color:#dde3e5}',
+  '.lvl-root{background:#C8A15A;border-color:#b08c46;min-width:120px}.lvl-root b{color:#2a1f0a;font-size:13px}.lvl-root .och{color:#2a1f0a;font-weight:700}.lvl-root .ocht{color:#5a4318}',
+  '.lvl-unit{background:#e6ecf7;border-color:#c2d0e6}',
   '.ocbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}',
   '.ocbar .chip{padding:6px 11px;border-radius:999px;border:1px solid #cfd8da;background:#fff;font-size:12px;cursor:pointer}',
   '.ocbar .chip.active{background:#0E3B43;color:#fff;border-color:#0E3B43}'
@@ -8570,69 +8589,109 @@ function css(){
 }
 function headTxt(h){return (h&&h.name)?esc(h.name):'—'}
 function box(lv,node,cnt,extra){
-  var cls=lv==='sector'?'lvl-sector':lv==='mgmt'?'lvl-mgmt':lv==='dept'?'lvl-dept':'lvl-job';
+  var cls=lv==='root'?'lvl-root':lv==='unit'?'lvl-unit':lv==='sector'?'lvl-sector':lv==='mgmt'?'lvl-mgmt':lv==='dept'?'lvl-dept':'lvl-job';
   var can=lv!=='job';
   var acts='<div class="ocacts">'
+    +(lv==='root'?'<button title="وحدة تابعة" data-action="org-add:unit:'+node.id+'">＋</button>':'')
     +(lv==='sector'?'<button title="إدارة" data-action="org-add:mgmt:'+node.id+'">＋</button>':'')
     +(lv==='mgmt'?'<button title="قسم" data-action="org-add:dept:'+node.id+'">＋</button>':'')
     +(lv==='dept'?'<button title="وظيفة" data-action="org-add:job:'+node.id+'">＋</button>':'')
     +'<button title="تعديل" data-action="org-edit:'+lv+':'+node.id+'">✎</button>'
-    +'<button title="حذف" data-action="org-del:'+lv+':'+node.id+'">✕</button></div>';
+    +(lv==='root'?'':'<button title="حذف" data-action="org-del:'+lv+':'+node.id+'">✕</button>')+'</div>';
   var kids=extra&&extra.kids;
   var tg=kids?'<span class="octg">'+(extra.open?'−':'+')+'</span>':'';
-  return '<div class="ocbox '+cls+'" data-action="org-toggle:'+lv+':'+node.id+'">'+acts+'<b>'+esc(node.name)+'</b><span class="och">'+(lv==='job'?'':headTxt(node.head))+'</span><span class="occ">'+(cnt||0)+' موظف</span>'+tg+'</div>';
+  var cntTxt=(lv==='job'||lv==='unit')?(cnt?'<span class="occ">'+(cnt)+' موظف</span>':''):'<span class="occ">'+(cnt||0)+' موظف</span>';
+  var _h=node.head||{},_hn=(_h.name||'').trim(),_ht=(_h.title||'').trim();
+  var headBlock='';
+  if(lv!=='job'){
+    if(_ht&&_ht!==String(node.name||'').trim())headBlock+='<span class="ocht">'+esc(_ht)+'</span>';
+    headBlock+='<span class="och'+(_hn?'':' ochx')+'">'+(_hn?esc(_hn):'غير محدد')+'</span>';
+  }
+  return '<div class="ocbox '+cls+'" data-action="org-toggle:'+lv+':'+node.id+'">'+acts+'<b>'+esc(node.name)+'</b>'+headBlock+cntTxt+tg+'</div>';
+}
+function sectorLi(s){
+  var cS=countIn(function(e){return String(e.sec||'')===s.name});
+  var h='<li>'+box('sector',s,cS,{kids:true,open:!O.collapsed[s.id]});
+  if(!O.collapsed[s.id]){
+    h+='<ul>';
+    s.mgmts.forEach(function(m){
+      var cM=countIn(function(e){return String(e.mgmt||'')===m.name});
+      h+='<li>'+box('mgmt',m,cM,{kids:true,open:!O.collapsed[m.id]});
+      if(!O.collapsed[m.id]){
+        h+='<ul>';
+        m.depts.forEach(function(d){
+          var cD=countIn(function(e){return String(e.dept||'').trim()===d.name});
+          h+='<li>'+box('dept',d,cD,{kids:(d.jobs||[]).length>0,open:!O.collapsed[d.id]});
+          if(!O.collapsed[d.id]&&(d.jobs||[]).length){
+            h+='<ul>';
+            d.jobs.forEach(function(j){
+              var cJ=countIn(function(e){return String(e.dept||'').trim()===d.name&&String(e.job||'').trim()===j.name});
+              h+='<li>'+box('job',j,cJ,null)+'</li>';
+            });
+            h+='</ul>';
+          }
+          h+='</li>';
+        });
+        h+='</ul>';
+      }
+      h+='</li>';
+    });
+    h+='</ul>';
+  }
+  h+='</li>';
+  return h;
+}
+function applyZoom(){
+  try{
+    var host=document.getElementById('table')||document;
+    var w=host.querySelector('.ocwrap'),o=host.querySelector('.oc');if(!w||!o)return;
+    o.style.zoom='';
+    if(O.zoom==='fit'){
+      var ww=w.clientWidth||w.getBoundingClientRect().width||0;
+      var cw=Math.max(220,Math.min(ww,window.innerWidth-28)),ow=o.scrollWidth||o.offsetWidth||0;
+      if(ow>cw)o.style.zoom=Math.max(0.28,Math.min(1,cw/ow));
+    }
+  }catch(e){}
 }
 function chartHTML(){
-  if(!O.initd){O.initd=1;O.tree.sectors.forEach(function(s){s.mgmts.forEach(function(m){m.depts.forEach(function(d){O.collapsed[d.id]=1})})})}
-  var sel=O.sector||'';
+  ensureRoot();
+  if(!O.initd){O.initd=1;O.tree.sectors.forEach(function(s){s.mgmts.forEach(function(m){O.collapsed[m.id]=1})})}
+  var sel=O.sector||'',root=O.tree.root;
   var chips='<div class="ocbar"><span class="muted" style="font-size:12px">عرض:</span>'
     +'<button class="chip '+(sel===''?'active':'')+'" data-action="org-filter:">الكل</button>'
     +O.tree.sectors.map(function(s){return '<button class="chip '+(sel===s.name?'active':'')+'" data-action="org-filter:'+esc(s.name)+'">'+esc(s.name)+'</button>'}).join('')
     +'<span style="flex:1"></span>'
+    +'<button class="chip" data-action="org-zoom:fit">ملاءمة العرض</button><button class="chip" data-action="org-zoom:100">100%</button>'
     +'<button class="chip" data-action="org-expand">توسيع الكل</button><button class="chip" data-action="org-collapse">طي الكل</button>'
     +'<button class="chip" data-action="org-view:table">عرض جدول</button></div>';
-  var html='<div class="oc">';
-  O.tree.sectors.forEach(function(s){
-    if(sel&&s.name!==sel)return;
-    var cS=countIn(function(e){return String(e.sec||'')===s.name});
-    html+='<ul><li>'+box('sector',s,cS,{kids:true,open:!O.collapsed[s.id]});
-    if(!O.collapsed[s.id]){
-      html+='<ul>';
-      s.mgmts.forEach(function(m){
-        var cM=countIn(function(e){return String(e.mgmt||'')===m.name});
-        html+='<li>'+box('mgmt',m,cM,{kids:true,open:!O.collapsed[m.id]});
-        if(!O.collapsed[m.id]){
-          html+='<ul>';
-          m.depts.forEach(function(d){
-            var cD=countIn(function(e){return String(e.dept||'').trim()===d.name});
-            html+='<li>'+box('dept',d,cD,{kids:(d.jobs||[]).length>0,open:!O.collapsed[d.id]});
-            if(!O.collapsed[d.id]&&(d.jobs||[]).length){
-              html+='<ul>';
-              d.jobs.forEach(function(j){
-                var cJ=countIn(function(e){return String(e.dept||'').trim()===d.name&&String(e.job||'').trim()===j.name});
-                html+='<li>'+box('job',j,cJ,null)+'</li>';
-              });
-              html+='</ul>';
-            }
-            html+='</li>';
-          });
-          html+='</ul>';
-        }
-        html+='</li>';
-      });
-      html+='</ul>';
-    }
-    html+='</li></ul>';
-  });
-  html+='</div>';
+  var html='<div class="oc"><ul><li>'+box('root',root,employees.length,{kids:true,open:!O.collapsed[root.id]});
+  if(!O.collapsed[root.id]){
+    html+='<ul>';
+    (root.units||[]).forEach(function(u){
+      var cU=countIn(function(e){return String(e.dept||'').trim()===u.name||String(e.sec||'')===u.name});
+      html+='<li>'+box('unit',u,cU,null)+'</li>';
+    });
+    O.tree.sectors.forEach(function(s){ if(!sel||s.name===sel) html+=sectorLi(s) });
+    html+='</ul>';
+  }
+  html+='</li></ul></div>';
   return chips+'<div class="ocwrap">'+html+'</div>';
 }
 function paint(){
+  if(!O.tree)loadTree();
   if(!O.tree||!O.tree.sectors||!O.tree.sectors.length){seed();derive();apply();try{var _s=snap();_s.orgTree=O.tree;localStorage.setItem('gmg_hr_v3',JSON.stringify(_s));save()}catch(e){}}
   else{derive();apply()}
   var rows='',nS=0,nM=0,nD=0,nJ=0,placed=0;
   var head=function(h){return h&&h.name?esc(h.name):'<span class="muted">—</span>'};
   var btn=function(a,t,c){return '<button class="btn '+(c||'alt')+' small" data-action="'+a+'">'+t+'</button>'};
+  ensureRoot();
+  var _root=O.tree.root,_hu=function(h){if(!h||!h.name)return '<span class="muted">غير محدد</span>';return esc(h.name)+(h.title?'<div style="font-size:11px;color:#7c8d91">'+esc(h.title)+'</div>':'')};
+  rows+='<tr style="background:#f6efdd"><td><b>الجهة العليا</b></td><td><b>'+esc(_root.name)+'</b></td><td>'+_hu(_root.head)+'</td><td>'+employees.length+'</td><td>'+btn('org-add:unit:'+_root.id,'➕ وحدة','btn')+' '+btn('org-edit:root:'+_root.id,'تعديل')+'</td></tr>';
+  (_root.units||[]).forEach(function(u){
+    var cu=countIn(function(e){return String(e.dept||'').trim()===u.name||String(e.sec||'')===u.name});
+    rows+='<tr><td>وحدة</td><td style="padding-right:22px">↳ '+esc(u.name)+'</td><td>'+_hu(u.head)+'</td><td>'+cu+'</td><td>'+btn('org-edit:unit:'+u.id,'تعديل')+' '+btn('org-del:unit:'+u.id,'حذف','danger')+'</td></tr>';
+  });
+
   O.tree.sectors.forEach(function(s){
     nS++;
     var cS=countIn(function(e){return String(e.sec||'')===s.name});
@@ -8669,7 +8728,7 @@ function paint(){
       $('mainActions').innerHTML='<button class="btn" data-action="org-add:sector:0">➕ قطاع</button><button class="btn gold" data-action="org-reseed">↻ إعادة بناء من بيانات الموظفين</button><button class="btn alt" data-action="print">🖨 طباعة</button>';
       kpis([['القطاعات',nS],['الإدارات',nM],['الأقسام',nD],['الوظائف',nJ],['موظفون داخل الشجرة',employees.length-unplaced.length],['خارج الشجرة',unplaced.length]]);
       $('chips').innerHTML='';$('extra').innerHTML='';
-      $('table').innerHTML=chartHTML();
+      $('table').innerHTML=chartHTML();applyZoom();
       $('note').textContent='المربع الغامق = قطاع، الأزرق الفاتح = إدارة، الذهبي = قسم، الأبيض = وظيفة. المسئول مكتوب داخل المربع، والرقم = عدد الموظفين تحته.';
       return;
     }catch(e){console.warn('chart',e)}
@@ -8692,6 +8751,7 @@ document.addEventListener('click',function(ev){
   if(a==='org-add:sector:0'){formFor('sector',null,null)}
   else if(a.indexOf('org-toggle:')===0){var q2=a.split(':');O.collapsed[q2[2]]=!O.collapsed[q2[2]];paint()}
   else if(a.indexOf('org-filter:')===0){O.sector=a.slice(11);paint()}
+  else if(a.indexOf('org-zoom:')===0){O.zoom=a.slice(9);paint()}
   else if(a==='org-expand'){O.collapsed={};paint()}
   else if(a==='org-collapse'){O.collapsed={};O.tree.sectors.forEach(function(s){O.collapsed[s.id]=1;s.mgmts.forEach(function(m){O.collapsed[m.id]=1;m.depts.forEach(function(d){O.collapsed[d.id]=1})})});paint()}
   else if(a.indexOf('org-view:')===0){O.view=a.slice(9);try{localStorage.setItem('gmg_orgview',O.view)}catch(e){};render()}
@@ -8732,7 +8792,7 @@ window.save=function(){
 setTimeout(function(){
   try{ if(loadTree()){derive();apply()} }catch(e){console.warn('org init',e)}
 },2000);
-window.GMGORG.paint=paint;window.GMGORG.seed=seed;window.GMGORG.getTree=function(){return O.tree};
+window.GMGORG.paint=paint;window.GMGORG.reload=function(){O.tree=null;return loadTree()};window.GMGORG.seed=seed;window.GMGORG.getTree=function(){return O.tree};
 })();
 
 </script>
