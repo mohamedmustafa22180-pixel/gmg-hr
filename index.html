@@ -8594,6 +8594,16 @@ try{
   O.tab=(typeof tabs!=='undefined')?tabs.indexOf('الهيكل الوظيفي'):-1;
 }catch(e){}
 
+/* ---- تسجيل الشاشة في قائمة الشاشات (v20 nav) ---- */
+try{
+  if(window.GMG_NAV&&typeof GMG_NAV.registerModule==='function'){
+    if(!(GMG_NAV.MODS||[]).some(function(m){return m.id==='org'})){
+      GMG_NAV.registerModule({id:'org',tab:O.tab,fn:'openOrgModule',name:'الهيكل الوظيفي',ic:'🏗️',desc:'قطاع ← إدارة ← قسم ← وظيفة والمسئول عن كل مستوى',kw:'الهيكل الوظيفي|هيكل وظيفي|الهيكل التنظيمي|قطاعات|ادارات|اقسام|وظائف'});
+      if(Array.isArray(GMG_NAV.GROUPS))GMG_NAV.GROUPS.push({name:'الهيكل الوظيفي',ic:'🏗️',ids:['org']});
+    }
+  }
+}catch(e){console.warn('org nav',e)}
+
 var _render=window.render;
 window.render=function(){
   var r=_render.apply(this,arguments);
