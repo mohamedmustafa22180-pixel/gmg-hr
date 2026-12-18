@@ -7685,7 +7685,7 @@ try{var _rd=render;render=function(){var r=_rd.apply(this,arguments);try{usersUI
 try{
  var d=document.createElement('div');
  d.style.cssText='position:fixed;bottom:8px;left:12px;font-size:11px;opacity:.55;direction:ltr;font-family:monospace';
- d.textContent='V35.3';
+ d.textContent='V35.4';
  document.body.appendChild(d);
 }catch(e){}
 try{if(!adminObj())setTimeout(function(){try{bootstrapUI()}catch(e){}},300)}catch(e){}
@@ -7721,7 +7721,7 @@ function open(title,html){
  closeOv();
  var d=document.createElement('div');d.id=OVID;d.className='grv-ov';
  d.innerHTML='<div class="grv-panel" role="dialog" aria-modal="true">'
-  +'<div class="grv-head"><h3>'+title+'</h3><span class="grv-ver">V35.3 · قراءة فقط</span>'
+  +'<div class="grv-head"><h3>'+title+'</h3><span class="grv-ver">V35.4 · قراءة فقط</span>'
   +'<button type="button" class="grv-x" data-action="grv-close" aria-label="إغلاق">×</button></div>'
   +'<div class="grv-body" id="grvBody">'+html+'</div></div>';
  document.body.appendChild(d);
@@ -8278,7 +8278,7 @@ function showGate(msg){
      +'<input id="cg-pass" type="password" placeholder="كلمة المرور (8 أحرف على الأقل)" autocomplete="current-password">'
      +'<div id="cg-msg"></div>'
      +'<button id="cg-in">دخول</button>'
-     +'<button id="cg-up">إنشاء حساب جديد</button>'
+     +'<button id="cg-up" style="display:none">إنشاء حساب جديد</button>'
      +'<button id="cg-off">متابعة بدون سحابة (بيانات الجهاز فقط)</button></div>';
     document.body.appendChild(g);
     el('cg-in').onclick=function(){gateAuth('in')};
