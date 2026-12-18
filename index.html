@@ -5273,7 +5273,7 @@ try{window.IMP1={open:IMP1_open,check:IMP1_check,prev:IMP1_prev,apply:IMP1_apply
    استرجاع لمدير النظام بس بتحقق من الـchecksum، وزر «تحقق من النسخة». */
 (function(){
 'use strict';
-var SCHEMA=1, APPVER='V35.3', FMT=2, KEYNAME='__gmg_backup';
+var SCHEMA=1, APPVER='V35.4', FMT=2, KEYNAME='__gmg_backup';
 var LABELS={
  gmg_hr_v3:'بيانات النظام الأساسية',
  gmg_addon_v1:'الأرصدة الافتتاحية والمخزن القديم',
@@ -8092,6 +8092,13 @@ async function rest(method,path,body,extra,retry){
   try{return await r.json()}catch(e){return true}
 }
 
+/* ---------- v35.4: الصلاحيات بقت من السيرفر ---------- */
+var ALL_TABLES=['employees','contracts','leaves','loans','holidays','pensions','missions','insurance_settings','payroll','efficiency','app_settings','org_units','audit_log','app_users'];
+async function loadAccess(){try{C.access=await rest('POST','rpc/my_access',{})}catch(e){C.access=null}return C.access}
+function writeTables(){return (C.access&&Array.isArray(C.access.write_tables))?C.access.write_tables:ALL_TABLES}
+function empRelation(){return (!C.access||C.access.sees_money||C.access.scope==='all')?'employees':'employees_public'}
+function wipeLocal(){['gmg_hr_v3','gmg_users','gmg_org','gmg_addon_v1','gmg_audit'].forEach(function(k){try{localStorage.removeItem(k)}catch(e){}})}
+
 /* ---------- تحويل بيانات النظام إلى صفوف الجداول ---------- */
 function dstr(v){return (typeof v==='string'&&/^\d{4}-\d{2}-\d{2}/.test(v))?v.slice(0,10):null}
 function num(v){var n=parseFloat(v);return isFinite(n)?n:null}
@@ -8142,12 +8149,14 @@ function build(){
 var COMPOSITE={payroll:['month','employee_code'],efficiency:['month','employee_code']};
 async function push(force){
   if(!C.on||!C.sess)return;
+  var WT=writeTables();if(!WT.length){C.status='ok';return}
   if(C.pushing){C.queued=true;return}
   C.pushing=true;
   try{
     var R=build(),T=R.T,pres=R.pres;
     for(var tbl in T){
       if(pres[tbl]===false)continue;
+      if(WT.indexOf(tbl)<0)continue;
       var cur=T[tbl]||{},old=C.snap[tbl]||{},up=[],next={},keys=Object.keys(cur);
       for(var i=0;i<keys.length;i++){var k=keys[i],s=JSON.stringify(cur[k]);next[k]=s;if(force||old[k]!==s)up.push(cur[k])}
       var del=(tbl==='app_settings')?[]:Object.keys(old).filter(function(x){return !next[x]});
@@ -8178,11 +8187,11 @@ function rowEmp(r){var d=Object.assign({},r.data||{});var m={c:'code',n:'name',j
   for(var k in m){var v=r[m[k]];if(v!==null&&v!==undefined)d[k]=v}return d}
 function rowM(r,map){var d=Object.assign({},r.data||{});for(var k in map){var v=r[map[k]];if(v!==null&&v!==undefined)d[k]=v}return d}
 async function pullAll(){
-  var names=['employees','leaves','loans','holidays','pensions','missions','insurance_settings','payroll','efficiency','app_settings','org_units','app_users','audit_log'];
+  var names=[empRelation(),'leaves','loans','holidays','pensions','missions','insurance_settings','payroll','efficiency','app_settings','org_units','app_users','audit_log'];
   var res=await Promise.all(names.map(function(n){return rest('GET',n+'?select=*&limit=20000').catch(function(){return []})}));
   var D={};names.forEach(function(n,i){D[n]=res[i]||[]});
   var S=gj('gmg_hr_v3',{})||{};
-  S.employees=D.employees.map(rowEmp);
+  S.employees=(D.employees||D.employees_public||[]).map(rowEmp);
   S.leaves=D.leaves.map(function(r){return rowM(r,{code:'employee_code',type:'type',hol:'holiday_name',from:'from_date',to:'to_date',days:'days',status:'status',notes:'notes'})});
   S.loans=D.loans.map(function(r){return rowM(r,{code:'employee_code',amount:'amount',inst:'installment',n:'installments_count',start:'start_date',carry:'carry',stacked:'stacked'})});
   S.holidays=D.holidays.map(function(r){return rowM(r,{name:'name',days:'days',scope:'scope',target:'target',from:'from_date',to:'to_date'})});
@@ -8233,7 +8242,7 @@ function panel(){
   p.style.display='block';
   el('cgp-close').onclick=function(){p.style.display='none'};
   el('cgp-sync').onclick=function(){el('cgp-sync').textContent='...';push(true).then(function(){panel()})};
-  el('cgp-out').onclick=function(){if(confirm('تسجيل الخروج من السحابة؟ بيانات الجهاز هتفضل زي ما هي.')){setSess(null);location.reload()}};
+  el('cgp-out').onclick=function(){if(confirm('تسجيل الخروج من السحابة؟ هيتم مسح نسخة بيانات الموظفين من الجهاز.')){wipeLocal();setSess(null);location.reload()}};
 }
 function injectUI(){
   if(!el('cgstyle')){
@@ -8291,6 +8300,7 @@ async function gateAuth(mode){
     if(mode==='up'){await signUp(em,pw)}else{await signIn(em,pw)}
     C.on=true;
     await ensureProfile();
+    await loadAccess();
     await boot2();
   }catch(e){
     msg.textContent=(mode==='up'?'تعذر إنشاء الحساب: ':'تعذر الدخول: ')+(e.message||e);
@@ -8302,17 +8312,13 @@ async function ensureProfile(){
   var rows=await rest('GET','app_users?select=*');
   var me=null,em=(C.sess.email||'').toLowerCase();
   rows.forEach(function(r){if(!me&&((r.user_id&&r.user_id===C.sess.uid)||(r.email&&String(r.email).toLowerCase()===em)))me=r});
-  if(!me&&rows.length===0){
-    var prof={id:em,user_id:C.sess.uid||null,username:em,email:em,role:'admin',active:true,perms:{},perms2:{},tabs:[],data:{}};
-    try{var got=await rest('POST','app_users?on_conflict=id',[prof],{'Prefer':'resolution=merge-duplicates,return=representation'});me=(got&&got[0])||prof}catch(e){}
-  }
   if(!me)throw fail('الحساب ده مش له ملف صلاحيات. اطلب من مدير النظام يضيفه في شاشة «إدارة المستخدمين» بنفس البريد.',403);
   C.profile=me;
   return me;
 }
 function enterApp(){
   var p=C.profile||{};
-  try{session={u:p.username||p.email,admin:p.role==='admin',lv:p.perms||{},srv:true,emp:p.emp_code||'',dept:p.dept||'',manager:p.manager||'',head:!!p.head,perms2:p.perms2||{},role2:p.role2||'',full_name:p.full_name||'',dept2:p.dept2||[]}}catch(e){window.session={u:p.username||p.email,admin:p.role==='admin',lv:p.perms||{},srv:true,perms2:p.perms2||{},role2:p.role2||'',dept2:p.dept2||[]}}
+  try{session={u:p.username||p.email,admin:!!(C.access&&C.access.is_admin),lv:p.perms||{},srv:true,emp:p.emp_code||'',dept:p.dept||'',manager:p.manager||'',head:!!p.head,perms2:p.perms2||{},role2:p.role2||'',full_name:p.full_name||'',dept2:p.dept2||[]}}catch(e){window.session={u:p.username||p.email,admin:!!(C.access&&C.access.is_admin),lv:p.perms||{},srv:true,perms2:p.perms2||{},role2:p.role2||'',dept2:p.dept2||[]}}
   try{if(window.ADMIN&&session.admin)ADMIN.u=session.u}catch(e){}
   hideGate();killBoot();
   try{var L=el('landing');if(L)L.style.display='none'}catch(e){}
@@ -8355,7 +8361,7 @@ document.addEventListener('click',function(ev){
     try{ if(!C.on&&!getSess())return;
       var L=el('landing');if(L)L.style.display='none';
       try{if(typeof session!=='undefined')session=null}catch(e){}
-      setSess(null);C.on=false;C.profile=null;C.snap={};
+      wipeLocal();setSess(null);C.on=false;C.profile=null;C.access=null;C.snap={};
       showGate('اتفضل سجّل دخولك تاني.');
     }catch(e){}
   },120);
@@ -8370,6 +8376,7 @@ async function boot(){
     if(C.sess.expires_at<Date.now()+120000)await refresh();
     C.on=true;
     await ensureProfile();
+    await loadAccess();
     await boot2();
   }catch(e){
     C.on=false;
