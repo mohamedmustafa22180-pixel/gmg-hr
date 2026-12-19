@@ -9277,7 +9277,7 @@ window.GMGLOGIN={open:open,toggle:toggle,del:del,call:call};
 </script>
 
 
-<!-- ===== GMG V37 build d4e5f6 ===== -->
+<!-- ===== GMG V37 build e5f6a7 ===== -->
 <style>
 /* ===== GMG V37 — لوحة القيادة المليانة ===== */
 body.scr-home #bkdue{display:none!important}
@@ -11064,6 +11064,11 @@ window.render=function(){
   try{after()}catch(e){}
   return out;
 };
+setInterval(function(){try{after()}catch(e){}},600);
+(function(){
+  var t=document.getElementById('sectionTitle');
+  if(t&&window.MutationObserver)new MutationObserver(function(){try{after()}catch(e){}}).observe(t,{childList:true,characterData:true,subtree:true});
+})();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){try{after()}catch(e){}});
 else{try{after()}catch(e){}}
 })();
