@@ -1055,7 +1055,7 @@ if(current>10)$('sectionTitle').textContent=TN(current)+' — '+PM;
 if(current===11){let A=employees.filter(e=>inM(e)&&matched(e));heads=['الكود','الاسم','الوظيفة',...EF.map(x=>x[1]),'خصم تلقائي (تعيين/خروج)','إجراء'];rows=A.map(e=>{let f=effOf(e.c);return [e.c,esc(e.n),esc(e.job),...EF.map(x=>f[x[0]]||'—'),autoD(e.c)?badge(autoD(e.c)+' يوم','warn'):'—',button('تعديل','eff-edit:'+e.c,'btn alt small')]});let T=Object.values(eff[PM]||{});kpis([['📝 موظفون لديهم مؤثرات',T.length],['⏱ ساعات إضافي',sumK(T,'ot')],['🚫 أيام غياب',sumK(T,'abs')],['🕒 ساعات أذون',sumK(T,'perm')]]);$('note').textContent='استورد المؤثرات من شيت «مؤثرات» أو من ملف البصمة (Excel)، ثم اضغط «تحويل إلى الرواتب».'}
 if(current===12){let G=k=>HG[k]!==false,cols=[...(G('d')?[['c','الكود',1],['n','الاسم',1],['job','الوظيفة',1],['dept','القسم',1]]:[]),...(G('e')?PENT:[]),...(G('z')?PDED:[]),...(G('t')?PTAX:[]),...(G('n')?PNET:[]),['bd','نوع العمالة',2]],A=employees.filter(e=>inM(e)&&!HR.has(e.c)&&matched(e)),R=A.map(e=>pcalc(e.c));heads=cols.map(c=>c[1]).concat('إجراء');rows=A.map((e,i)=>cols.map(c=>c[2]===1?esc(e[c[0]]):c[2]===2?esc(R[i][c[0]]):num(R[i][c[0]])).concat(button('تعديل','pay-edit:'+e.c,'btn alt small')+' '+button('قسيمة','payslip:'+e.c,'btn small')+' '+button('إخفاء','pay-hide:'+e.c,'btn alt small')));foot=cols.map((c,i)=>i===0?'الإجمالي ('+A.length+')':c[2]?'':num(R.reduce((s,r)=>s+(+r[c[0]]||0),0))).concat('');kpis([['👥 الموظفون',A.length],['💰 إجمالي الاستحقاقات',num(R.reduce((s,r)=>s+r.ah,0))],['✂️ إجمالي الاستقطاعات',num(R.reduce((s,r)=>s+r.ba,0))],['🧾 الضرائب',num(R.reduce((s,r)=>s+r.tax,0))],['✅ صافي المرتبات',num(R.reduce((s,r)=>s+r.bc,0))]]);$('note').textContent='الحساب مطابق لمعادلات شيت المرتبات. الأعمدة والصفوف المخفية لا تُطبع ولا تُصدَّر.'}
 if(current===13){let m=['كل الشهور','مؤثرات','يدوي'].includes(filter),L=pens.filter(x=>(m||x.month===PM)&&(filter!=='مؤثرات'||x.src==='مؤثرات')&&(filter!=='يدوي'||x.src==='يدوي')).filter(x=>!search||GMG_V32.has([x.code,employeeByCode(x.code)?.n||'',x.reason],search));heads=['الكود','الاسم','سبب الجزاء','تاريخ التوقيع','أيام الخصم','المصدر','الشهر','إجراء'];rows=L.map(x=>[x.code,esc(employeeByCode(x.code)?.n||'—'),esc(x.reason),fmt(x.date),x.days,badge(x.src,x.src==='مؤثرات'?'blue':'warn'),x.month,button('تعديل','pen-edit:'+x.id,'btn alt small')+' '+button('حذف','pen-del:'+x.id,'btn danger small')]);kpis([['⚖️ عدد الجزاءات',L.length],['📅 إجمالي أيام الخصم',L.reduce((s,x)=>s+(+x.days||0),0)],['👥 موظفون موقّع عليهم',new Set(L.map(x=>x.code)).size]]);$('note').textContent='«الكل» = الشهر المحدد. استورد الجزاءات من المؤثرات أو أضفها يدويًا، ثم اطبع التقرير أو صدّره.'}
-if(current>10||current===3)$('extra').innerHTML=monthBar();else if(current!==4)$('extra').innerHTML='';$('chips').innerHTML=(CH[current]||[]).map(t=>`<button class="chip ${filter===(t==='الكل'?'':t)?'active':''}" data-leavefilter="${t==='الكل'?'':t}">${t}</button>`).join('');{var _v32=GMG_V32.sortRows(heads,rows,RC);rows=_v32.rows;RC=_v32.rc;}lastT={heads,rows,foot};GMG_V32.syncBox(search);$('table').innerHTML=`<thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((r,ri)=>`<tr class="${RC[ri]||''}">${r.map(c=>`<td>${c??''}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${heads.length}" class="empty">🔍 لا توجد بيانات مطابقة</td></tr>`}</tbody>${foot?`<tfoot><tr>${foot.map(c=>`<td>${c}</td>`).join('')}</tr></tfoot>`:''}`;if(render.last!==current){render.last=current;let m=document.querySelector('.shell');m.classList.remove('view-anim');void m.offsetWidth;m.classList.add('view-anim')}$('table').querySelectorAll('tbody tr').forEach((r,i)=>r.style.animationDelay=Math.min(i,20)*25+'ms');trUI();erpNav();permGuard();GMG_V32.after();if(current===10&&session?.admin)$('mainActions').insertAdjacentHTML('beforeend',button('📦 نسخة احتياطية كاملة','bk2-save','btn alt')+button('♻️ استعادة نسخة كاملة','bk2-load','btn alt')+button('🧪 تحقق من النسخة','bk2-verify','btn alt'));}
+if(current>10||current===3)$('extra').innerHTML=monthBar();else if(current!==4)$('extra').innerHTML='';$('chips').innerHTML=(CH[current]||[]).map(t=>`<button class="chip ${filter===(t==='الكل'?'':t)?'active':''}" data-leavefilter="${t==='الكل'?'':t}">${t}</button>`).join('');{var _v32=GMG_V32.sortRows(heads,rows,RC);rows=_v32.rows;RC=_v32.rc;}lastT={heads,rows,foot};GMG_V32.syncBox(search);$('table').innerHTML=`<thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((r,ri)=>`<tr class="${RC[ri]||''}">${r.map(c=>`<td>${c??''}</td>`).join('')}</tr>`).join(''):emptyCell(heads.length)}</tbody>${foot?`<tfoot><tr>${foot.map(c=>`<td>${c}</td>`).join('')}</tr></tfoot>`:''}`;if(render.last!==current){render.last=current;let m=document.querySelector('.shell');m.classList.remove('view-anim');void m.offsetWidth;m.classList.add('view-anim')}$('table').querySelectorAll('tbody tr').forEach((r,i)=>r.style.animationDelay=Math.min(i,20)*25+'ms');trUI();erpNav();permGuard();GMG_V32.after();if(current===10&&session?.admin)$('mainActions').insertAdjacentHTML('beforeend',button('📦 نسخة احتياطية كاملة','bk2-save','btn alt')+button('♻️ استعادة نسخة كاملة','bk2-load','btn alt')+button('🧪 تحقق من النسخة','bk2-verify','btn alt'));}
 fetch('/api/health').then(r=>r.json()).then(j=>{SRV=j.app==='gmg';if(SRV&&TOK&&session?.srv)pull().then(render).catch(()=>{})}).catch(()=>{});
 document.body.insertAdjacentHTML('beforeend','<input type="file" id="bf" accept=".json" hidden>');
 $('bf').addEventListener('change',e=>{let f=e.target.files[0];e.target.value='';if(f)f.text().then(t=>{restoreBackup(t);toast('✅ تمت استعادة النسخة')}).catch(x=>alert('تعذرت الاستعادة: '+x.message))});
@@ -2014,7 +2014,7 @@ function tab4(){let y=LYR,can=canEdit(4);
  $('note').textContent=LV4.view==='missions'?'المأموريات مدفوعة بالكامل: لا تخصم من أي رصيد ولا تُعد غيابًا. الحركة الجديدة تبدأ معلقة ولا يُحتسب أثرها إلا بعد الاعتماد.':LV4.view==='leaves'?'الأيام الفعلية = أيام العمل بعد استبعاد الجمعة والراحات حسب جدول كل موظف والعطلات المستبعدة بإعداد. الحركة الجديدة تبدأ «معلقة» ولا أثر لها حتى الاعتماد. الإلغاء يعكس التأثير ويبقي السجل (📜). الاعتيادي والمتصلة (حد 6) والعارضة (حد 7) مدفوعة وتخصم من الرصيد؛ بدون أجر يخصم تلقائيًا في المرتبات بأجر اليوم الشامل، والوضع والمرضية (بنسبتها) يخصمان على أساس أجر الاشتراك التأميني.':LV4.view==='adj'?'سجل التسويات: كل زيادة استثنائية موثقة باسم العامل وكوده والسنة والأيام والرصيد قبل وبعد والسبب والمستخدم والتاريخ — مراجعة كاملة لكل السنوات.':LV4.view==='balances'?'الرصيد السنوي 21 يومًا، أو 30 لمن بلغ 50 عامًا أو أكمل 10 سنوات خدمة في 1 يناير، وتضاف إليه أي زيادة استثنائية موثقة (عمود «زيادة استثنائية»). المرحّل = المتبقي من السنوات السابقة الموثقة، يُحتسب تلقائيًا بلا تكرار ولا يُصفَّر.':'اختر نوع التقرير والقسم والفترة ثم صدّر Excel أو PDF أو اطبع. «بيان رصيد» من الأعلى يُصدر النموذج الرسمي لموظف أو للجميع.';
  {var _v32b=GMG_V32.sortRows(heads,rows,RC);rows=_v32b.rows;RC=_v32b.rc;}lastT={heads,rows,foot};GMG_V32.syncBox(search);$('chips').innerHTML='';
  if(LV4.view==='balances'){let CR=LE.carryAlerts(y).filter(x=>!(carryReview||{})[x.code]);if(CR.length)$('chips').innerHTML=`<div style="background:#fff7e0;border:1px solid var(--gold,#c9a227);border-radius:10px;padding:8px 12px;margin:6px 0;font-size:12.5px">⏰ ${CR.length} موظف يرحّل رصيدًا لثلاث سنوات متتالية أو أكثر — راجع تقرير «⏰ تنبيهات الترحيل» من عرض التقارير. التنبيه للمتابعة فقط: الأرصدة لا تُمسّ ولا تُصفَّر تلقائيًا.</div>`}
- $('table').innerHTML=`<thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((r,ri)=>`<tr class="${RC[ri]||''}">${r.map((c,i)=>`<td${(LV4.view==='leaves'&&i===2)?' class="lvtypecell"':''}>${(LV4.view==='leaves'&&i===2&&typeof lvTypeChip==='function')?lvTypeChip(c):(c??'')}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${heads.length}" class="empty">🔍 لا توجد بيانات مطابقة</td></tr>`}</tbody>${foot?`<tfoot><tr>${foot.map(c=>`<td>${c}</td>`).join('')}</tr></tfoot>`:''}`;}
+ $('table').innerHTML=`<thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((r,ri)=>`<tr class="${RC[ri]||''}">${r.map((c,i)=>`<td${(LV4.view==='leaves'&&i===2)?' class="lvtypecell"':''}>${(LV4.view==='leaves'&&i===2&&typeof lvTypeChip==='function')?lvTypeChip(c):(c??'')}</td>`).join('')}</tr>`).join(''):emptyCell(heads.length)}</tbody>${foot?`<tfoot><tr>${foot.map(c=>`<td>${c}</td>`).join('')}</tr></tfoot>`:''}`;}
 
 /* ---- تبويب المؤثرات (11): أعمدة الإجازات والمأموريات تلقائيًا بجانب المؤثرات اليدوية ---- */
 function tab11v(){let A=employees.filter(e=>inM(e)&&mt(e));
@@ -2302,10 +2302,32 @@ $('homeBtn').addEventListener('click',()=>{if(SRV&&TOK){api('POST','/auth/logout
 tabs.push('سجل التدقيق');TAB_EMO.push('🧾');TEN.push('Audit log');
 const AUDIT_TAB=tabs.length-1, AUD_ACT=[['','الكل'],['create','إنشاء'],['update','تعديل'],['delete','حذف'],['import','استيراد'],['login','دخول'],['login_failed','دخول فاشل'],['logout','خروج'],['restore','استعادة'],['backup','نسخة'],['permissions_change','صلاحيات'],['password_change','كلمة مرور'],['approve','اعتماد إجازة'],['reject','رفض إجازة'],['return','إعادة للاستكمال'],['approver_change','تغيير معتمِد القسم'],['org_change','تغيير الربط التنظيمي'],['user_create','إنشاء مستخدم'],['user_edit','تعديل مستخدم'],['user_delete','حذف مستخدم'],['balance_adjust','تسوية رصيد إجازات'],['balance_adjust_edit','تعديل تسوية رصيد'],['balance_adjust_delete','حذف تسوية رصيد'],['opening_balance_set','رصيد افتتاحي — حفظ'],['opening_balance_delete','رصيد افتتاحي — حذف']];  /* v17: + قرارات الإجازات والصلاحيات */
 let AU={user:'',entity:'',action:'',from:'',to:'',q:'',page:1};
+/* V46: البحث في سجل الحركة — الأرقام بتتطابق بالظبط مع الحقول الرقمية، مش كجزء من تاريخ أو رقم أكبر */
+function audNums(r){
+  var out=[];
+  function walk(v,depth){
+    if(v==null||depth>3)return;
+    if(typeof v==='number'){out.push(String(v));return}
+    if(typeof v==='string'){var t=v.trim();if(/^-?\d+(\.\d+)?$/.test(t))out.push(t);return}
+    if(typeof v==='object'){for(var k in v){if(!Object.prototype.hasOwnProperty.call(v,k))continue;if(/date|time|ts$|_at$|start|end|month|year|day|frm|^to$/i.test(String(k)))continue;walk(v[k],depth+1)}}
+  }
+  walk(r.entity_id,0);walk(r.before,0);walk(r.after,0);
+  return out;
+}
+function audHit(r,q){
+  var t=String(q||'').trim().toLowerCase();if(!t)return true;
+  var toks=t.split(/\s+/),hay=JSON.stringify(r||{}).toLowerCase(),nums=null;
+  for(var i=0;i<toks.length;i++){
+    var tk=toks[i];
+    if(/^\d+$/.test(tk)){ if(nums===null)nums=audNums(r); if(nums.indexOf(tk)<0)return false }
+    else if(hay.indexOf(tk)<0)return false;
+  }
+  return true;
+}
 async function auditRows(){
  if(SRV&&TOK){let p=new URLSearchParams({user:AU.user,entity:AU.entity,action:AU.action,frm:AU.from,to:AU.to,q:AU.q,page:AU.page,page_size:50});let d=await api('GET','/audit?'+p);return d}
  let a=Audit.localAll().slice().reverse();
- let f=a.filter(r=>(!AU.user||r.user===AU.user)&&(!AU.entity||r.entity===AU.entity)&&(!AU.action||r.action===AU.action)&&(!AU.from||r.ts>=AU.from)&&(!AU.to||r.ts<=AU.to+'T23:59:59')&&(!AU.q||(r.entity_id||'').includes(AU.q)||JSON.stringify(r.before).includes(AU.q)||JSON.stringify(r.after).includes(AU.q)));
+ let f=a.filter(r=>(!AU.user||r.user===AU.user)&&(!AU.entity||r.entity===AU.entity)&&(!AU.action||r.action===AU.action)&&(!AU.from||r.ts>=AU.from)&&(!AU.to||r.ts<=AU.to+'T23:59:59')&&audHit(r,AU.q));
  return {total:f.length,page:AU.page,page_size:50,rows:f.slice((AU.page-1)*50,AU.page*50)};
 }
 const AUD_ENT=[['','الكل'],['employee','موظف'],['leave','إجازة'],['mission','مهمة'],['loan','سلفة'],['holiday','إجازة رسمية'],['payroll','راتب'],['effect','مؤثرات'],['penalty','جزاء'],['insurance_settings','إعدادات تأمينات'],['user','مستخدم'],['leave_type','نوع إجازة'],['leave_adjustment','تسوية رصيد إجازات'],['opening_balance','رصيد افتتاحي'],['leaveMeta','إعدادات الإجازات'],['backup','نسخة'],['auth','دخول']];
@@ -8446,6 +8468,14 @@ async function pullAll(){
 
 /* ---------- الواجهة ---------- */
 function el(id){return document.getElementById(id)}
+/* V46: نص الحالة الفاضية بيفرّق بين «مفيش بيانات» و«مفيش نتائج مطابقة» */
+function filtOn(){
+  try{var sv=document.getElementById('search');if(sv&&(sv.value||'').trim())return true}catch(e){}
+  try{if(typeof filter!=='undefined'&&filter)return true}catch(e){}
+  try{if(typeof LV4!=='undefined'&&LV4&&(LV4.f||LV4.q))return true}catch(e){}
+  return false;
+}
+function emptyCell(n){return '<tr><td colspan="'+n+'" class="empty">'+(filtOn()?'🔍 لا توجد بيانات مطابقة':'📭 لسه مفيش بيانات')+'</td></tr>'}
 function killBoot(){var b=document.getElementById('bootov');if(b&&b.parentNode)b.parentNode.removeChild(b)}
 try{var _bui=window.bootstrapUI;window.bootstrapUI=function(){if(C.on||C.gateOpen){killBoot();return}if(_bui)return _bui.apply(this,arguments)}}catch(e){}
 try{new MutationObserver(function(){if(C.on||C.gateOpen)killBoot()}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
@@ -9308,7 +9338,7 @@ window.GMGLOGIN={open:open,toggle:toggle,del:del,call:call};
 </script>
 
 
-<!-- ===== GMG V37 build d5e6f7 ===== -->
+<!-- ===== GMG V37 build b7c8d9 ===== -->
 <style>
 /* ===== GMG V37 — لوحة القيادة المليانة ===== */
 body.scr-home #bkdue{display:none!important}
