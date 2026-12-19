@@ -2302,32 +2302,11 @@ $('homeBtn').addEventListener('click',()=>{if(SRV&&TOK){api('POST','/auth/logout
 tabs.push('سجل التدقيق');TAB_EMO.push('🧾');TEN.push('Audit log');
 const AUDIT_TAB=tabs.length-1, AUD_ACT=[['','الكل'],['create','إنشاء'],['update','تعديل'],['delete','حذف'],['import','استيراد'],['login','دخول'],['login_failed','دخول فاشل'],['logout','خروج'],['restore','استعادة'],['backup','نسخة'],['permissions_change','صلاحيات'],['password_change','كلمة مرور'],['approve','اعتماد إجازة'],['reject','رفض إجازة'],['return','إعادة للاستكمال'],['approver_change','تغيير معتمِد القسم'],['org_change','تغيير الربط التنظيمي'],['user_create','إنشاء مستخدم'],['user_edit','تعديل مستخدم'],['user_delete','حذف مستخدم'],['balance_adjust','تسوية رصيد إجازات'],['balance_adjust_edit','تعديل تسوية رصيد'],['balance_adjust_delete','حذف تسوية رصيد'],['opening_balance_set','رصيد افتتاحي — حفظ'],['opening_balance_delete','رصيد افتتاحي — حذف']];  /* v17: + قرارات الإجازات والصلاحيات */
 let AU={user:'',entity:'',action:'',from:'',to:'',q:'',page:1};
-/* V46: البحث في سجل الحركة — الأرقام بتتطابق بالظبط مع الحقول الرقمية، مش كجزء من تاريخ أو رقم أكبر */
-function audNums(r){
-  var out=[];
-  function walk(v,depth){
-    if(v==null||depth>3)return;
-    if(typeof v==='number'){out.push(String(v));return}
-    if(typeof v==='string'){var t=v.trim();if(/^-?\d+(\.\d+)?$/.test(t))out.push(t);return}
-    if(typeof v==='object'){for(var k in v){if(!Object.prototype.hasOwnProperty.call(v,k))continue;if(/date|time|ts$|_at$|start|end|month|year|day|frm|^to$/i.test(String(k)))continue;walk(v[k],depth+1)}}
-  }
-  walk(r.entity_id,0);walk(r.before,0);walk(r.after,0);
-  return out;
-}
-function audHit(r,q){
-  var t=String(q||'').trim().toLowerCase();if(!t)return true;
-  var toks=t.split(/\s+/),hay=JSON.stringify(r||{}).toLowerCase(),nums=null;
-  for(var i=0;i<toks.length;i++){
-    var tk=toks[i];
-    if(/^\d+$/.test(tk)){ if(nums===null)nums=audNums(r); if(nums.indexOf(tk)<0)return false }
-    else if(hay.indexOf(tk)<0)return false;
-  }
-  return true;
-}
+
 async function auditRows(){
  if(SRV&&TOK){let p=new URLSearchParams({user:AU.user,entity:AU.entity,action:AU.action,frm:AU.from,to:AU.to,q:AU.q,page:AU.page,page_size:50});let d=await api('GET','/audit?'+p);return d}
  let a=Audit.localAll().slice().reverse();
- let f=a.filter(r=>(!AU.user||r.user===AU.user)&&(!AU.entity||r.entity===AU.entity)&&(!AU.action||r.action===AU.action)&&(!AU.from||r.ts>=AU.from)&&(!AU.to||r.ts<=AU.to+'T23:59:59')&&audHit(r,AU.q));
+ let f=a.filter(r=>(!AU.user||r.user===AU.user)&&(!AU.entity||r.entity===AU.entity)&&(!AU.action||r.action===AU.action)&&(!AU.from||r.ts>=AU.from)&&(!AU.to||r.ts<=AU.to+'T23:59:59')&&(!AU.q||(r.entity_id||'').includes(AU.q)||JSON.stringify(r.before).includes(AU.q)||JSON.stringify(r.after).includes(AU.q)));
  return {total:f.length,page:AU.page,page_size:50,rows:f.slice((AU.page-1)*50,AU.page*50)};
 }
 const AUD_ENT=[['','الكل'],['employee','موظف'],['leave','إجازة'],['mission','مهمة'],['loan','سلفة'],['holiday','إجازة رسمية'],['payroll','راتب'],['effect','مؤثرات'],['penalty','جزاء'],['insurance_settings','إعدادات تأمينات'],['user','مستخدم'],['leave_type','نوع إجازة'],['leave_adjustment','تسوية رصيد إجازات'],['opening_balance','رصيد افتتاحي'],['leaveMeta','إعدادات الإجازات'],['backup','نسخة'],['auth','دخول']];
@@ -9338,7 +9317,7 @@ window.GMGLOGIN={open:open,toggle:toggle,del:del,call:call};
 </script>
 
 
-<!-- ===== GMG V37 build b7c8d9 ===== -->
+<!-- ===== GMG V37 build c8d9e0 ===== -->
 <style>
 /* ===== GMG V37 — لوحة القيادة المليانة ===== */
 body.scr-home #bkdue{display:none!important}
