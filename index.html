@@ -8447,13 +8447,29 @@ try{var _bui=window.bootstrapUI;window.bootstrapUI=function(){if(C.on||C.gateOpe
 try{new MutationObserver(function(){if(C.on||C.gateOpen)killBoot()}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
 setTimeout(killBoot,0);setTimeout(killBoot,600);
 function fmtTime(ts){if(!ts)return '—';var d=new Date(ts);return d.toLocaleString('ar-EG',{hour12:false})}
+function cgState(){
+  if(C.prog&&C.prog.done<C.prog.total)return {tone:'busy',txt:'جاري تحميل البيانات ('+C.prog.done+'/'+C.prog.total+')'};
+  if(C.status==='conflict')return {tone:'bad',txt:'فيه تعارض محتاج قرارك'};
+  if(C.status==='err')return {tone:'bad',txt:'آخر مزامنة فشلت'};
+  if(C.on)return {tone:'ok',txt:'متصل'};
+  return {tone:'off',txt:'غير متصل'};
+}
+/* V44: مفيش شارة عائمة — الحالة سطر جوه قائمة الإعدادات، وملاحظة صغيرة في الهيدر لما الاتصال يقع أو المزامنة تفشل */
 function chip(){
-  var c=el('cgchip');if(!c)return;
-  var t;
-  if(C.prog&&C.prog.done<C.prog.total){t='☁️ السحابة: جاري تحميل البيانات ('+C.prog.done+'/'+C.prog.total+')'}
-  else if(C.status==='conflict'){t='⚠️ السحابة: فيه تعارض محتاج قرارك'}
-  else{t=C.status==='err'?'⚠️ السحابة: آخر مزامنة فشلت':(C.on?'☁️ السحابة: متصل':'☁️ السحابة: غير متصل')}
-  c.textContent=t;c.className='cgchip '+(C.status==='err'?'bad':(C.on?'ok':'off'));
+  var st=cgState();
+  var line=el('smSync');
+  if(line){
+    line.className='sm-sync '+st.tone;
+    line.innerHTML='<span class="d"></span><span class="t">☁️ السحابة: '+st.txt+(C.lastPush?' · آخر مزامنة '+fmtTime(C.lastPush):'')+'</span>';
+    line.title=C.lastErr?('آخر خطأ: '+String(C.lastErr).slice(0,160)):'حالة الاتصال بالسحابة';
+  }
+  var showNote=(st.tone==='bad')||(st.tone==='off'&&!!C.sess);
+  var n=el('syncNote');
+  if(!n){
+    var top=document.querySelector('header.top');
+    if(top){n=document.createElement('span');n.id='syncNote';n.className='syncnote';var nb=el('navBack');if(nb&&nb.parentNode===top)top.insertBefore(n,nb.nextSibling);else top.appendChild(n)}
+  }
+  if(n){n.textContent=showNote?('☁️ السحابة: '+st.txt):'';n.className='syncnote '+(st.tone==='bad'?'bad':'off');n.style.display=showNote?'inline-flex':'none'}
 }
 function panel(){
   var p=el('cgpanel');if(!p)return;
@@ -8485,10 +8501,8 @@ function injectUI(){
      +'#cgpanel .cgp-b{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}#cgpanel button{flex:1;padding:7px 8px;border:1px solid #c9d3d6;background:#f7f9fa;border-radius:9px;font:inherit;cursor:pointer}';
     document.head.appendChild(st);
   }
-  if(!el('cgchip')){
-    var ch=document.createElement('div');ch.id='cgchip';ch.className='cgchip off';ch.onclick=panel;document.body.appendChild(ch);
-    var pn=document.createElement('div');pn.id='cgpanel';document.body.appendChild(pn);
-  }
+  var _oldc=el('cgchip');if(_oldc&&_oldc.parentNode)_oldc.parentNode.removeChild(_oldc);
+  var _oldp=el('cgpanel');if(_oldp&&_oldp.parentNode)_oldp.parentNode.removeChild(_oldp);
   chip();
 }
 function showGate(msg){
@@ -9289,7 +9303,7 @@ window.GMGLOGIN={open:open,toggle:toggle,del:del,call:call};
 </script>
 
 
-<!-- ===== GMG V37 build c9d0e1 ===== -->
+<!-- ===== GMG V37 build e1f2a3 ===== -->
 <style>
 /* ===== GMG V37 — لوحة القيادة المليانة ===== */
 body.scr-home #bkdue{display:none!important}
@@ -9570,8 +9584,6 @@ header.top{flex-wrap:nowrap}
 .setmenu button{display:block;width:100%;text-align:right;background:transparent;color:#0e3540;border:0;padding:10px 12px;border-radius:9px;font-weight:600;font-size:13.5px}
 .setmenu button:hover{background:#f2f5f4}
 .setmenu button.sm-out{color:#9c3030;border-top:1px solid #eef1f2;margin-top:4px;padding-top:11px;border-radius:0 0 9px 9px}
-#cgchip{left:auto !important;right:14px !important;bottom:14px !important;max-width:calc(100vw - 200px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cgchip.cgchip-fix{left:auto;right:14px;bottom:14px}
 @media(max-width:820px){
   header.top{gap:8px;padding:10px 12px}
   header.top h2{font-size:15px}
@@ -9579,7 +9591,6 @@ header.top{flex-wrap:nowrap}
   .navback{padding:7px 10px;font-size:12.5px}
   .setbtn{padding:7px 10px;font-size:12.5px}
   .setmenu{min-width:200px;inset-inline-start:auto;inset-inline-end:0}
-  #cgchip.cgchip-fix{inset-inline-start:84px;max-width:calc(100vw - 190px);font-size:10px}
 }
 
 /* ===== V41 — تبويب الإجازات الرسمية داخل شاشة الإجازات ===== */
@@ -9599,6 +9610,18 @@ header.top{flex-wrap:nowrap}
 #modDrawer .drg.open .drgi{display:block}
 #modDrawer .drgi .dr-i{padding-inline-start:30px;font-weight:600;font-size:13.5px}
 #modDrawer .dr-solo small{color:#8a9aa0;font-size:11.5px;font-weight:600;margin-inline-start:6px}
+
+/* ===== V44 — حالة السحابة سطر داخل قائمة الإعدادات + ملاحظة هيدر عند الانقطاع ===== */
+.sm-sync{display:flex;align-items:center;gap:7px;padding:2px 10px 9px;font-size:11.5px;color:#41545c;border-bottom:1px solid #eef1f2;margin-bottom:6px;line-height:1.55;font-weight:600}
+.sm-sync .d{width:7px;height:7px;border-radius:50%;background:#9aa6ac;flex:0 0 auto}
+.sm-sync .t{min-width:0;overflow-wrap:anywhere}
+.sm-sync.ok{color:#14683a}.sm-sync.ok .d{background:#1f9d55}
+.sm-sync.bad{color:#941c1c}.sm-sync.bad .d{background:#c0392b}
+.sm-sync.busy .d{background:#c8a02a}
+.sm-sync.off .d{background:#9aa6ac}
+.syncnote{display:none;align-items:center;gap:6px;background:#fdeaea;color:#941c1c;border:1px solid #efbcbc;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:700;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+.syncnote.off{background:#eef0f2;color:#454c52;border-color:#d5dade}
+@media(max-width:820px){.syncnote{font-size:10.5px;padding:4px 8px;max-width:38vw}}
 
 </style>
 <script>
@@ -10990,6 +11013,16 @@ function build(){
     var menu=document.createElement('div');menu.id='setMenu';menu.className='setmenu';menu.setAttribute('role','menu');
     var head=document.createElement('div');head.className='sm-head';head.id='smHead';
     menu.appendChild(head);
+    /* V44: سطر حالة السحابة جوه القائمة بدل الشارة العائمة */
+    var sync=document.createElement('div');sync.id='smSync';sync.className='sm-sync';
+    sync.innerHTML='<span class="d"></span><span class="t">☁️ السحابة: …</span>';
+    menu.appendChild(sync);
+    var sb=document.createElement('button');sb.type='button';sb.id='smSyncBtn';sb.textContent='🔄 مزامنة الآن';
+    sb.addEventListener('click',function(e){
+      e.preventDefault();e.stopPropagation();
+      try{ if(typeof push==='function'){ sb.textContent='… جاري المزامنة'; push(true).then(function(){sb.textContent='🔄 مزامنة الآن';try{if(window.chip)chip()}catch(x){}}).catch(function(){sb.textContent='🔄 مزامنة الآن'}); } }catch(x){}
+    });
+    menu.appendChild(sb);
     wrap.appendChild(btn);wrap.appendChild(menu);
     if(who&&who.parentNode===top)top.insertBefore(wrap,who.nextSibling);else top.appendChild(wrap);
     var moved=[];
@@ -11015,13 +11048,14 @@ function build(){
       head.innerHTML='<b>'+w+'</b><small>'+role+'</small>';
     }
     function close(){menu.classList.remove('open');btn.setAttribute('aria-expanded','false')}
-    btn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();fillHead();var on=menu.classList.toggle('open');btn.setAttribute('aria-expanded',on?'true':'false')});
+    btn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();fillHead();try{if(window.chip)chip()}catch(x){}var on=menu.classList.toggle('open');btn.setAttribute('aria-expanded',on?'true':'false')});
     document.addEventListener('click',function(e){if(!wrap.contains(e.target))close()});
     document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
     menu.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('button'))setTimeout(close,60)});
   }
-  var chip=q('cgchip');
-  if(chip)chip.classList.add('cgchip-fix');
+  var chipEl=q('cgchip');
+  if(chipEl&&chipEl.parentNode)chipEl.parentNode.removeChild(chipEl);
+  try{if(window.chip)chip()}catch(e){}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);
 else build();
