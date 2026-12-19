@@ -356,8 +356,8 @@ html[dir=rtl] #modDrawer.open{transform:none;visibility:visible}
 </style>
 </head><body>
 <section class="landing" id="landing"><div class="welcome" id="card"><svg class="logo" viewBox="0 0 120 120" role="img" aria-label="GMG"><rect class="a m1" x="4" y="4" width="112" height="112" rx="34" fill="#0E3B43" stroke="#C8A15A" stroke-width="4"/><circle class="a rip" cx="60" cy="60" r="28" fill="none" stroke="#C8A15A" stroke-width="2"/><g class="breathe"><circle class="a m2" cx="60" cy="60" r="28" fill="none" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round" stroke-dasharray="132 44"/><line class="a m3" x1="62" y1="60" x2="88" y2="60" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round"/></g><g class="orb"><circle class="a m4" cx="60" cy="20" r="6" fill="#C8A15A"/></g></svg><div class="brand"><span class="l l1">G</span><span class="l l2">M</span><span class="l l3">G</span></div><h1 class="a2">إدارة الموارد البشرية</h1><div class="sub a3"><span id="typed"></span><i class="caret"></i></div><div class="pills a4" id="pills"></div><form class="login a5" id="loginForm" autocomplete="off"><input id="lu" placeholder="👤 اسم المستخدم"><input id="lp" type="password" placeholder="🔒 كلمة المرور"><div class="lerr" id="lerr"></div><button class="enter" id="enterHR" type="submit">تسجيل الدخول <span class="ar">←</span></button></form><div class="signature a6">مع تحيات <b>Mohamed Mustafa Helmy</b></div></div></section>
-<div class="app" id="app"><header class="top"><svg class="logo" viewBox="0 0 120 120" aria-label="GMG"><rect x="4" y="4" width="112" height="112" rx="34" fill="#0E3B43" stroke="#C8A15A" stroke-width="4"/><circle cx="60" cy="60" r="28" fill="none" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round" stroke-dasharray="132 44"/><line x1="62" y1="60" x2="88" y2="60" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round"/><circle cx="60" cy="20" r="6" fill="#C8A15A"/></svg><div><h2>GMG | الموارد البشرية</h2><small>لوحة التحكم وإدارة بيانات العاملين · إعداد: Mohamed Mustafa Helmy · <b>النسخة V36.3</b></small></div><span class="spacer"></span><span class="who" id="who"></span><button id="homeBtn">🚪 تسجيل الخروج</button></header>
-<main class="shell"><div class="hero"><div><h1 id="sectionTitle">لوحة التحكم</h1><p id="sectionDesc">إدارة ومتابعة بيانات الموارد البشرية</p></div><div class="actions" id="mainActions"></div></div><nav class="tabs" id="tabs"></nav><div class="kpis" id="kpis"></div><div id="extra"></div><div class="toolbar"><input class="field" id="search" type="search" placeholder="ابحث بالكود أو الاسم أو الرقم أو التاريخ"><div class="chips" id="chips"></div></div><div class="table-wrap"><table id="table"></table></div><p class="note" id="note"></p><div class="footer">GMG HR Management System · V36.3 · Mohamed Mustafa Helmy</div></main></div>
+<div class="app" id="app"><header class="top"><svg class="logo" viewBox="0 0 120 120" aria-label="GMG"><rect x="4" y="4" width="112" height="112" rx="34" fill="#0E3B43" stroke="#C8A15A" stroke-width="4"/><circle cx="60" cy="60" r="28" fill="none" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round" stroke-dasharray="132 44"/><line x1="62" y1="60" x2="88" y2="60" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round"/><circle cx="60" cy="20" r="6" fill="#C8A15A"/></svg><div><h2>GMG | الموارد البشرية</h2><small>لوحة التحكم وإدارة بيانات العاملين · إعداد: Mohamed Mustafa Helmy · <b>النسخة V36.4</b></small></div><span class="spacer"></span><span class="who" id="who"></span><button id="homeBtn">🚪 تسجيل الخروج</button></header>
+<main class="shell"><div class="hero"><div><h1 id="sectionTitle">لوحة التحكم</h1><p id="sectionDesc">إدارة ومتابعة بيانات الموارد البشرية</p></div><div class="actions" id="mainActions"></div></div><nav class="tabs" id="tabs"></nav><div class="kpis" id="kpis"></div><div id="extra"></div><div class="toolbar"><input class="field" id="search" type="search" placeholder="ابحث بالكود أو الاسم أو الرقم أو التاريخ"><div class="chips" id="chips"></div></div><div class="table-wrap"><table id="table"></table></div><p class="note" id="note"></p><div class="footer">GMG HR Management System · V36.4 · Mohamed Mustafa Helmy</div></main></div>
 <div class="modal" id="modal"><div class="dialog"><h3 id="modalTitle"></h3><form id="editor"><div class="formgrid" id="formFields"></div><div class="formactions"><button class="btn" type="submit">حفظ البيانات</button><button class="btn alt" type="button" id="cancelModal">إلغاء</button></div></form></div></div>
 <script>
 /* ===== GMG-HR v16 — insurance.js — التأمينات: محرك الاحتساب والإعدادات والواجهة ===== */
@@ -5279,7 +5279,7 @@ try{window.IMP1={open:IMP1_open,check:IMP1_check,prev:IMP1_prev,apply:IMP1_apply
    استرجاع لمدير النظام بس بتحقق من الـchecksum، وزر «تحقق من النسخة». */
 (function(){
 'use strict';
-var SCHEMA=1, APPVER='V36.3', FMT=2, KEYNAME='__gmg_backup';
+var SCHEMA=1, APPVER='V36.4', FMT=2, KEYNAME='__gmg_backup';
 var LABELS={
  gmg_hr_v3:'بيانات النظام الأساسية',
  gmg_addon_v1:'الأرصدة الافتتاحية والمخزن القديم',
@@ -7691,7 +7691,7 @@ try{var _rd=render;render=function(){var r=_rd.apply(this,arguments);try{usersUI
 try{
  var d=document.createElement('div');
  d.style.cssText='position:fixed;bottom:8px;left:12px;font-size:11px;opacity:.55;direction:ltr;font-family:monospace';
- d.textContent='V36.3';
+ d.textContent='V36.4';
  document.body.appendChild(d);
 }catch(e){}
 try{if(!adminObj())setTimeout(function(){try{bootstrapUI()}catch(e){}},300)}catch(e){}
@@ -7727,7 +7727,7 @@ function open(title,html){
  closeOv();
  var d=document.createElement('div');d.id=OVID;d.className='grv-ov';
  d.innerHTML='<div class="grv-panel" role="dialog" aria-modal="true">'
-  +'<div class="grv-head"><h3>'+title+'</h3><span class="grv-ver">V36.3 · قراءة فقط</span>'
+  +'<div class="grv-head"><h3>'+title+'</h3><span class="grv-ver">V36.4 · قراءة فقط</span>'
   +'<button type="button" class="grv-x" data-action="grv-close" aria-label="إغلاق">×</button></div>'
   +'<div class="grv-body" id="grvBody">'+html+'</div></div>';
  document.body.appendChild(d);
@@ -8056,7 +8056,7 @@ var css=''
 +'@media print{body.grvp>*{display:none!important}body.grvp #grvOV{position:static!important;display:block!important;background:#fff!important;padding:0!important}body.grvp .grv-panel{max-height:none!important;box-shadow:none!important;border:0!important;width:100%!important}body.grvp .grv-x{display:none!important}body.grvp .grv-body{overflow:visible!important}}';
 try{var st=document.createElement('style');st.id='grvCss';st.textContent=css;document.head.appendChild(st)}catch(e){}
 
-window.GMGRev={review:function(){return review('all')},health:health,flow:flow,version:'V36.3'};
+window.GMGRev={review:function(){return review('all')},health:health,flow:flow,version:'V36.4'};
 })();
 
 </script>
@@ -8066,7 +8066,7 @@ window.GMGRev={review:function(){return review('all')},health:health,flow:flow,v
 'use strict';
 var CFG={url:'https://ycjespizhdqssqlnukmx.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InljamVzcGl6aGRxc3NxbG51a214Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTE5MDEsImV4cCI6MjExMjkyNzkwMX0.0kTh3DFOoAOxLXkPh413I0W2ZxNyhFUGVT1vBlKPc_o'};
 var SKEY='gmg_cloud_sess', SYNC_KEYS={gmg_hr_v3:1,gmg_users:1,gmg_org:1,gmg_addon_v1:1,gmg_audit:1};
-var C={sess:null,profile:null,on:false,gateOpen:false,timer:0,pushing:false,queued:false,suppress:false,snap:{},lastPush:0,lastErr:'',status:''};
+var C={sess:null,profile:null,on:false,gateOpen:false,timer:0,pushing:false,queued:false,suppress:false,snap:{},ver:{},prog:null,lastPush:0,lastErr:'',status:''};
 window.GMGCLOUD=C;C.cfg=CFG;C.rest=rest;C.rpc=function(p,b){return rest('POST','rpc/'+p,b||{})};C.getSess=getSess;C.SKEY=SKEY;
 
 function gj(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
@@ -8152,38 +8152,211 @@ function build(){
 }
 
 /* ---------- الدفع إلى السحابة (إضافة/تعديل/حذف) ---------- */
+/* v36.4: كل صف معاه رقم نسخة (version) في قاعدة البيانات بيزيد مع كل تعديل.
+   التطبيق بيبعت النسخة اللي حمّلها، والتعديل بيتنفذ بس لو النسخة لسه هي هي.
+   لو حد تاني عدّل نفس السجل، التعديل ما بيتحفظش، وبنسأل المستخدم بالعربي. */
 var COMPOSITE={payroll:['month','employee_code'],efficiency:['month','employee_code']};
+var TBLN={employees:'موظف',contracts:'عقد',leaves:'إجازة',loans:'سلفة',holidays:'إجازة رسمية',pensions:'معاش',missions:'مأمورية',insurance_settings:'إعداد تأمين',payroll:'مرتب',efficiency:'تقييم',app_settings:'إعداد',org_units:'وحدة تنظيمية',app_users:'مستخدم',audit_log:'سجل'};
+var FLD={c:'الكود',n:'الاسم',job:'الوظيفة',dept:'الإدارة',sec:'القسم',hire:'تاريخ التعيين',dob:'تاريخ الميلاد',bas:'الراتب الأساسي',al:'البدلات',ex:'إضافي',cd:'نوع العقد',cst:'بداية العقد',cen:'نهاية العقد',ins:'مؤمّن',ty:'نوع التأمين',no:'رقم التأمين',sw:'أجر التأمين',out:'منتهي الخدمة',xr:'سبب الخروج',nid:'الرقم القومي',mobile:'الموبايل',acct:'الحساب البنكي',leaveBalance:'رصيد الإجازات',carry:'المرحّل',sd:'بداية التأمين',ins_end:'نهاية التأمين',xd:'تاريخ الخروج',id:'المعرّف',code:'الكود',name:'الاسم',type:'النوع',days:'عدد الأيام',amount:'المبلغ',inst:'القسط',n:'عدد الأقساط',start:'البداية',notes:'ملاحظات',salary:'الراتب',employee_code:'كود الموظف',from:'من',to:'إلى',status:'الحالة',hours:'الساعات',place:'المكان',reason:'السبب',value:'القيمة',key:'المفتاح',month:'الشهر',username:'المستخدم',email:'البريد',role:'الدور',active:'نشط',full_name:'الاسم الكامل',job_title:'المسمى الوظيفي',emp_code:'كود الموظف',dept2:'إدارات',perms:'الصلاحيات',tabs:'التبويبات',version:'رقم النسخة',updated_at:'آخر تحديث',section:'القسم',hire_date:'تاريخ التعيين',basic_salary:'الراتب الأساسي',allowance:'البدلات',extra:'إضافي',insured:'مؤمّن',is_out:'منتهي الخدمة',national_id:'الرقم القومي',bank_account:'الحساب البنكي',insurance_no:'رقم التأمين',insurance_wage:'أجر التأمين',insurance_type:'نوع التأمين',contract_type:'نوع العقد',contract_start:'بداية العقد',contract_end:'نهاية العقد',birth_date:'تاريخ الميلاد',leave_balance:'رصيد الإجازات',exit_reason:'سبب الخروج',exit_date:'تاريخ الخروج',installment:'القسط',installments_count:'عدد الأقساط',start_date:'تاريخ البداية',from_date:'من',to_date:'إلى',holiday_name:'اسم الإجازة',worker_pct:'نسبة العامل',employer_pct:'نسبة صاحب العمل'};
+function fld(k){return FLD[k]||k}
+function htm(s){return String(s===null||s===undefined?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fval(v){if(v===null||v===undefined||v==='')return '—';if(typeof v==='object')return JSON.stringify(v);return String(v)}
+function keyCols(t){return COMPOSITE[t]||[t==='app_settings'?'key':'id']}
+function keyOf(t,row){return keyCols(t).map(function(c){return String(row&&row[c]!=null?row[c]:'')}).join('|')}
+function keyFilter(t,row){return keyCols(t).map(function(c){return c+'=eq.'+encodeURIComponent(String(row&&row[c]!=null?row[c]:''))}).join('&')}
+function verGet(t,k){var m=C.ver[t];return m?m[k]:undefined}
+function verSet(t,k,v){if(!C.ver[t])C.ver[t]={};if(v===undefined||v===null)delete C.ver[t][k];else C.ver[t][k]=v}
+function rowBody(row){var b={};for(var k in row){if(k!=='version')b[k]=row[k]}return b}
+
+/* تعديل مشروط: بيتنفذ بس لو رقم النسخة في السحابة لسه هو اللي إحنا حمّلناه */
+async function updateRow(t,row,v){
+  var r=await rest('PATCH',t+'?'+keyFilter(t,row)+'&version=eq.'+encodeURIComponent(v),rowBody(row),{'Prefer':'return=representation'});
+  if(Array.isArray(r)&&r.length){verSet(t,keyOf(t,row),r[0].version);return r[0]}
+  return null;
+}
+async function deleteOne(t,row){
+  var k=keyOf(t,row),v=verGet(t,k);
+  var q=keyFilter(t,row)+(v!==undefined?'&version=eq.'+encodeURIComponent(v):'');
+  var r=await rest('DELETE',t+'?'+q,null,{'Prefer':'return=representation'});
+  var n=Array.isArray(r)?r.length:1;
+  if(n>0)verSet(t,k,undefined);
+  return n;
+}
+async function pushOne(t,row){
+  var k=keyOf(t,row),v=verGet(t,k);
+  if(v!==undefined){
+    var r=await updateRow(t,row,v);
+    if(r)return null;
+    return {tbl:t,key:k,row:row,op:'update'};
+  }
+  try{
+    var r2=await rest('POST',t,row,{'Prefer':'return=representation'});
+    if(Array.isArray(r2)&&r2[0])verSet(t,k,r2[0].version);
+    return null;
+  }catch(e){
+    if(e&&e.status===409){if(t==='audit_log')return null;return {tbl:t,key:k,row:row,op:'insert'}}
+    throw e;
+  }
+}
+async function pushRows(t,rows){
+  var out=[],i=0,n=Math.min(6,rows.length);
+  if(!n)return out;
+  async function w(){while(i<rows.length){var row=rows[i++];var c=await pushOne(t,row);if(c)out.push(c)}}
+  var ws=[];for(var j=0;j<n;j++)ws.push(w());
+  await Promise.all(ws);
+  return out;
+}
+
+/* ---------- التعارض: حد تاني عدّل نفس السجل ---------- */
+function confTitle(t,row){return (TBLN[t]||t)+': '+String(row.name||row.code||row.employee_code||row.username||row.key||keyOf(t,row))}
+function conflictModal(items){
+  return new Promise(function(resolve){
+    var old=document.getElementById('cgconf');if(old&&old.parentNode)old.parentNode.removeChild(old);
+    var ov=document.createElement('div');ov.id='cgconf';
+    ov.setAttribute('dir','rtl');
+    ov.style.cssText='position:fixed;inset:0;z-index:100020;background:rgba(8,25,30,.62);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px;font-family:inherit';
+    var h='<div style="background:#FAF6EC;color:#123;border:2px solid #C8A15A;border-radius:18px;max-width:820px;width:100%;padding:20px 18px;box-shadow:0 24px 60px rgba(0,0,0,.45)">';
+    h+='<h3 style="margin:0 0 8px;font-size:19px;color:#941c1c">⚠️ حد تاني عدّل نفس السجل قبل ما تحفظ</h3>';
+    h+='<p style="margin:0 0 14px;font-size:13px;line-height:1.8;color:#33505a">السجلات اللي تحت اتغيّرت في السحابة بعد ما فتحتها. عشان تعديل حد ما يضيعش، مفيش حاجة من تعديلك اتكتبت فوق بياناته. راجع القيم الحالية في السحابة الأول، وبعدين اختار.</p>';
+    items.forEach(function(it){
+      h+='<div style="border:1px solid #d8cfb8;border-radius:12px;padding:10px 12px;margin:0 0 12px;background:#fff">';
+      h+='<div style="font-weight:800;margin:0 0 8px;color:#0E3B43">'+htm(it.title)+'</div>';
+      if(!it.server){
+        h+='<p style="margin:0;font-size:13px;color:#941c1c">السجل ده اتحذف من السحابة بواسطة حد تاني.</p></div>';
+        return;
+      }
+      var seen={},diffs=[];
+      Object.keys(it.local||{}).concat(Object.keys(it.server||{})).forEach(function(k){
+        if(seen[k]||k==='version'||k==='updated_at')return;seen[k]=1;
+        if(JSON.stringify(it.local?it.local[k]:null)!==JSON.stringify(it.server?it.server[k]:null))diffs.push(k);
+      });
+      if(diffs.length){
+        h+='<table style="width:100%;border-collapse:collapse;font-size:12px"><tr><th style="text-align:right;padding:4px 6px;border-bottom:1px solid #e5dfcd;color:#33505a">الحقل</th><th style="text-align:right;padding:4px 6px;border-bottom:1px solid #e5dfcd;color:#33505a">تعديلك (مش محفوظ)</th><th style="text-align:right;padding:4px 6px;border-bottom:1px solid #e5dfcd;color:#33505a">القيمة الحالية في السحابة</th></tr>';
+        diffs.forEach(function(k){
+          h+='<tr><td style="padding:4px 6px;border-bottom:1px solid #f1ece0">'+htm(fld(k))+'</td>'
+           +'<td style="padding:4px 6px;border-bottom:1px solid #f1ece0;color:#8a5a00">'+htm(fval(it.local?it.local[k]:null))+'</td>'
+           +'<td style="padding:4px 6px;border-bottom:1px solid #f1ece0;font-weight:700;color:#0E3B43">'+htm(fval(it.server[k]))+'</td></tr>';
+        });
+        h+='</table>';
+      }else{
+        h+='<p style="margin:0;font-size:12px;color:#33505a">القيم الظاهرة زي ما هي، لكن السجل اتعدّل في السحابة (رقم النسخة بقى '+htm(it.server.version)+').</p>';
+      }
+      h+='<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;color:#0E3B43">كل القيم الحالية في السحابة</summary><pre style="direction:ltr;text-align:left;font-size:11px;max-height:220px;overflow:auto;background:#f6f4ec;padding:8px;border-radius:8px">'+htm(JSON.stringify(it.server,null,1))+'</pre></details>';
+      h+='</div>';
+    });
+    h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">'
+     +'<button id="cgc-srv" style="flex:1;min-width:200px;padding:12px;border:0;border-radius:12px;background:#0E3B43;color:#fff;font:inherit;font-weight:700;cursor:pointer">استخدم بيانات السحابة (الأحدث)</button>'
+     +'<button id="cgc-mine" style="flex:1;min-width:200px;padding:12px;border:0;border-radius:12px;background:#C8A15A;color:#123;font:inherit;font-weight:700;cursor:pointer">احتفظ بتعديلي واكتبه فوق السحابة</button></div>';
+    h+='<p style="margin:10px 0 0;font-size:12px;line-height:1.7;color:#33505a">«بيانات السحابة» = تعديلك في السجلات دي هيتلغي، والشاشة هتتحدث بالسجل الحالي. «احتفظ بتعديلي» = تعديلك هو اللي هيتحفظ في السحابة.</p>';
+    h+='</div>';
+    ov.innerHTML=h;document.body.appendChild(ov);
+    function done(v){if(ov.parentNode)ov.parentNode.removeChild(ov);resolve(v)}
+    document.getElementById('cgc-srv').onclick=function(){done('server')};
+    document.getElementById('cgc-mine').onclick=function(){done('mine')};
+  });
+}
+function putById(arr,id,obj){arr=arr||[];for(var i=0;i<arr.length;i++){if(String(arr[i]&&arr[i].id)===String(id)){arr[i]=obj;return arr}}arr.push(obj);return arr}
+function applyServerLocal(t,row,srv){
+  if(!srv)return;
+  var S=gj('gmg_hr_v3',{})||{};
+  C.suppress=true;
+  try{
+    if(t==='employees'){
+      var e=rowEmp(srv);S.employees=S.employees||[];var hit=false;
+      for(var i=0;i<S.employees.length;i++){if(String(S.employees[i].c)===String(srv.code)){S.employees[i]=e;hit=true;break}}
+      if(!hit)S.employees.push(e);
+    }else if(t==='contracts'){
+      var c=rowM(srv,{type:'type',start:'start_date',end:'end_date',sal:'salary',notes:'notes'});
+      (S.employees||[]).forEach(function(e){if(String(e.c)!==String(srv.employee_code))return;e.contracts=e.contracts||[];var h=false;
+        e.contracts.forEach(function(x,ix){if(String(x.id)===String(srv.id)){e.contracts[ix]=c;h=true}});if(!h)e.contracts.push(c)});
+    }else if(t==='leaves'){
+      S.leaves=putById(S.leaves,srv.id,rowM(srv,{code:'employee_code',type:'type',hol:'holiday_name',from:'from_date',to:'to_date',days:'days',status:'status',notes:'notes'}));
+    }else if(t==='loans'){
+      S.loans=putById(S.loans,srv.id,rowM(srv,{code:'employee_code',amount:'amount',inst:'installment',n:'installments_count',start:'start_date',carry:'carry',stacked:'stacked'}));
+    }else if(t==='holidays'){
+      S.holidays=putById(S.holidays,srv.id,rowM(srv,{name:'name',days:'days',scope:'scope',target:'target',from:'from_date',to:'to_date'}));
+    }else if(t==='pensions'){
+      S.pens=putById(S.pens,srv.id,rowM(srv,{code:'employee_code',reason:'reason',date:'date',days:'days',src:'source',month:'month'}));
+    }else if(t==='missions'){
+      S.missions=putById(S.missions,srv.id,rowM(srv,{code:'employee_code',date:'date',from:'from_date',to:'to_date',hours:'hours',place:'place',reason:'reason',status:'status'}));
+    }else if(t==='insurance_settings'){
+      S.insSettings=putById(S.insSettings,srv.id,rowM(srv,{type:'type',effective_from:'effective_from',worker_pct:'worker_pct',employer_pct:'employer_pct',min_wage:'min_wage',max_wage:'max_wage',exempt_cap_pct:'exempt_cap_pct'}));
+    }else if(t==='payroll'){
+      S.pay=S.pay||{};(S.pay[srv.month]=S.pay[srv.month]||{})[srv.employee_code]=srv.data;
+    }else if(t==='efficiency'){
+      S.eff=S.eff||{};(S.eff[srv.month]=S.eff[srv.month]||{})[srv.employee_code]=srv.data;
+    }else if(t==='app_settings'){
+      if(srv.key==='addon'){try{localStorage.setItem('gmg_addon_v1',JSON.stringify(srv.value))}catch(e){}}
+      else S[srv.key]=srv.value;
+    }else if(t==='org_units'){
+      var org=gj('gmg_org',[])||[];var done=false;
+      for(var j=0;j<org.length;j++){if(String(org[j].mgmt)===String(srv.name||srv.id)){org[j]={mgmt:srv.name||srv.id,depts:srv.depts||[]};done=true;break}}
+      if(!done)org.push({mgmt:srv.name||srv.id,depts:srv.depts||[]});
+      localStorage.setItem('gmg_org',JSON.stringify(org));
+    }else if(t==='app_users'){
+      var us=gj('gmg_users',[])||[];var du=false;
+      for(var m=0;m<us.length;m++){if(String(us[m].u)===String(srv.username||srv.id)){us[m].role=srv.role;us[m].active=srv.active!==false;us[m].full_name=srv.full_name||'';us[m].job_title=srv.job_title||'';us[m].perms=srv.perms||{};us[m].tabs=srv.tabs||[];du=true;break}}
+      localStorage.setItem('gmg_users',JSON.stringify(us));
+    }
+    localStorage.setItem('gmg_hr_v3',JSON.stringify(S));
+  }catch(e){}
+  finally{C.suppress=false}
+  try{if(typeof load==='function')load()}catch(e){}
+  try{if(typeof render==='function')render()}catch(e){}
+}
+async function resolveConflicts(list){
+  var items=[];
+  for(var i=0;i<list.length;i++){
+    var c=list[i],s=null;
+    try{var g=await rest('GET',c.tbl+'?select=*&'+keyFilter(c.tbl,c.row));s=(g&&g[0])||null}catch(e){s=null}
+    items.push({tbl:c.tbl,key:c.key,row:c.row,op:c.op,server:s,local:c.row,title:confTitle(c.tbl,c.row)});
+  }
+  var choice=await conflictModal(items);
+  var touched={};
+  for(var j=0;j<items.length;j++){
+    var it=items[j];touched[it.tbl]=1;
+    if(choice==='server'){
+      if(it.server){applyServerLocal(it.tbl,it.row,it.server);verSet(it.tbl,it.key,it.server.version)}
+      else{verSet(it.tbl,it.key,undefined)}
+    }else{
+      if(it.op==='delete'){
+        try{await rest('DELETE',it.tbl+'?'+keyFilter(it.tbl,it.row),null,{'Prefer':'return=minimal'});verSet(it.tbl,it.key,undefined)}catch(e){C.lastErr=e.message||String(e)}
+      }else if(it.server){
+        var r=await updateRow(it.tbl,it.row,it.server.version);
+        if(!r)C.lastErr='تعذر حفظ '+it.key+' بعد التعارض';
+      }else{
+        try{var r3=await rest('POST',it.tbl,rowBody(it.row),{'Prefer':'return=representation'});if(Array.isArray(r3)&&r3[0])verSet(it.tbl,it.key,r3[0].version)}catch(e){C.lastErr=e.message||String(e)}
+      }
+    }
+  }
+  var R2=build();
+  for(var t in touched){var o={};for(var kk in (R2.T[t]||{}))o[kk]=JSON.stringify(R2.T[t][kk]);C.snap[t]=o}
+  C.status='ok';
+}
+
 async function push(force){
   if(!C.on||!C.sess)return;
   var WT=writeTables();if(!WT.length){C.status='ok';return}
   if(C.pushing){C.queued=true;return}
   C.pushing=true;
   try{
-    var R=build(),T=R.T,pres=R.pres;
+    var R=build(),T=R.T,pres=R.pres,conf=[];
     for(var tbl in T){
       if(pres[tbl]===false)continue;
       if(WT.indexOf(tbl)<0)continue;
       var cur=T[tbl]||{},old=C.snap[tbl]||{},up=[],next={},keys=Object.keys(cur);
       for(var i=0;i<keys.length;i++){var k=keys[i],s=JSON.stringify(cur[k]);next[k]=s;if(force||old[k]!==s)up.push(cur[k])}
       var del=(tbl==='app_settings')?[]:Object.keys(old).filter(function(x){return !next[x]});
-      for(var a=0;a<up.length;a+=200){
-        var q=COMPOSITE[tbl]?('?on_conflict='+COMPOSITE[tbl].join(',')):('?on_conflict='+KEYCOL[tbl]);
-        await rest('POST',tbl+q,up.slice(a,a+200),{'Prefer':(tbl==='audit_log'?'resolution=ignore-duplicates':'resolution=merge-duplicates')+',return=minimal'});
-      }
-      if(del.length){
-        if(COMPOSITE[tbl]){
-          for(var j=0;j<del.length;j++){var p=del[j].split('|');
-            await rest('DELETE',tbl+'?month=eq.'+encodeURIComponent(p[0])+'&employee_code=eq.'+encodeURIComponent(p[1]))}
-        }else{
-          for(var b=0;b<del.length;b+=40){
-            var chunk=del.slice(b,b+40).map(function(x){return '"'+String(x).replace(/"/g,'\\"')+'"'}).join(',');
-            await rest('DELETE',tbl+'?'+KEYCOL[tbl]+'=in.('+encodeURIComponent(chunk)+')');
-          }
-        }
+      if(up.length){var cf=await pushRows(tbl,up);if(cf.length)conf=conf.concat(cf)}
+      for(var d=0;d<del.length;d++){
+        var prow=JSON.parse(old[del[d]]);
+        var n=await deleteOne(tbl,prow);
+        if(n===0)conf.push({tbl:tbl,key:del[d],row:prow,op:'delete'});
       }
       C.snap[tbl]=next;
     }
-    C.lastPush=Date.now();C.lastErr='';C.status='ok';
+    if(conf.length){C.status='conflict';chip();await resolveConflicts(conf)}
+    C.lastPush=Date.now();C.lastErr='';C.status=C.status==='conflict'?'ok':'ok';
   }catch(e){C.lastErr=e.message||String(e);C.status='err'}
   finally{C.pushing=false;chip();if(C.queued){C.queued=false;schedule(800)}}
 }
@@ -8192,10 +8365,39 @@ async function push(force){
 function rowEmp(r){var d=Object.assign({},r.data||{});var m={c:'code',n:'name',job:'job',dept:'dept',sec:'section',hire:'hire_date',dob:'birth_date',bas:'basic_salary',al:'allowance',ex:'extra',cd:'contract_type',cst:'contract_start',cen:'contract_end',ins:'insured',ty:'insurance_type',no:'insurance_no',sw:'insurance_wage',out:'is_out',xr:'exit_reason',nid:'national_id',mobile:'mobile',acct:'bank_account',leaveBalance:'leave_balance',carry:'carry',sd:'insurance_start_date',ins_end:'insurance_end_date',xd:'exit_date'};
   for(var k in m){var v=r[m[k]];if(v!==null&&v!==undefined)d[k]=v}return d}
 function rowM(r,map){var d=Object.assign({},r.data||{});for(var k in map){var v=r[map[k]];if(v!==null&&v!==undefined)d[k]=v}return d}
+/* ---------- قراءة كل الصفوف بصفحات (مش سقف 1000 صف) ---------- */
+/* بنقرا بصفحات صغيرة ونكمّل من آخر مفتاح وصلنا له (keyset) عشان ما نضيعش
+   ولا نكرر صف على حدود الصفحات، مهما كان عدد الصفوف. */
+function encVal(v){var s=String(v===null||v===undefined?'':v);return /[,()"\s]/.test(s)?'"'+s.replace(/"/g,'\\"')+'"':s}
+async function fetchTable(t,pageSize,onPage){
+  var page=Math.max(1,Math.min(1000,pageSize||1000));
+  var cols=keyCols(t),out=[],seen=Object.create(null),last=null,guard=0;
+  while(true){
+    if(guard++>20000)throw new Error('paging guard: '+t);
+    var q=t+'?select=*&order='+cols.map(function(c){return c+'.asc'}).join(',')+'&limit='+page;
+    if(last){
+      if(cols.length===1){q+='&'+cols[0]+'=gt.'+encodeURIComponent(last[0]);}
+      else{q+='&or=('+cols[0]+'.gt.'+encVal(last[0])+',and('+cols[0]+'.eq.'+encVal(last[0])+','+cols[1]+'.gt.'+encVal(last[1])+'))';}
+    }
+    var chunk=await rest('GET',q);
+    if(!Array.isArray(chunk))chunk=[];
+    for(var i=0;i<chunk.length;i++){var row=chunk[i],k=keyOf(t,row);if(seen[k])continue;seen[k]=1;out.push(row)}
+    if(chunk.length)last=cols.map(function(c){return chunk[chunk.length-1][c]});
+    if(onPage)onPage(out.length,chunk.length);
+    if(chunk.length<page)break;
+  }
+  return out;
+}
 async function pullAll(){
   var names=[empRelation(),'leaves','loans','holidays','pensions','missions','insurance_settings','payroll','efficiency','app_settings','org_units','app_users','audit_log'];
-  var res=await Promise.all(names.map(function(n){return rest('GET',n+'?select=*&limit=20000').catch(function(){return []})}));
+  var prog={done:0,total:names.length,rows:0};C.prog=prog;chip();
+  var res=await Promise.all(names.map(function(n){
+    return fetchTable(n,1000).then(function(rows){prog.done++;prog.rows+=rows.length;chip();return rows})
+      .catch(function(e){prog.done++;chip();return []});
+  }));
+  C.prog=null;chip();
   var D={};names.forEach(function(n,i){D[n]=res[i]||[]});
+  names.forEach(function(n,i){var vt=(n==='employees_public')?'employees':n,m={};D[n].forEach(function(r){m[keyOf(vt,r)]=r.version});C.ver[vt]=m});
   var S=gj('gmg_hr_v3',{})||{};
   S.employees=(D.employees||D.employees_public||[]).map(rowEmp);
   S.leaves=D.leaves.map(function(r){return rowM(r,{code:'employee_code',type:'type',hol:'holiday_name',from:'from_date',to:'to_date',days:'days',status:'status',notes:'notes'})});
@@ -8234,7 +8436,10 @@ setTimeout(killBoot,0);setTimeout(killBoot,600);
 function fmtTime(ts){if(!ts)return '—';var d=new Date(ts);return d.toLocaleString('ar-EG',{hour12:false})}
 function chip(){
   var c=el('cgchip');if(!c)return;
-  var t=C.status==='err'?'⚠️ السحابة: آخر مزامنة فشلت':(C.on?'☁️ السحابة: متصل':'☁️ السحابة: غير متصل');
+  var t;
+  if(C.prog&&C.prog.done<C.prog.total){t='☁️ السحابة: جاري تحميل البيانات ('+C.prog.done+'/'+C.prog.total+')'}
+  else if(C.status==='conflict'){t='⚠️ السحابة: فيه تعارض محتاج قرارك'}
+  else{t=C.status==='err'?'⚠️ السحابة: آخر مزامنة فشلت':(C.on?'☁️ السحابة: متصل':'☁️ السحابة: غير متصل')}
   c.textContent=t;c.className='cgchip '+(C.status==='err'?'bad':(C.on?'ok':'off'));
 }
 function panel(){
@@ -8356,7 +8561,7 @@ localStorage.setItem=function(k,v){_set(k,v);if(!C.suppress&&SYNC_KEYS[k]&&C.on)
 window.addEventListener('online',function(){if(C.on)schedule(400)});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&C.on&&!C.pushing)push(false)});
 
-C.push=push;C.pull=pullAll;C.signIn=signIn;C.signUp=signUp;C.signOut=function(){setSess(null);location.reload()};
+C.push=push;C.pull=pullAll;C.fetchAll=fetchTable;C.keyOf=keyOf;C.signIn=signIn;C.signUp=signUp;C.signOut=function(){setSess(null);location.reload()};
 C.gate=showGate;C.enter=enterApp;C.status_line=function(){return {on:C.on,lastPush:C.lastPush,lastErr:C.lastErr}};
 
 /* ---------- تسجيل الخروج من داخل النظام يرجع لصفحة الدخول السحابية ---------- */
