@@ -10272,6 +10272,8 @@ function paint(){
     ['kpis','extra','note'].forEach(function(id){var x=$q(id);if(x){x.innerHTML='';x.style.display='none'}});
     var tb=document.querySelector('.toolbar');if(tb)tb.style.display='none';
     var tw=document.querySelector('.table-wrap');if(tw)tw.style.display='none';
+    var hero=document.querySelector('.hero');if(hero)hero.style.display='';
+    var mb=$q('modbar');if(mb)mb.style.display='';
     var t=$q('sectionTitle');if(t)t.textContent='طلبات الوظائف';
     var d=$q('sectionDesc');if(d)d.textContent='كل إدارة تطلب وظيفتها، والشئون تبحث وتُحيل، والجهة الطالبة تقرر — والصلاحيات محفوظة في قاعدة البيانات';
     var ma=$q('mainActions');if(ma)ma.innerHTML=J.actionsHTML();
