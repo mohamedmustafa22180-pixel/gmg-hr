@@ -9277,7 +9277,7 @@ window.GMGLOGIN={open:open,toggle:toggle,del:del,call:call};
 </script>
 
 
-<!-- ===== GMG V37 build e7f8a9 ===== -->
+<!-- ===== GMG V37 build f1a2b3 ===== -->
 <style>
 /* ===== GMG V37 — لوحة القيادة المليانة ===== */
 body.scr-home #bkdue{display:none!important}
@@ -9593,7 +9593,17 @@ function data(){
   var secs=[];
   try{
     var org=(typeof orgStruct!=='undefined'&&orgStruct)?orgStruct:[];
-    org.forEach(function(o){var n=act.filter(function(e){return (o.depts||[]).indexOf(String(e.dept||'').trim())>=0}).length;if(n)secs.push({name:o.mgmt,n:n})});
+    var O38=window.ORG38,S38=O38&&O38.S||{};
+    var nb={};(S38.nodes||[]).forEach(function(n){nb[n.id]=n});
+    function secOfNode(id){var n=nb[id],g=0;while(n&&n.level!=='قطاع'&&g++<12){n=nb[n.parent]}return n&&n.level==='قطاع'?n.name:null}
+    var cs={};Object.keys(S38.assign||{}).forEach(function(c){var s=secOfNode(S38.assign[c]);if(s)cs[c]=s});
+    org.forEach(function(o){
+      var n=act.filter(function(e){
+        if(cs[e.c])return cs[e.c]===o.mgmt;
+        return (o.depts||[]).indexOf(String(e.dept||'').trim())>=0;
+      }).length;
+      if(n)secs.push({name:o.mgmt,n:n});
+    });
   }catch(e){}
   if(!secs.length){var g={};act.forEach(function(e){var k=String(e.dept||'غير محدد').trim();g[k]=(g[k]||0)+1});secs=Object.keys(g).map(function(k){return {name:k,n:g[k]}})}
   secs.sort(function(a,b){return b.n-a.n});
@@ -10485,9 +10495,11 @@ function syncStruct(){
   try{
     var st=[];
     S.nodes.filter(function(n){return n.level==='قطاع'}).forEach(function(s){
-      var depts=[];
-      descendants(s.id).forEach(function(d){var n=nodeById(d);if(n&&n.level==='قسم')depts.push(n.name)});
-      children(s.id).forEach(function(c){if(c.level==='قسم')depts.push(c.name)});
+      var depts=[],seen={};
+      [s.id].concat(descendants(s.id)).forEach(function(id){
+        var n=nodeById(id);
+        if(n&&n.level==='قسم'&&!seen[n.name]){seen[n.name]=1;depts.push(n.name)}
+      });
       st.push({mgmt:s.name,depts:depts});
     });
     if(st.length){try{orgStruct=st}catch(e){};try{localStorage.setItem('gmg_org',JSON.stringify(st))}catch(e){}}
