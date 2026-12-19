@@ -356,8 +356,8 @@ html[dir=rtl] #modDrawer.open{transform:none;visibility:visible}
 </style>
 </head><body>
 <section class="landing" id="landing"><div class="welcome" id="card"><svg class="logo" viewBox="0 0 120 120" role="img" aria-label="GMG"><rect class="a m1" x="4" y="4" width="112" height="112" rx="34" fill="#0E3B43" stroke="#C8A15A" stroke-width="4"/><circle class="a rip" cx="60" cy="60" r="28" fill="none" stroke="#C8A15A" stroke-width="2"/><g class="breathe"><circle class="a m2" cx="60" cy="60" r="28" fill="none" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round" stroke-dasharray="132 44"/><line class="a m3" x1="62" y1="60" x2="88" y2="60" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round"/></g><g class="orb"><circle class="a m4" cx="60" cy="20" r="6" fill="#C8A15A"/></g></svg><div class="brand"><span class="l l1">G</span><span class="l l2">M</span><span class="l l3">G</span></div><h1 class="a2">إدارة الموارد البشرية</h1><div class="sub a3"><span id="typed"></span><i class="caret"></i></div><div class="pills a4" id="pills"></div><form class="login a5" id="loginForm" autocomplete="off"><input id="lu" placeholder="👤 اسم المستخدم"><input id="lp" type="password" placeholder="🔒 كلمة المرور"><div class="lerr" id="lerr"></div><button class="enter" id="enterHR" type="submit">تسجيل الدخول <span class="ar">←</span></button></form><div class="signature a6">مع تحيات <b>Mohamed Mustafa Helmy</b></div></div></section>
-<div class="app" id="app"><header class="top"><svg class="logo" viewBox="0 0 120 120" aria-label="GMG"><rect x="4" y="4" width="112" height="112" rx="34" fill="#0E3B43" stroke="#C8A15A" stroke-width="4"/><circle cx="60" cy="60" r="28" fill="none" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round" stroke-dasharray="132 44"/><line x1="62" y1="60" x2="88" y2="60" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round"/><circle cx="60" cy="20" r="6" fill="#C8A15A"/></svg><div><h2>GMG | الموارد البشرية</h2><small>لوحة التحكم وإدارة بيانات العاملين · إعداد: Mohamed Mustafa Helmy · <b>النسخة V36.4</b></small></div><span class="spacer"></span><span class="who" id="who"></span><button id="homeBtn">🚪 تسجيل الخروج</button></header>
-<main class="shell"><div class="hero"><div><h1 id="sectionTitle">لوحة التحكم</h1><p id="sectionDesc">إدارة ومتابعة بيانات الموارد البشرية</p></div><div class="actions" id="mainActions"></div></div><nav class="tabs" id="tabs"></nav><div class="kpis" id="kpis"></div><div id="extra"></div><div class="toolbar"><input class="field" id="search" type="search" placeholder="ابحث بالكود أو الاسم أو الرقم أو التاريخ"><div class="chips" id="chips"></div></div><div class="table-wrap"><table id="table"></table></div><p class="note" id="note"></p><div class="footer">GMG HR Management System · V36.4 · Mohamed Mustafa Helmy</div></main></div>
+<div class="app" id="app"><header class="top"><svg class="logo" viewBox="0 0 120 120" aria-label="GMG"><rect x="4" y="4" width="112" height="112" rx="34" fill="#0E3B43" stroke="#C8A15A" stroke-width="4"/><circle cx="60" cy="60" r="28" fill="none" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round" stroke-dasharray="132 44"/><line x1="62" y1="60" x2="88" y2="60" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round"/><circle cx="60" cy="20" r="6" fill="#C8A15A"/></svg><div><h2>GMG | الموارد البشرية</h2><small>لوحة التحكم وإدارة بيانات العاملين · إعداد: Mohamed Mustafa Helmy · <b>النسخة V36.5</b></small></div><span class="spacer"></span><span class="who" id="who"></span><button id="homeBtn">🚪 تسجيل الخروج</button></header>
+<main class="shell"><div class="hero"><div><h1 id="sectionTitle">لوحة التحكم</h1><p id="sectionDesc">إدارة ومتابعة بيانات الموارد البشرية</p></div><div class="actions" id="mainActions"></div></div><nav class="tabs" id="tabs"></nav><div class="kpis" id="kpis"></div><div id="extra"></div><div class="toolbar"><input class="field" id="search" type="search" placeholder="ابحث بالكود أو الاسم أو الرقم أو التاريخ"><div class="chips" id="chips"></div></div><div class="table-wrap"><table id="table"></table></div><p class="note" id="note"></p><div class="footer">GMG HR Management System · V36.5 · Mohamed Mustafa Helmy</div></main></div>
 <div class="modal" id="modal"><div class="dialog"><h3 id="modalTitle"></h3><form id="editor"><div class="formgrid" id="formFields"></div><div class="formactions"><button class="btn" type="submit">حفظ البيانات</button><button class="btn alt" type="button" id="cancelModal">إلغاء</button></div></form></div></div>
 <script>
 /* ===== GMG-HR v16 — insurance.js — التأمينات: محرك الاحتساب والإعدادات والواجهة ===== */
@@ -1037,7 +1037,7 @@ function NEWACT(c){return c===11?button('＋ إضافة مؤثرات','eff-add',
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'@media print{@page{size:A4 landscape;margin:8mm}table{font-size:9px}th,td{padding:3px 5px!important}body.pm .app,body.pm .landing{display:none!important}body.pm #modal{display:block!important;position:static!important;background:#fff!important}body.pm .formactions{display:none}}'}));
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.grp){HG[b.dataset.grp]=HG[b.dataset.grp]===false;render();return}let a=b.dataset.action||'';
  if(a==='imp-eff'||a==='imp-pay'){IMP=a;$('xf').click()}else if(a==='to-pay')toPayroll();else if(a==='eff-add')effForm();else if(a.startsWith('eff-edit:'))effForm(a.slice(9));else if(a.startsWith('pay-edit:'))payForm(a.slice(9));else if(a.startsWith('payslip:'))slip(a.slice(8));else if(a.startsWith('pay-hide:')){HR.add(a.slice(9));render()}else if(a==='pay-showall'){HR.clear();render()}else if(a==='pen-add')penForm();else if(a.startsWith('pen-edit:'))penForm(pens.find(x=>x.id===a.slice(9)));else if(a.startsWith('pen-del:')){if(confirm('حذف الجزاء؟')){pens=pens.filter(x=>x.id!==a.slice(8));save();render()}}else if(a==='pen-imp'){let n=importPens();toast('✅ تم استيراد '+n+' جزاء من المؤثرات');render()}else if(a==='pw')passForm()});
-function render(){if(!session)return;let AT=allowedTabs();if(!AT.includes(current))current=AT[0]??0;const NT=notices();let foot=null;let title=TN(current);$('sectionTitle').textContent=title;$('sectionDesc').textContent=['متابعة تواريخ العقود وحالتها','إضافة وتعديل ملفات الموظفين الجدد والحاليين','متابعة حالة المستندات وأسمائها','إدارة المؤمن عليهم المرتبطين بملفات الموظفين','إضافة وتعديل وحذف الإجازات وإصدار التقارير','أرشيف المنتهية خدمتهم وأسباب الإنهاء وحالة تأميناتهم','كل التنبيهات من جميع الأقسام في مكان واحد','الإجازات الرسمية للمصنع أو الأقسام أو الأفراد','متابعة السلف وأقساطها الشهرية وألوان حالتها','بيانات الحسابات البنكية وصافي المرتبات للتحويل','إدارة المستخدمين وربطهم بالموظفين والأقسام ومنح الصلاحيات'][current]||DESC2[current];let actions='';if(current===1)actions=button('＋ إضافة موظف جديد','add-employee','btn')+IMP1_BTN('emp')+button('🔍 أسماء ملزوقة (عرض فقط)','glued-names','btn alt')+button('🔎 فحص جودة البيانات (قراءة فقط)','dq-check','btn alt');if(current===0)actions=IMP1_BTN('ctr');if(current===3)actions=button('＋ إضافة مؤمن عليه','add-insured','btn')+button('⚙️ إعدادات التأمينات','rates','btn gold')+IMP1_BTN('ins');if(current===7)actions=button('＋ إضافة إجازة رسمية','add-hol','btn');if(current===8)actions=button('＋ إضافة سلفة','add-loan','btn')+IMP1_BTN('loan');if(current===5)actions+=IMP1_BTN('term');if(current===7)actions+=IMP1_BTN('hol');if(current===9)actions+=IMP1_BTN('bank');actions+=button('🖨 طباعة','print','btn alt');if(current===4)actions=button('＋ إضافة إجازة جديدة','add-leave','btn')+button('تقرير إجازات موظف','leave-report','btn gold');if(current===2)actions=button('إدارة مستندات موظف','docs-select','btn')+IMP1_BTN('doc');if(current===10){actions=button('＋ إضافة مستخدم','add-user','btn');if(SRV&&session?.srv&&(session.admin||typeof hasPerm2==='function'&&hasPerm2('dept_manage')))actions+=button('🏛 الإدارات والأقسام','org-manage','btn gold');}if(current>10)actions=NEWACT(current);$('mainActions').innerHTML=actions+(current===10?'':button('📥 تصدير Excel','export','btn gold'));
+function render(){if(!session)return;let AT=allowedTabs();if(!AT.includes(current))current=AT[0]??0;const NT=notices();let foot=null;let title=TN(current);$('sectionTitle').textContent=title;$('sectionDesc').textContent=['متابعة تواريخ العقود وحالتها','إضافة وتعديل ملفات الموظفين الجدد والحاليين','متابعة حالة المستندات وأسمائها','إدارة المؤمن عليهم المرتبطين بملفات الموظفين','إضافة وتعديل وحذف الإجازات وإصدار التقارير','أرشيف المنتهية خدمتهم وأسباب الإنهاء وحالة تأميناتهم','كل التنبيهات من جميع الأقسام في مكان واحد','الإجازات الرسمية للمصنع أو الأقسام أو الأفراد','متابعة السلف وأقساطها الشهرية وألوان حالتها','بيانات الحسابات البنكية وصافي المرتبات للتحويل','إدارة المستخدمين وربطهم بالموظفين والأقسام ومنح الصلاحيات'][current]||DESC2[current];let actions='';if(current===1)actions=button('＋ إضافة موظف جديد','add-employee','btn')+IMP1_BTN('emp')+button('🔍 أسماء ملزوقة (عرض فقط)','glued-names','btn alt')+button('🔎 فحص جودة البيانات (قراءة فقط)','dq-check','btn alt');if(current===0)actions=IMP1_BTN('ctr');if(current===3)actions=button('＋ إضافة مؤمن عليه','add-insured','btn')+button('⚙️ إعدادات التأمينات','rates','btn gold')+IMP1_BTN('ins');if(current===7)actions=button('＋ إضافة إجازة رسمية','add-hol','btn');if(current===8)actions=button('＋ إضافة سلفة','add-loan','btn')+IMP1_BTN('loan');if(current===5)actions+=IMP1_BTN('term');if(current===7)actions+=IMP1_BTN('hol');if(current===9)actions+=IMP1_BTN('bank');actions+=button('🖨 طباعة','print','btn alt');if(current===4)actions=button('＋ إضافة إجازة جديدة','add-leave','btn')+button('تقرير إجازات موظف','leave-report','btn gold');if(current===2)actions=button('إدارة مستندات موظف','docs-select','btn')+IMP1_BTN('doc');if(current===10){actions=(session&&session.admin?button('🔑 حساب دخول جديد','add-login','btn gold'):'')+button('＋ إضافة مستخدم','add-user','btn');if(SRV&&session?.srv&&(session.admin||typeof hasPerm2==='function'&&hasPerm2('dept_manage')))actions+=button('🏛 الإدارات والأقسام','org-manage','btn gold');}if(current>10)actions=NEWACT(current);$('mainActions').innerHTML=actions+(current===10?'':button('📥 تصدير Excel','export','btn gold'));
 $('tabs').innerHTML=tabs.map((t,i)=>AT.includes(i)?`<button class="tab ${i===current?'active':''}" data-tab="${i}">${TAB_EMO[i]} ${TN(i)}${i===6&&NT.length?`<span class="dot">${NT.length}</span>`:''}</button>`:'').join('');let rows=[],heads=[],chips=[];RC=[];const matched=(e)=>!search||GMG_V32.matchEmp(e,search);
 if(current===0){let L=employees.filter(matched).filter(e=>!filter||status(e)[0]===filter||e.cd===filter);heads=['الكود','الاسم','نوع العقد','بداية العقد','نهاية / التجديد','المتبقي بالأيام','عدد العقود','الحالة','إجراء'];rows=L.map(e=>{let s=status(e);return [e.c,e.n,e.cd,fmt(e.cst),fmt(e.cen),e.cen?days(e.cen,today):'—',contractsOf(e).length,badge(s[0],s[1]),button('📑 العقود والتجديدات','contracts:'+e.c,'btn small')+' '+button('تعديل','edit-employee:'+e.c,'btn alt small')]});kpis([['إجمالي الموظفين',employees.length],['عقود سارية',employees.filter(e=>status(e)[1]==='ok').length],['تنتهي خلال 50 يوم',employees.filter(e=>status(e)[1]==='warn').length],['عقود منتهية',employees.filter(e=>status(e)[1]==='bad').length]]);$('note').textContent='يمكن تعديل نوع العقد وتواريخه من زر تعديل بيانات الموظف. التواريخ تُعرض بصيغة يوم/شهر/سنة.';}
 if(current===1){let L=employees.filter(matched).filter(e=>!filter||(filter==='مستمر'?!e.out:!!e.out));heads=['الكود','الاسم','الوظيفة','القسم','القطاع','تاريخ التعيين','الأساسي','البدلات','الإجمالي','حالة الخدمة','إجراء'];rows=L.map(e=>[e.c,e.n,e.job,e.dept,e.sec,fmt(e.hire),num(e.bas),num((+e.al||0)+(+e.ex||0)),num((+e.bas||0)+(+e.al||0)+(+e.ex||0)),e.out?badge('غير مستمر'+(e.xr?' — '+e.xr:''),'bad'):badge('مستمر','ok'),button('تعديل','edit-employee:'+e.c,'btn alt small')]);let payroll=employees.reduce((s,e)=>s+(+e.bas||0)+(+e.al||0)+(+e.ex||0),0);kpis([['عدد الموظفين',employees.length],['إجمالي الأجور الشهرية',num(payroll)],['متوسط الأجر',num(payroll/(employees.length||1))],['عدد الأقسام',new Set(employees.map(e=>e.dept)).size]]);$('note').textContent='إضافة موظف جديد تنشئ ملف الموظف فقط، ولا تنشئ له إجازة تلقائيًا. تُضاف الإجازات لاحقًا من قسم الإجازات.';}
@@ -1049,7 +1049,7 @@ if(current===6){let L=NT.filter(x=>matched(x.e)&&(!filter||x.t===filter));heads=
 if(current===7){let L=holidays.filter(h=>!search||GMG_V32.has([h.name,fmt(h.from),fmt(h.to),h.target||''],search));heads=['🎉 اسم الإجازة الرسمية','عدد الأيام','النطاق','المستهدف','من','إلى','إجراء'];rows=L.map(h=>['<span class="hol-name">🎉 '+esc(h.name)+'</span>',h.days,h.scope,esc(h.target||'—'),fmt(h.from),fmt(h.to),button('تعديل','edit-hol:'+h.id,'btn alt small')+' '+button('حذف','delete-hol:'+h.id,'btn danger small')]);kpis([['الإجازات الرسمية',holidays.length],['المصنع كله',holidays.filter(h=>h.scope==='المصنع كله').length],['أقسام / إدارات',holidays.filter(h=>/أقسام|إدارات/.test(h.scope)).length],['إجمالي الأيام',holidays.reduce((s,h)=>s+(+h.days||0),0)]]);$('note').textContent='النطاق: المصنع كله أو أقسام أو إدارات أو شخص واحد، مع تاريخ البداية والنهاية.';}
 if(current===8){let y=today.getFullYear(),L=loans.filter(l=>{let e=employeeByCode(l.code);return e&&matched(e)&&(!filter||loanSt(l)===filter)}),CL={'منتهية':'bad','لم تبدأ':'warn','سارية':'blue'};heads=['الكود','الاسم','قيمة السلفة','قيمة القسط','عدد الأقساط','بداية الاستقطاع','المرحل',...Array.from({length:12},(_,i)=>i+1),'الإجمالي','المتبقي','المرحل لعام '+(y+1),'الحالة','إجراء'];rows=L.map(l=>{let c=loanCalc(l),st=loanSt(l),sk=l.skip||[];RC.push('r-'+CL[st]);return [l.code,employeeByCode(l.code).n,num(l.amount),num(l.inst),l.n,fmt(l.start),num(l.carry),...c.m.map((x,k)=>sk.includes(y+'-'+(k+1))?'<span class="badge skipm">⏸ موقوف</span>':x?num(x):'—'),num(c.tot),num(c.rem),num(c.next),badge(st,CL[st]),button('تعديل','edit-loan:'+l.id,'btn alt small')+' '+button('⏸ إيقاف شهر','skip-loan:'+l.id,'btn gold small')+' '+button('حذف','delete-loan:'+l.id,'btn danger small')]});kpis([['عدد السلف',loans.length],['سارية',loans.filter(l=>loanSt(l)==='سارية').length],['منتهية',loans.filter(l=>loanSt(l)==='منتهية').length],['إجمالي المتبقي',num(loans.reduce((s,l)=>s+Math.max(0,loanCalc(l).rem),0))]]);$('note').textContent='الأحمر: منتهية · الأصفر: لم تبدأ · الأزرق: سارية. عند إضافة سلفة على موظف لديه سلفة قائمة يظهر تنبيه وإشعار. زر «⏸ إيقاف شهر» يوقف خصم القسط في شهر محدد ويُرحّله للشهور التالية.';}
 if(current===9){let A=employees.filter(e=>!e.out),L=A.filter(e=>matched(e)&&(!filter||(filter==='بدون حساب'?!e.acct:!e.nid)));heads=['ACCOUNT','كود','AMOUNT','CUSTOMER_NAME','NATIONAL_ID','MOBILE_NUMBER','إجراء'];rows=L.map(e=>[e.acct||'—',e.c,Math.round(netPay(e)),e.n,e.nid||'—',e.mobile||'—',button('تعديل','edit-employee:'+e.c,'btn alt small')]);kpis([['العاملون',A.length],['إجمالي الصافي',num(A.reduce((s,e)=>s+netPay(e),0))],['بدون حساب',A.filter(e=>!e.acct).length],['بدون رقم قومي',A.filter(e=>!e.nid).length]]);$('note').textContent='الصافي التقديري = الإجمالي − حصة العامل في التأمينات − قسط السلفة هذا الشهر، بدون ضرائب. التصدير بنفس رؤوس ملف البنك.';}
-if(current===10){heads=['اسم المستخدم','الأقسام المسموح بها','إجراء'];rows=[['<b>👑 '+ADMIN.u+'</b>',badge('مدير النظام — مطلق الصلاحية','blue'),'—']].concat(users.filter(u=>!search||GMG_V32.has([u.u,u.full_name||'',u.job_title||''],search)).map(u=>['👤 '+esc(u.u)+(u.full_name?' <small class="muted">'+esc(u.full_name)+(u.job_title?' · '+esc(u.job_title):'')+'</small>':'')+(u.head?' '+badge('رئيس قسم','gold'):'')+(u.role2==='dept_officer'?' '+badge('مسؤول قسم','blue'):'')+(u.role2==='employee'?' '+badge('عامل — استعلام ذاتي','warn'):'')+(u.active===false?' '+badge('موقوف','bad'):'')+((u.dept||u.mgmt)?'<br><small class="muted">'+(u.mgmt?esc(u.mgmt)+' — ':'')+esc(u.dept||'')+((u.dept2||[]).length?' +'+u.dept2.length+' أقسام':'')+'</small>':''),u.tabs.length?u.tabs.map(i=>TAB_EMO[i]+' '+tabs[i]).join(' · '):(u.role2==='employee'?badge('بوابة الاستعلام الذاتي فقط','blue'):badge('بدون صلاحيات','warn')),button('تعديل','edit-user:'+u.u,'btn alt small')+' '+button('حذف','delete-user:'+u.u,'btn danger small')]));kpis([['👥 المستخدمون',users.length+1],['بصلاحيات كاملة',1+users.filter(u=>u.tabs.length>=10).length],['بصلاحيات محدودة',users.filter(u=>u.tabs.length<10).length]]);$('note').textContent='يرى هذا القسم مدير النظام ومن مُنح «إدارة المستخدمين» أو «إدارة الصلاحيات». تعديل الصلاحيات يتطلب «إدارة الصلاحيات»، ومفاتيح الإدارة وعلم رئيس القسم للمدير فقط.';}
+if(current===10){heads=['اسم المستخدم','الأقسام المسموح بها','إجراء'];rows=[['<b>👑 '+ADMIN.u+'</b>',badge('مدير النظام — مطلق الصلاحية','blue'),'—']].concat(users.filter(u=>!search||GMG_V32.has([u.u,u.full_name||'',u.job_title||''],search)).map(u=>['👤 '+esc(u.u)+(u.full_name?' <small class="muted">'+esc(u.full_name)+(u.job_title?' · '+esc(u.job_title):'')+'</small>':'')+(u.head?' '+badge('رئيس قسم','gold'):'')+(u.role2==='dept_officer'?' '+badge('مسؤول قسم','blue'):'')+(u.role2==='employee'?' '+badge('عامل — استعلام ذاتي','warn'):'')+(u.active===false?' '+badge('موقوف','bad'):'')+((u.dept||u.mgmt)?'<br><small class="muted">'+(u.mgmt?esc(u.mgmt)+' — ':'')+esc(u.dept||'')+((u.dept2||[]).length?' +'+u.dept2.length+' أقسام':'')+'</small>':''),u.tabs.length?u.tabs.map(i=>TAB_EMO[i]+' '+tabs[i]).join(' · '):(u.role2==='employee'?badge('بوابة الاستعلام الذاتي فقط','blue'):badge('بدون صلاحيات','warn')),button('تعديل','edit-user:'+u.u,'btn alt small')+' '+button(u.active===false?'▶ تشغيل':'⛔ إيقاف','acct-state:'+u.u,'btn '+(u.active===false?'gold':'danger')+' small')+' '+button('حذف','acct-del:'+u.u,'btn danger small')]));kpis([['👥 المستخدمون',users.length+1],['بصلاحيات كاملة',1+users.filter(u=>u.tabs.length>=10).length],['بصلاحيات محدودة',users.filter(u=>u.tabs.length<10).length]]);$('note').textContent='يرى هذا القسم مدير النظام ومن مُنح «إدارة المستخدمين» أو «إدارة الصلاحيات». تعديل الصلاحيات يتطلب «إدارة الصلاحيات»، ومفاتيح الإدارة وعلم رئيس القسم للمدير فقط.';}
 if(current>10)$('sectionTitle').textContent=TN(current)+' — '+PM;
 if(current===11){let A=employees.filter(e=>inM(e)&&matched(e));heads=['الكود','الاسم','الوظيفة',...EF.map(x=>x[1]),'خصم تلقائي (تعيين/خروج)','إجراء'];rows=A.map(e=>{let f=effOf(e.c);return [e.c,esc(e.n),esc(e.job),...EF.map(x=>f[x[0]]||'—'),autoD(e.c)?badge(autoD(e.c)+' يوم','warn'):'—',button('تعديل','eff-edit:'+e.c,'btn alt small')]});let T=Object.values(eff[PM]||{});kpis([['📝 موظفون لديهم مؤثرات',T.length],['⏱ ساعات إضافي',sumK(T,'ot')],['🚫 أيام غياب',sumK(T,'abs')],['🕒 ساعات أذون',sumK(T,'perm')]]);$('note').textContent='استورد المؤثرات من شيت «مؤثرات» أو من ملف البصمة (Excel)، ثم اضغط «تحويل إلى الرواتب».'}
 if(current===12){let G=k=>HG[k]!==false,cols=[...(G('d')?[['c','الكود',1],['n','الاسم',1],['job','الوظيفة',1],['dept','القسم',1]]:[]),...(G('e')?PENT:[]),...(G('z')?PDED:[]),...(G('t')?PTAX:[]),...(G('n')?PNET:[]),['bd','نوع العمالة',2]],A=employees.filter(e=>inM(e)&&!HR.has(e.c)&&matched(e)),R=A.map(e=>pcalc(e.c));heads=cols.map(c=>c[1]).concat('إجراء');rows=A.map((e,i)=>cols.map(c=>c[2]===1?esc(e[c[0]]):c[2]===2?esc(R[i][c[0]]):num(R[i][c[0]])).concat(button('تعديل','pay-edit:'+e.c,'btn alt small')+' '+button('قسيمة','payslip:'+e.c,'btn small')+' '+button('إخفاء','pay-hide:'+e.c,'btn alt small')));foot=cols.map((c,i)=>i===0?'الإجمالي ('+A.length+')':c[2]?'':num(R.reduce((s,r)=>s+(+r[c[0]]||0),0))).concat('');kpis([['👥 الموظفون',A.length],['💰 إجمالي الاستحقاقات',num(R.reduce((s,r)=>s+r.ah,0))],['✂️ إجمالي الاستقطاعات',num(R.reduce((s,r)=>s+r.ba,0))],['🧾 الضرائب',num(R.reduce((s,r)=>s+r.tax,0))],['✅ صافي المرتبات',num(R.reduce((s,r)=>s+r.bc,0))]]);$('note').textContent='الحساب مطابق لمعادلات شيت المرتبات. الأعمدة والصفوف المخفية لا تُطبع ولا تُصدَّر.'}
@@ -1061,7 +1061,7 @@ $('bf').addEventListener('change',e=>{let f=e.target.files[0];e.target.value='';
 document.addEventListener('click',e=>{let b=e.target.closest('button'),a=b?.dataset.action;if(a==='bk-save'){if(window.BK2&&BK2.save)BK2.save();else alert('⚠️ وحدة النسخ الاحتياطي لم تُحمّل.');}else if(a==='bk-load'){if(window.BK2&&BK2.pick)BK2.pick();else alert('⚠️ وحدة النسخ الاحتياطي لم تُحمّل.')}});
 window.addEventListener('DOMContentLoaded',()=>{if(session)showApp()});
 $('cancelModal').addEventListener('click',closeModal);$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal();});$('search').addEventListener('input',e=>{search=e.target.value;render();});
-document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.tab!==undefined){if(!canTab(+b.dataset.tab))return;current=+b.dataset.tab;filter='';search='';render();return;}if(b.dataset.leavefilter!==undefined){filter=b.dataset.leavefilter;render();return;}let a=b.dataset.action||'';if(a==='export'){exportCSV();return;}if(a==='print'){window.print();return}if(a==='rates'){ratesEditor();return}if(a==='add-loan'){loanForm();return}if(a==='add-user'){userForm();return}if(a.startsWith('edit-user:')){userForm(users.find(x=>x.u===a.slice(10)));return}if(a.startsWith('delete-user:')){if(confirm('حذف المستخدم؟')){users=users.filter(x=>x.u!==a.slice(12));saveUsers();render()}return}if(a.startsWith('skip-loan:')){let l=loans.find(x=>x.id===a.split(':')[1]);if(l)skipForm(l);return}if(a.startsWith('contracts:')){let e=employeeByCode(a.slice(10));if(e)contractsView(e);return}if(a.startsWith('del-contract:')){let p=a.split(':'),e=employeeByCode(p[1]);if(e&&confirm('حذف هذا العقد؟')){e.contracts=contractsOf(e).filter(c=>c.id!==p[2]);let L=e.contracts.slice().sort((x,y)=>(y.start||0)-(x.start||0))[0];if(L){e.cd=L.type;e.cst=L.start;e.cen=L.end}save();closeModal();render();contractsView(e)}return}if(a==='add-hol'){holForm();return}
+document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.tab!==undefined){if(!canTab(+b.dataset.tab))return;current=+b.dataset.tab;filter='';search='';render();return;}if(b.dataset.leavefilter!==undefined){filter=b.dataset.leavefilter;render();return;}let a=b.dataset.action||'';if(a==='export'){exportCSV();return;}if(a==='print'){window.print();return}if(a==='rates'){ratesEditor();return}if(a==='add-loan'){loanForm();return}if(a==='add-user'){userForm();return}if(a==='add-login'){if(window.GMGLOGIN)GMGLOGIN.open();return}if(a.startsWith('acct-state:')){if(window.GMGLOGIN)GMGLOGIN.toggle(a.slice(11));return}if(a.startsWith('acct-del:')){if(window.GMGLOGIN)GMGLOGIN.del(a.slice(9));return}if(a.startsWith('edit-user:')){userForm(users.find(x=>x.u===a.slice(10)));return}if(a.startsWith('delete-user:')){if(confirm('حذف المستخدم؟')){users=users.filter(x=>x.u!==a.slice(12));saveUsers();render()}return}if(a.startsWith('skip-loan:')){let l=loans.find(x=>x.id===a.split(':')[1]);if(l)skipForm(l);return}if(a.startsWith('contracts:')){let e=employeeByCode(a.slice(10));if(e)contractsView(e);return}if(a.startsWith('del-contract:')){let p=a.split(':'),e=employeeByCode(p[1]);if(e&&confirm('حذف هذا العقد؟')){e.contracts=contractsOf(e).filter(c=>c.id!==p[2]);let L=e.contracts.slice().sort((x,y)=>(y.start||0)-(x.start||0))[0];if(L){e.cd=L.type;e.cst=L.start;e.cen=L.end}save();closeModal();render();contractsView(e)}return}if(a==='add-hol'){holForm();return}
 if(a.startsWith('edit-loan:')){loanForm(loans.find(x=>x.id===a.split(':')[1]));return}if(a.startsWith('edit-hol:')){holForm(holidays.find(x=>x.id===a.split(':')[1]));return}
 if(a.startsWith('delete-loan:')){if(confirm('حذف السلفة؟')){loans=loans.filter(x=>x.id!==a.split(':')[1]);save();render()}return}if(a.startsWith('delete-hol:')){if(confirm('حذف الإجازة الرسمية؟')){let _h=holidays.find(x=>x.id===a.split(':')[1]);holidays=holidays.filter(x=>x.id!==a.split(':')[1]);let _ch=_h?recalcLeavesForHoliday(_h):0;save();render();if(_ch)toast('♻️ رجع اليوم لرصيد '+_ch+' إجازة متأثرة')}return}if(a.indexOf('imp1:')===0){IMP1_ACT(a);return}if(a==='add-employee'){employeeEditor();return;}if(a==='add-insured'){insuranceEditor();return;}if(a==='add-leave'){leaveForm();return;}if(a==='leave-report'){leaveReport();return;}if(a==='docs-select'){let code=prompt('اكتب كود الموظف لإدارة مستنداته:');let emp=employeeByCode((code||'').trim());if(emp)docsEditor(emp);else if(code!==null)alert('كود الموظف غير موجود.');return;}if(a.startsWith('edit-employee:')){let e=employeeByCode(a.split(':')[1]);if(e)employeeEditor(e);return;}if(a.startsWith('edit-docs:')){let e=employeeByCode(a.split(':')[1]);if(e)docsEditor(e);return;}if(a.startsWith('edit-insurance:')){let e=employeeByCode(a.split(':')[1]);if(e)insuranceEdit(e);return;}if(a.startsWith('edit-leave:')){let l=leaves.find(x=>x.id===a.split(':')[1]);if(l)leaveForm(l);return;}if(a.startsWith('delete-leave:')){let id=a.split(':')[1];if(confirm('هل تريد حذف سجل الإجازة؟')){leaves=leaves.filter(l=>l.id!==id);save();render();}return;}});
 // Legacy data can be cleared only by the user through browser storage; export/import is intentionally not automated.
@@ -5279,7 +5279,7 @@ try{window.IMP1={open:IMP1_open,check:IMP1_check,prev:IMP1_prev,apply:IMP1_apply
    استرجاع لمدير النظام بس بتحقق من الـchecksum، وزر «تحقق من النسخة». */
 (function(){
 'use strict';
-var SCHEMA=1, APPVER='V36.4', FMT=2, KEYNAME='__gmg_backup';
+var SCHEMA=1, APPVER='V36.5', FMT=2, KEYNAME='__gmg_backup';
 var LABELS={
  gmg_hr_v3:'بيانات النظام الأساسية',
  gmg_addon_v1:'الأرصدة الافتتاحية والمخزن القديم',
@@ -7691,7 +7691,7 @@ try{var _rd=render;render=function(){var r=_rd.apply(this,arguments);try{usersUI
 try{
  var d=document.createElement('div');
  d.style.cssText='position:fixed;bottom:8px;left:12px;font-size:11px;opacity:.55;direction:ltr;font-family:monospace';
- d.textContent='V36.4';
+ d.textContent='V36.5';
  document.body.appendChild(d);
 }catch(e){}
 try{if(!adminObj())setTimeout(function(){try{bootstrapUI()}catch(e){}},300)}catch(e){}
@@ -7727,7 +7727,7 @@ function open(title,html){
  closeOv();
  var d=document.createElement('div');d.id=OVID;d.className='grv-ov';
  d.innerHTML='<div class="grv-panel" role="dialog" aria-modal="true">'
-  +'<div class="grv-head"><h3>'+title+'</h3><span class="grv-ver">V36.4 · قراءة فقط</span>'
+  +'<div class="grv-head"><h3>'+title+'</h3><span class="grv-ver">V36.5 · قراءة فقط</span>'
   +'<button type="button" class="grv-x" data-action="grv-close" aria-label="إغلاق">×</button></div>'
   +'<div class="grv-body" id="grvBody">'+html+'</div></div>';
  document.body.appendChild(d);
@@ -8056,7 +8056,7 @@ var css=''
 +'@media print{body.grvp>*{display:none!important}body.grvp #grvOV{position:static!important;display:block!important;background:#fff!important;padding:0!important}body.grvp .grv-panel{max-height:none!important;box-shadow:none!important;border:0!important;width:100%!important}body.grvp .grv-x{display:none!important}body.grvp .grv-body{overflow:visible!important}}';
 try{var st=document.createElement('style');st.id='grvCss';st.textContent=css;document.head.appendChild(st)}catch(e){}
 
-window.GMGRev={review:function(){return review('all')},health:health,flow:flow,version:'V36.4'};
+window.GMGRev={review:function(){return review('all')},health:health,flow:flow,version:'V36.5'};
 })();
 
 </script>
@@ -8523,7 +8523,11 @@ async function ensureProfile(){
   var rows=await rest('GET','app_users?select=*');
   var me=null,em=(C.sess.email||'').toLowerCase();
   rows.forEach(function(r){if(!me&&((r.user_id&&r.user_id===C.sess.uid)||(r.email&&String(r.email).toLowerCase()===em)))me=r});
-  if(!me)throw fail('الحساب ده مش له ملف صلاحيات. اطلب من مدير النظام يضيفه في شاشة «إدارة المستخدمين» بنفس البريد.',403);
+  if(!me){
+    var _st=null;try{_st=await rest('POST','rpc/my_state',{})}catch(e){}
+    if(_st==='blocked')throw fail('تم إيقاف هذا الحساب. مش هتقدر تعمل أي حاجة لحد ما مدير النظام يرجّعه.',403);
+    throw fail('الحساب ده مش له ملف صلاحيات. اطلب من مدير النظام يضيفه في شاشة «إدارة المستخدمين» بنفس البريد.',403);
+  }
   C.profile=me;
   return me;
 }
@@ -8561,6 +8565,13 @@ localStorage.setItem=function(k,v){_set(k,v);if(!C.suppress&&SYNC_KEYS[k]&&C.on)
 window.addEventListener('online',function(){if(C.on)schedule(400)});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&C.on&&!C.pushing)push(false)});
 
+/* v36.5: الحساب الموقوف يتقفل من أول فحص، مش بعد تسجيل خروج */
+setInterval(function(){
+  if(!C.on)return;
+  rest('POST','rpc/my_state',{}).then(function(s){
+    if(s==='blocked'){C.on=false;C.profile=null;C.access=null;try{wipeLocal()}catch(e){};setSess(null);showGate('تم إيقاف هذا الحساب بواسطة مدير النظام.');}
+  }).catch(function(){});
+},45000);
 C.push=push;C.pull=pullAll;C.fetchAll=fetchTable;C.keyOf=keyOf;C.signIn=signIn;C.signUp=signUp;C.signOut=function(){setSess(null);location.reload()};
 C.gate=showGate;C.enter=enterApp;C.status_line=function(){return {on:C.on,lastPush:C.lastPush,lastErr:C.lastErr}};
 
@@ -9133,4 +9144,135 @@ window.REQ=(function(){
   return {open:open,close:close,load:load,decide:decide,change:change,create:create,boot:boot};
 })();
 </script>
+<script id="gmgglogin">
+/* ===== GMG V36.5 — حسابات الدخول: الإنشاء والإيقاف من شاشة المستخدمين =====
+   الإنشاء والإيقاف بيتنفذوا على السيرفر (edge function admin-users) بمفتاح الخدمة هناك،
+   ومفتاح الخدمة عمره ما بيوصل للمتصفح. كل طلب بيتحقق من جلسة المستخدم وصلاحية «المستخدمون/يضيف». */
+(function(){
+'use strict';
+var FN='/functions/v1/admin-users';
+var MODULES=[['employees','الموظفون'],['contracts','العقود'],['payroll','المرتبات'],['leaves','الإجازات'],['missions','المأموريات'],['loans','السلف'],['pensions','المعاشات'],['insurance','التأمينات'],['org','الهيكل الوظيفي'],['users','المستخدمون'],['settings','الإعدادات']];
+var ACTIONS=[['view','يشوف'],['add','يضيف'],['edit','يعدل'],['delete','يحذف'],['approve','يعتمد']];
+var TABOF={contracts:0,employees:1,insurance:3,leaves:4,loans:8,users:10,missions:11,payroll:12,pensions:13,settings:7};
+var P2OF={employees:'emp_edit',payroll:'pay_edit',settings:'settings_manage',org:'dept_manage'};
+
+function cfg(){try{return GMGCLOUD.cfg}catch(e){return{}}}
+function sess(){try{return GMGCLOUD.getSess()}catch(e){return null}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function emps(){try{var S=JSON.parse(localStorage.getItem('gmg_hr_v3')||'{}');return (S.employees||[]).filter(function(e){return e&&e.c&&!e.out}).sort(function(a,b){return String(a.n||'').localeCompare(String(b.n||''),'ar')})}catch(e){return[]}}
+
+function call(body){
+  return new Promise(function(res,rej){
+    var s=sess(); if(!s||!s.access_token){rej(new Error('مش مسجّل دخول'));return}
+    fetch(cfg().url+FN,{method:'POST',headers:{'apikey':cfg().key,'Authorization':'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify(body)})
+      .then(function(r){return r.text().then(function(t){var d=null;try{d=JSON.parse(t)}catch(e){};if(!r.ok){var e=new Error((d&&d.error)||('HTTP '+r.status));e.status=r.status;rej(e)}else res(d)})})
+      .catch(rej);
+  });
+}
+
+function genPw(){
+  var a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',b='!@#$%*-_';
+  var u=new Uint32Array(16);crypto.getRandomValues(u);
+  var o=a[u[0]%a.length].toUpperCase();
+  for(var i=1;i<12;i++)o+=a[u[i]%a.length];
+  o+=String(u[12]%10)+b[u[13]%b.length]+a[u[14]%a.length]+String(u[15]%10);
+  return o;
+}
+
+function open(){
+  var E=emps();
+  if(!E.length){alert('مفيش موظفين محمّلين. افتح النظام تاني أو استنى المزامنة.');return}
+  var opts=E.map(function(e){return '<option value="'+esc(e.c)+'">'+esc(e.c)+' — '+esc(e.n||'')+(e.dept?' · '+esc(e.dept):'')+'</option>'}).join('');
+  var head='<tr><th style="text-align:right;padding:4px 6px">الشاشة</th>'+ACTIONS.map(function(a){return '<th style="padding:4px 6px">'+a[1]+'</th>'}).join('')+'</tr>';
+  var rows=MODULES.map(function(m){
+    return '<tr><td style="text-align:right;padding:4px 6px"><b>'+m[1]+'</b></td>'+ACTIONS.map(function(a){
+      return '<td style="text-align:center;padding:2px 4px"><input type="checkbox" data-r="'+m[0]+'.'+a[0]+'"></td>'}).join('')+'</tr>';
+  }).join('');
+  var ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding:24px 10px;overflow:auto';
+  ov.innerHTML='<div style="background:#fff;color:#111;border-radius:14px;max-width:760px;width:100%;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.35);font-family:inherit">'
+   +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><h3 style="margin:0;font-size:18px">🔑 حساب دخول جديد</h3><button type="button" id="gl-x" style="border:0;background:none;font-size:24px;cursor:pointer;line-height:1">×</button></div>'
+   +'<div style="display:grid;gap:10px">'
+   +'<label style="display:block">الموظف<div><select id="gl-emp" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px">'+opts+'</select></div></label>'
+   +'<div id="gl-empinfo" style="font-size:12px;color:#555;min-height:16px"></div>'
+   +'<label style="display:block">البريد الإلكتروني (اسم الدخول)<div><input id="gl-email" type="email" dir="ltr" placeholder="name@gmg-hr.local" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px"></div></label>'
+   +'<label style="display:block">كلمة المرور <span style="font-size:12px;color:#666">(8 أحرف على الأقل)</span><div style="display:flex;gap:6px"><input id="gl-pw" type="text" dir="ltr" style="flex:1;padding:8px;border:1px solid #ccc;border-radius:8px"><button type="button" id="gl-gen" style="padding:8px 12px;border:1px solid #0E3B43;background:#fff;border-radius:8px;cursor:pointer">توليد</button></div></label>'
+   +'<label style="display:block">نوع الحساب<div><select id="gl-role" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px"><option value="user">مستخدم بصلاحيات</option><option value="admin">مدير نظام (كل الصلاحيات)</option></select></div></label>'
+   +'<div id="gl-rights"><div style="font-weight:700;margin:6px 0">الصلاحيات</div><div style="overflow:auto;max-height:230px;border:1px solid #eee;border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:13px">'+head+rows+'</table></div></div>'
+   +'<div id="gl-msg" style="min-height:18px;font-weight:700;font-size:13px"></div>'
+   +'</div>'
+   +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" id="gl-cancel" style="padding:8px 14px;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer">إلغاء</button><button type="button" id="gl-ok" style="padding:8px 18px;border:0;background:#0E3B43;color:#fff;border-radius:8px;cursor:pointer">إنشاء الحساب</button></div>'
+   +'</div>';
+  document.body.appendChild(ov);
+  var $=function(id){return ov.querySelector('#'+id)};
+  var msg=function(t,bad){var m=$('gl-msg');m.textContent=t;m.style.color=bad?'#b00020':'#0a7d3f'};
+  function close(){try{document.body.removeChild(ov)}catch(e){}}
+  function fillEmp(){
+    var e=E.find(function(x){return String(x.c)===$('gl-emp').value})||{};
+    $('gl-empinfo').textContent=(e.job?('الوظيفة: '+e.job+' — '):'')+(e.dept?('الإدارة: '+e.dept):'');
+  }
+  $('gl-emp').addEventListener('change',fillEmp);fillEmp();
+  $('gl-x').onclick=close;$('gl-cancel').onclick=close;
+  $('gl-gen').onclick=function(){$('gl-pw').value=genPw();$('gl-pw').focus()};
+  $('gl-role').onchange=function(){var a=$('gl-role').value==='admin';ov.querySelectorAll('[data-r]').forEach(function(c){c.disabled=a;if(a)c.checked=false});$('gl-rights').style.opacity=a?0.5:1};
+  $('gl-ok').onclick=function(){
+    var ok=$('gl-ok');
+    var e=E.find(function(x){return String(x.c)===$('gl-emp').value})||{};
+    var email=String($('gl-email').value||'').trim().toLowerCase();
+    var pw=String($('gl-pw').value||'');
+    var role=$('gl-role').value;
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg('اكتب بريد إلكتروني صحيح (هو اسم الدخول).',1);return}
+    if(pw.length<8){msg('كلمة المرور 8 أحرف على الأقل.',1);return}
+    var rights={},lv={},p2={};
+    ov.querySelectorAll('[data-r]').forEach(function(cb){
+      if(!cb.checked)return;
+      var p=cb.getAttribute('data-r').split('.'),m=p[0],a=p[1];
+      rights[m]=rights[m]||{};rights[m][a]=1;
+    });
+    if(role!=='admin'&&!Object.keys(rights).length){msg('اختار صلاحية واحدة على الأقل، أو خلّيه «مدير نظام».',1);return}
+    Object.keys(rights).forEach(function(m){
+      var r=rights[m],t=TABOF[m];
+      if(t!==undefined)lv[t]=(r.add||r.edit||r.delete||r.approve)?2:1;
+      if(P2OF[m]&&(r.add||r.edit))p2[P2OF[m]]=1;
+      if(m==='users'&&(r.add||r.edit)){p2.users_manage=1;p2.perms_manage=1}
+      if(m==='leaves'){if(r.approve)p2.lv_approve=1;if(r.add)p2.lv_add=1;if(r.edit)p2.lv_edit=1;if(r.delete)p2.lv_delete=1}
+    });
+    var tabs=Object.keys(lv).map(Number).sort(function(a,b){return a-b});
+    var body={action:'create',email:email,password:pw,role:role,
+      emp_code:String(e.c||''),full_name:e.n||'',job_title:e.job||'',dept:e.dept||'',mgmt:e.mgmt||'',
+      rights:rights,perms:lv,perms2:p2,tabs:tabs,data:{}};
+    ok.disabled=true;msg('جاري إنشاء الحساب...');
+    call(body).then(function(r){
+      msg('✅ اتعمل الحساب '+email+' — يقدر يدخل بيه على طول.');
+      setTimeout(function(){location.reload()},1400);
+    }).catch(function(err){
+      ok.disabled=false;msg('❌ '+err.message,1);
+    });
+  };
+}
+
+function toggle(u){
+  var S=[];try{S=JSON.parse(localStorage.getItem('gmg_users')||'[]')}catch(e){}
+  var rec=null;S.forEach(function(x){if(x&&x.u===u)rec=x});
+  var disable=!(rec&&rec.active===false);
+  if(!confirm(disable?('إيقاف حساب «'+u+'»؟\n\nمش هيقدر يقرأ ولا يكتب أي حاجة — من أول طلب بعد كده، من غير ما يعمل خروج.'):('تشغيل حساب «'+u+'»؟\n\nهيرجع يشتغل بصلاحياته.')))return;
+  call({action:'set_state',id:u,active:!disable}).then(function(){
+    alert(disable?'⛔ تم إيقاف الحساب — أي طلب جاي عليه هيترفض.':'✅ تم تشغيل الحساب.');
+    location.reload();
+  }).catch(function(e){alert('تعذر تغيير حالة الحساب: '+e.message)});
+}
+
+function del(u){
+  if(!confirm('حذف حساب «'+u+'» نهائيًا؟\nهيتشال من الدخول ومن قائمة المستخدمين.'))return;
+  if(!sess()){
+    var S=[];try{S=JSON.parse(localStorage.getItem('gmg_users')||'[]')}catch(e){}
+    S=S.filter(function(x){return x.u!==u});localStorage.setItem('gmg_users',JSON.stringify(S));location.reload();return;
+  }
+  call({action:'delete',id:u}).then(function(){alert('✅ اتحذف الحساب.');location.reload()}).catch(function(e){alert('تعذر الحذف: '+e.message)});
+}
+
+window.GMGLOGIN={open:open,toggle:toggle,del:del,call:call};
+})();
+</script>
+
 </body></html>
