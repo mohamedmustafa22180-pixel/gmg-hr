@@ -9277,7 +9277,7 @@ window.GMGLOGIN={open:open,toggle:toggle,del:del,call:call};
 </script>
 
 
-<!-- ===== GMG V37 build a1b2c4 ===== -->
+<!-- ===== GMG V37 build b2c3d4 ===== -->
 <style>
 /* ===== GMG V37 — لوحة القيادة المليانة ===== */
 body.scr-home #bkdue{display:none!important}
@@ -9541,6 +9541,33 @@ ul.o38-ul{list-style:none;margin:0;padding-inline-start:18px;border-inline-start
 .o38-sg tr.o38-erow td:first-child{padding-inline-start:26px}
 .o38-sg td.small{font-size:12px;color:#5c6a70;max-width:260px}
 .o38-in{padding:7px 9px;border:1px solid #d7dee1;border-radius:8px;font-family:inherit;font-size:13px;width:100%;min-width:130px}
+
+/* ===== V40 — قائمة الإعدادات + زر الشاشات + مؤشر السحابة ===== */
+header.top{flex-wrap:nowrap}
+.navback{background:#ffffff16;color:#fff;border:1px solid #ffffff35;padding:8px 13px;border-radius:10px;font-weight:700;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.navback span{font-size:15px}
+.navback:hover{background:#ffffff2b}
+.setwrap{position:relative;display:inline-block}
+.setbtn{background:#ffffff16;color:#fff;border:1px solid #ffffff35;padding:9px 14px;border-radius:10px;font-weight:700;white-space:nowrap}
+.setbtn:hover{background:#ffffff2b}
+.setmenu{position:absolute;top:calc(100% + 8px);inset-inline-start:0;min-width:238px;background:#fff;color:#0e3540;border:1px solid #e3e8ea;border-radius:14px;box-shadow:0 18px 46px rgba(0,0,0,.22);padding:8px;display:none;z-index:60;direction:rtl}
+.setmenu.open{display:block;animation:rise .16s ease both}
+.setmenu .sm-head{padding:8px 10px 10px;border-bottom:1px solid #eef1f2;margin-bottom:6px;display:flex;flex-direction:column;gap:2px}
+.setmenu .sm-head b{font-size:13.5px;color:#0e3540;word-break:break-all}
+.setmenu .sm-head small{font-size:11.5px;color:#6b7a80}
+.setmenu button{display:block;width:100%;text-align:right;background:transparent;color:#0e3540;border:0;padding:10px 12px;border-radius:9px;font-weight:600;font-size:13.5px}
+.setmenu button:hover{background:#f2f5f4}
+.setmenu button.sm-out{color:#9c3030;border-top:1px solid #eef1f2;margin-top:4px;padding-top:11px;border-radius:0 0 9px 9px}
+#cgchip.cgchip-fix{bottom:14px;inset-inline-start:92px;left:auto;right:auto;max-width:calc(100vw - 210px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:820px){
+  header.top{gap:8px;padding:10px 12px}
+  header.top h2{font-size:15px}
+  header.top small{display:none}
+  .navback{padding:7px 10px;font-size:12.5px}
+  .setbtn{padding:7px 10px;font-size:12.5px}
+  .setmenu{min-width:200px;inset-inline-start:auto;inset-inline-end:0}
+  #cgchip.cgchip-fix{inset-inline-start:84px;max-width:calc(100vw - 190px);font-size:10px}
+}
 
 </style>
 <script>
@@ -10899,6 +10926,75 @@ window.render=function(){
   if(typeof session!=='undefined'&&session&&cur!==TAB){var h=document.getElementById('org38');if(h)h.style.display='none';document.body.classList.remove('scr-org')}
   return _r.apply(this,arguments);
 };
+})();
+
+/* ===== V40 — قائمة إعدادات موحدة + زر «الشاشات» + مؤشر السحابة ===== */
+(function(){
+'use strict';
+function q(i){return document.getElementById(i)}
+function build(){
+  var top=document.querySelector('header.top');
+  if(!top)return;
+  if(!q('navBack')){
+    var nb=document.createElement('button');
+    nb.type='button';nb.id='navBack';nb.className='navback';
+    nb.innerHTML='<span>←</span> الشاشات';
+    nb.title='رجوع لقائمة الشاشات';
+    nb.addEventListener('click',function(e){
+      e.preventDefault();e.stopPropagation();
+      var m=document.querySelector('[data-v20="menu"]');
+      if(m){m.click();return}
+      try{if(typeof go==='function'){go(-1);return}}catch(x){}
+      try{if(typeof openHome==='function'){openHome();return}}catch(x){}
+      try{current=-1;render()}catch(x){}
+    });
+    top.insertBefore(nb,top.firstChild);
+  }
+  if(!q('setMenu')){
+    var who=q('who');
+    var wrap=document.createElement('div');wrap.className='setwrap';wrap.id='setwrap';
+    var btn=document.createElement('button');btn.type='button';btn.id='setBtn';btn.className='setbtn';
+    btn.setAttribute('aria-haspopup','true');btn.setAttribute('aria-expanded','false');
+    btn.innerHTML='⚙️ إعدادات';
+    var menu=document.createElement('div');menu.id='setMenu';menu.className='setmenu';menu.setAttribute('role','menu');
+    var head=document.createElement('div');head.className='sm-head';head.id='smHead';
+    menu.appendChild(head);
+    wrap.appendChild(btn);wrap.appendChild(menu);
+    if(who&&who.parentNode===top)top.insertBefore(wrap,who.nextSibling);else top.appendChild(wrap);
+    var moved=[];
+    [].slice.call(top.querySelectorAll('button')).forEach(function(b){
+      if(b===btn||b.id==='navBack')return;
+      var t=(b.textContent||'').trim();
+      if(b.id==='homeBtn'||b.id==='sndBtn'||b.dataset.action==='pw'||t.indexOf('UI')>=0||t.indexOf('Sections')>=0||t.indexOf('🌓')>=0)moved.push(b);
+    });
+    moved.forEach(function(b){
+      var t=(b.textContent||'').trim();
+      if(b.id==='homeBtn'){b.className='sm-out'}
+      else if(b.id==='sndBtn'){b.textContent='🔔 الصوت'}
+      else if(t.indexOf('🌓')>=0){b.textContent='🌙 الوضع الليلي'}
+      else if(t.indexOf('Sections')>=0){b.textContent='🔤 لغة الأقسام · '+((window.LG&&LG.sec)||'ar').toUpperCase()}
+      else if(t.indexOf('UI')>=0){b.textContent='🌐 لغة الواجهة · '+((window.LG&&LG.ui)||'ar').toUpperCase()}
+      menu.appendChild(b);
+    });
+    if(who)who.style.display='none';
+    function fillHead(){
+      var w=(who&&who.textContent||'').trim();
+      var role='مستخدم';
+      try{if(window.session){role=session.admin?'مدير النظام':(session.head?('رئيس قسم '+ (session.dept||'')):(session.dept?('مسؤول '+(session.dept||'')):'مستخدم'))}}catch(x){}
+      head.innerHTML='<b>'+w+'</b><small>'+role+'</small>';
+    }
+    function close(){menu.classList.remove('open');btn.setAttribute('aria-expanded','false')}
+    btn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();fillHead();var on=menu.classList.toggle('open');btn.setAttribute('aria-expanded',on?'true':'false')});
+    document.addEventListener('click',function(e){if(!wrap.contains(e.target))close()});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+    menu.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('button'))setTimeout(close,60)});
+  }
+  var chip=q('cgchip');
+  if(chip)chip.classList.add('cgchip-fix');
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);
+else build();
+setTimeout(build,1200);
 })();
 
 </script>

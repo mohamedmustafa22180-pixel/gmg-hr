@@ -1050,7 +1050,7 @@ if(current===6){let L=NT.filter(x=>matched(x.e)&&(!filter||x.t===filter));heads=
 if(current===7){let L=holidays.filter(h=>!search||GMG_V32.has([h.name,fmt(h.from),fmt(h.to),h.target||''],search));heads=['🎉 اسم الإجازة الرسمية','عدد الأيام','النطاق','المستهدف','من','إلى','إجراء'];rows=L.map(h=>['<span class="hol-name">🎉 '+esc(h.name)+'</span>',h.days,h.scope,esc(h.target||'—'),fmt(h.from),fmt(h.to),button('تعديل','edit-hol:'+h.id,'btn alt small')+' '+button('حذف','delete-hol:'+h.id,'btn danger small')]);kpis([['الإجازات الرسمية',holidays.length],['المصنع كله',holidays.filter(h=>h.scope==='المصنع كله').length],['أقسام / إدارات',holidays.filter(h=>/أقسام|إدارات/.test(h.scope)).length],['إجمالي الأيام',holidays.reduce((s,h)=>s+(+h.days||0),0)]]);$('note').textContent='النطاق: المصنع كله أو أقسام أو إدارات أو شخص واحد، مع تاريخ البداية والنهاية.';}
 if(current===8){let y=today.getFullYear(),L=loans.filter(l=>{let e=employeeByCode(l.code);return e&&matched(e)&&(!filter||loanSt(l)===filter)}),CL={'منتهية':'bad','لم تبدأ':'warn','سارية':'blue'};heads=['الكود','الاسم','قيمة السلفة','قيمة القسط','عدد الأقساط','بداية الاستقطاع','المرحل',...Array.from({length:12},(_,i)=>i+1),'الإجمالي','المتبقي','المرحل لعام '+(y+1),'الحالة','إجراء'];rows=L.map(l=>{let c=loanCalc(l),st=loanSt(l),sk=l.skip||[];RC.push('r-'+CL[st]);return [l.code,employeeByCode(l.code).n,num(l.amount),num(l.inst),l.n,fmt(l.start),num(l.carry),...c.m.map((x,k)=>sk.includes(y+'-'+(k+1))?'<span class="badge skipm">⏸ موقوف</span>':x?num(x):'—'),num(c.tot),num(c.rem),num(c.next),badge(st,CL[st]),button('تعديل','edit-loan:'+l.id,'btn alt small')+' '+button('⏸ إيقاف شهر','skip-loan:'+l.id,'btn gold small')+' '+button('حذف','delete-loan:'+l.id,'btn danger small')]});kpis([['عدد السلف',loans.length],['سارية',loans.filter(l=>loanSt(l)==='سارية').length],['منتهية',loans.filter(l=>loanSt(l)==='منتهية').length],['إجمالي المتبقي',num(loans.reduce((s,l)=>s+Math.max(0,loanCalc(l).rem),0))]]);$('note').textContent='الأحمر: منتهية · الأصفر: لم تبدأ · الأزرق: سارية. عند إضافة سلفة على موظف لديه سلفة قائمة يظهر تنبيه وإشعار. زر «⏸ إيقاف شهر» يوقف خصم القسط في شهر محدد ويُرحّله للشهور التالية.';}
 if(current===9){let A=employees.filter(e=>!e.out),L=A.filter(e=>matched(e)&&(!filter||(filter==='بدون حساب'?!e.acct:!e.nid)));heads=['ACCOUNT','كود','AMOUNT','CUSTOMER_NAME','NATIONAL_ID','MOBILE_NUMBER','إجراء'];rows=L.map(e=>[e.acct||'—',e.c,Math.round(netPay(e)),e.n,e.nid||'—',e.mobile||'—',button('تعديل','edit-employee:'+e.c,'btn alt small')]);kpis([['العاملون',A.length],['إجمالي الصافي',num(A.reduce((s,e)=>s+netPay(e),0))],['بدون حساب',A.filter(e=>!e.acct).length],['بدون رقم قومي',A.filter(e=>!e.nid).length]]);$('note').textContent='الصافي التقديري = الإجمالي − حصة العامل في التأمينات − قسط السلفة هذا الشهر، بدون ضرائب. التصدير بنفس رؤوس ملف البنك.';}
-if(current===10){heads=['اسم المستخدم','الأقسام المسموح بها','إجراء'];rows=[['<b>👑 '+ADMIN.u+'</b>',badge('مدير النظام — مطلق الصلاحية','blue'),'—']].concat(users.filter(u=>!search||GMG_V32.has([u.u,u.full_name||'',u.job_title||''],search)).map(u=>['👤 '+esc(u.u)+(u.full_name?' <small class="muted">'+esc(u.full_name)+(u.job_title?' · '+esc(u.job_title):'')+'</small>':'')+(u.head?' '+badge('رئيس قسم','gold'):'')+(u.role==='admin'?' '+badge('مدير نظام','blue'):'')+(u.role2==='dept_officer'?' '+badge('مسؤول قسم','blue'):'')+(u.role2==='employee'?' '+badge('عامل — استعلام ذاتي','warn'):'')+(u.active===false?' '+badge('موقوف','bad'):'')+((u.dept||u.mgmt)?'<br><small class="muted">'+(u.mgmt?esc(u.mgmt)+' — ':'')+esc(u.dept||'')+((u.dept2||[]).length?' +'+u.dept2.length+' أقسام':'')+'</small>':''),u.tabs.length?u.tabs.map(i=>TAB_EMO[i]+' '+tabs[i]).join(' · '):(u.role2==='employee'?badge('بوابة الاستعلام الذاتي فقط','blue'):badge('بدون صلاحيات','warn')),button('تعديل','edit-user:'+u.u,'btn alt small')+(u.prot?' '+badge('🔒 محمي','gold'):' '+button(u.active===false?'▶ تشغيل':'⛔ إيقاف','acct-state:'+u.u,'btn '+(u.active===false?'gold':'danger')+' small')+' '+button('حذف','acct-del:'+u.u,'btn danger small'))]));kpis([['👥 المستخدمون',users.length+1],['بصلاحيات كاملة',1+users.filter(u=>u.tabs.length>=10).length],['بصلاحيات محدودة',users.filter(u=>u.tabs.length<10).length]]);$('note').textContent='يرى هذا القسم مدير النظام ومن مُنح «إدارة المستخدمين» أو «إدارة الصلاحيات». تعديل الصلاحيات يتطلب «إدارة الصلاحيات»، ومفاتيح الإدارة وعلم رئيس القسم للمدير فقط.';}
+if(current===10){heads=['اسم المستخدم','الأقسام المسموح بها','إجراء'];rows=[['<b>👑 '+ADMIN.u+'</b>',badge('مدير النظام — مطلق الصلاحية','blue'),'—']].concat(users.filter(u=>!search||GMG_V32.has([u.u,u.full_name||'',u.job_title||''],search)).map(u=>['👤 '+esc(u.u)+(u.full_name?' <small class="muted">'+esc(u.full_name)+(u.job_title?' · '+esc(u.job_title):'')+'</small>':'')+(u.head?' '+badge('رئيس قسم','gold'):'')+(u.role==='admin'?' '+badge('مدير نظام','blue'):'')+(u.role2==='dept_officer'?' '+badge('مسؤول قسم','blue'):'')+(u.role2==='employee'?' '+badge('عامل — استعلام ذاتي','warn'):'')+(u.active===false?' '+badge('موقوف','bad'):'')+((u.dept||u.mgmt)?'<br><small class="muted">'+(u.mgmt?esc(u.mgmt)+' — ':'')+esc(u.dept||'')+((u.dept2||[]).length?' +'+u.dept2.length+' أقسام':'')+'</small>':''),u.tabs.length?u.tabs.map(i=>TAB_EMO[i]+' '+tabs[i]).join(' · '):(u.role==='admin'?badge('كل الصلاحيات','blue'):(u.role2==='employee'?badge('بوابة الاستعلام الذاتي فقط','blue'):badge('بدون صلاحيات','warn'))),button('تعديل','edit-user:'+u.u,'btn alt small')+(u.prot?' '+'<span class="badge gold" title="حساب محمي: لا يمكن تعديله أو إيقافه أو حذفه من شاشة المستخدمين، حتى لا يقفل أحد نفسه خارج النظام">🔒 محمي</span>':' '+button(u.active===false?'▶ تشغيل':'⛔ إيقاف','acct-state:'+u.u,'btn '+(u.active===false?'gold':'danger')+' small')+' '+button('حذف','acct-del:'+u.u,'btn danger small'))]));kpis([['👥 المستخدمون',users.length+1],['بصلاحيات كاملة',1+users.filter(u=>u.tabs.length>=10).length],['بصلاحيات محدودة',users.filter(u=>u.tabs.length<10).length]]);$('note').textContent='يرى هذا القسم مدير النظام ومن مُنح «إدارة المستخدمين» أو «إدارة الصلاحيات». تعديل الصلاحيات يتطلب «إدارة الصلاحيات»، ومفاتيح الإدارة وعلم رئيس القسم للمدير فقط. الحساب «🔒 محمي» لا يمكن تعديله أو إيقافه أو حذفه من هذه الشاشة، حتى لا يقفل أحد نفسه خارج النظام.';}
 if(current>10)$('sectionTitle').textContent=TN(current)+' — '+PM;
 if(current===11){let A=employees.filter(e=>inM(e)&&matched(e));heads=['الكود','الاسم','الوظيفة',...EF.map(x=>x[1]),'خصم تلقائي (تعيين/خروج)','إجراء'];rows=A.map(e=>{let f=effOf(e.c);return [e.c,esc(e.n),esc(e.job),...EF.map(x=>f[x[0]]||'—'),autoD(e.c)?badge(autoD(e.c)+' يوم','warn'):'—',button('تعديل','eff-edit:'+e.c,'btn alt small')]});let T=Object.values(eff[PM]||{});kpis([['📝 موظفون لديهم مؤثرات',T.length],['⏱ ساعات إضافي',sumK(T,'ot')],['🚫 أيام غياب',sumK(T,'abs')],['🕒 ساعات أذون',sumK(T,'perm')]]);$('note').textContent='استورد المؤثرات من شيت «مؤثرات» أو من ملف البصمة (Excel)، ثم اضغط «تحويل إلى الرواتب».'}
 if(current===12){let G=k=>HG[k]!==false,cols=[...(G('d')?[['c','الكود',1],['n','الاسم',1],['job','الوظيفة',1],['dept','القسم',1]]:[]),...(G('e')?PENT:[]),...(G('z')?PDED:[]),...(G('t')?PTAX:[]),...(G('n')?PNET:[]),['bd','نوع العمالة',2]],A=employees.filter(e=>inM(e)&&!HR.has(e.c)&&matched(e)),R=A.map(e=>pcalc(e.c));heads=cols.map(c=>c[1]).concat('إجراء');rows=A.map((e,i)=>cols.map(c=>c[2]===1?esc(e[c[0]]):c[2]===2?esc(R[i][c[0]]):num(R[i][c[0]])).concat(button('تعديل','pay-edit:'+e.c,'btn alt small')+' '+button('قسيمة','payslip:'+e.c,'btn small')+' '+button('إخفاء','pay-hide:'+e.c,'btn alt small')));foot=cols.map((c,i)=>i===0?'الإجمالي ('+A.length+')':c[2]?'':num(R.reduce((s,r)=>s+(+r[c[0]]||0),0))).concat('');kpis([['👥 الموظفون',A.length],['💰 إجمالي الاستحقاقات',num(R.reduce((s,r)=>s+r.ah,0))],['✂️ إجمالي الاستقطاعات',num(R.reduce((s,r)=>s+r.ba,0))],['🧾 الضرائب',num(R.reduce((s,r)=>s+r.tax,0))],['✅ صافي المرتبات',num(R.reduce((s,r)=>s+r.bc,0))]]);$('note').textContent='الحساب مطابق لمعادلات شيت المرتبات. الأعمدة والصفوف المخفية لا تُطبع ولا تُصدَّر.'}
@@ -9277,7 +9277,7 @@ window.GMGLOGIN={open:open,toggle:toggle,del:del,call:call};
 </script>
 
 
-<!-- ===== GMG V37 build b8c1d2 ===== -->
+<!-- ===== GMG V37 build b2c3d4 ===== -->
 <style>
 /* ===== GMG V37 — لوحة القيادة المليانة ===== */
 body.scr-home #bkdue{display:none!important}
@@ -9462,6 +9462,113 @@ body.scr-home .footer{display:none!important}
 .jr-match b{font-size:15px;color:#0e3540}
 @media(max-width:900px){.jr-kpis{grid-template-columns:repeat(2,1fr)}.jr-cols{grid-template-columns:1fr}.jr-f2,.jr-f3{grid-template-columns:1fr}}
 
+/* V37e: شاشات طلبات الوظائف تملأ الشاشة */
+body.scr-jobs main.shell{max-width:none;padding-inline:16px}
+body.scr-jobs #jr37{min-height:calc(100vh - 300px)}
+body.scr-jobs .jr-wrap{min-height:calc(100vh - 330px)}
+body.scr-jobs .jr-twrap{flex:1;min-height:300px}
+body.scr-jobs .jr-cols{align-items:stretch}
+body.scr-jobs .jr-col{display:flex;flex-direction:column}
+body.scr-jobs .jr-col .jr-card.grow{flex:1;display:flex;flex-direction:column}
+body.scr-jobs .jr-emptybig{padding:40px 20px;font-size:14px;line-height:2}
+body.scr-jobs .jr-emptybig b{display:block;font-size:17px;color:#0e3540;margin-bottom:6px}
+body.scr-jobs .jr-srch{margin:2px 0 10px}
+
+/* V38 — الهيكل الوظيفي */
+body.scr-org main.shell{max-width:none;padding-inline:16px}
+#org38{min-height:calc(100vh - 290px)}
+.o38-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:10px}
+.o38-k{background:#fff;border:1px solid #e8e0cb;border-radius:14px;padding:9px 13px}
+.o38-k small{display:block;font-size:11.5px;color:#7f9196}
+.o38-k b{font-size:24px;color:#0e3540;font-weight:800}
+.o38-k.hot b{color:#c0392b}
+.o38-body{display:grid;grid-template-columns:1.55fr 1fr;gap:12px;align-items:stretch;min-height:calc(100vh - 400px)}
+.o38-card{background:#fff;border:1px solid #e8e0cb;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;min-height:0}
+.o38-th{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.o38-th h3{margin:0;font-size:14px;color:#0e3540}
+.o38-hint{font-size:11px;color:#8a9a9e}
+.o38-treewrap{overflow:auto;flex:1;min-height:0}
+ul.o38-ul{list-style:none;margin:0;padding-inline-start:18px;border-inline-start:1px dashed #e8e0cb}
+#org38>div>.o38-ul,.o38-treewrap>ul{padding-inline-start:0;border:0}
+.o38-n{display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:9px;cursor:pointer;font-size:12.5px;color:#123}
+.o38-n:hover{background:#faf7ee}
+.o38-n.sel{background:#eef7f8;box-shadow:inset 0 0 0 1px #0e6b7a55}
+.o38-tw{width:18px;flex:0 0 18px;background:none;color:#8a9a9e;font-size:12px}
+.o38-tw[disabled]{opacity:.35}
+.o38-lv{font-size:10px;border-radius:6px;padding:1px 6px;background:#f0ece0;color:#6b5a2a;flex:0 0 auto}
+.o38-n.lv-s .o38-lv{background:#0e3540;color:#fff}
+.o38-n.lv-d .o38-lv{background:#1c6fa0;color:#fff}
+.o38-n.lv-u .o38-lv{background:#c8a02a;color:#1a1a1a}
+.o38-nm{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.o38-hd{font-size:11px;color:#8a9a9e;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.o38-ct{margin-inline-start:auto;background:#f3efe2;color:#0e3540;border-radius:20px;padding:1px 9px;font-weight:800;font-size:11.5px}
+.o38-ac{display:flex;gap:2px;opacity:.45}
+.o38-n:hover .o38-ac,.o38-n.sel .o38-ac{opacity:1}
+.o38-ac button{background:none;color:#0e3540;font-size:13px;padding:2px 5px;border-radius:6px}
+.o38-ac button:hover{background:#e8e0cb}
+.o38-target{font-size:12px;background:#f5f1e6;border-radius:9px;padding:7px 10px;margin-bottom:8px;color:#33505a}
+.o38-search{width:100%;border:1px solid #d8cfb8;border-radius:9px;padding:7px 10px;font-size:12.5px;margin-bottom:8px}
+.o38-un{flex:1;overflow:auto;min-height:120px;border:1px solid #f0ece0;border-radius:10px;padding:4px}
+.o38-row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;cursor:pointer;font-size:12px}
+.o38-row:hover{background:#faf7ee}
+.o38-row.on{background:#eef7f8}
+.o38-row small{display:block;color:#8a9a9e;font-size:10.5px}
+.o38-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.o38-btn{background:#0e3540;color:#fff;border-radius:10px;padding:8px 13px;font-size:12.5px;font-weight:700}
+.o38-btn.gold{background:#c8a02a;color:#1a1a1a}
+.o38-btn.alt{background:#fff;color:#0e3540;border:1px solid #d8cfb8}
+.o38-btn[disabled]{opacity:.45;cursor:not-allowed}
+.o38-empty{color:#9aa9ad;font-size:12.5px;text-align:center;padding:16px 8px}
+.o38-load{background:#fff;border:1px solid #e8e0cb;border-radius:14px;padding:24px;text-align:center;color:#8a9a9e}
+@media(max-width:1100px){.o38-body{grid-template-columns:1fr}.o38-kpis{grid-template-columns:repeat(3,1fr)}}
+
+/* V38c — التوزيع المقترح */
+.o38-btn.o38-sm{padding:7px 14px;font-size:13px;margin-inline-start:auto}
+.o38-th{display:flex;align-items:center;gap:12px}
+.o38-sginfo{background:#f5f1e6;border:1px solid #e6dcc0;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:13.5px;color:#0e3540;line-height:1.7}
+.o38-sgwrap{max-height:58vh;overflow:auto;border:1px solid #e3e8ea;border-radius:10px}
+.o38-sg{width:100%;border-collapse:collapse;font-size:13.5px}
+.o38-sg thead th{position:sticky;top:0;background:#0e3540;color:#f5f1e6;padding:9px 10px;text-align:right;font-weight:700;z-index:2}
+.o38-sg td{padding:8px 10px;border-bottom:1px solid #eef1f2;vertical-align:middle}
+.o38-sg tbody tr:nth-child(even){background:#faf9f5}
+.o38-sg td small{color:#6b7a80}
+.o38-sg select{width:100%;min-width:190px;padding:7px 9px;border:1px solid #d7dee1;border-radius:8px;font-family:inherit;font-size:13px;background:#fff}
+
+.o38-badge{display:inline-block;background:#fff4d6;color:#8a6a00;border:1px solid #e8cf8f;border-radius:999px;padding:1px 9px;font-size:11.5px;margin-inline-start:6px}
+.o38-sg td.num{text-align:center;font-weight:700;color:#0e3540;white-space:nowrap}
+.o38-sg tr.o38-grow td{background:#eef4f5;border-top:1px solid #dbe5e7}
+.o38-sg tr.o38-erow td{font-size:12.5px;color:#3c4a50}
+.o38-sg tr.o38-erow td:first-child{padding-inline-start:26px}
+.o38-sg td.small{font-size:12px;color:#5c6a70;max-width:260px}
+.o38-in{padding:7px 9px;border:1px solid #d7dee1;border-radius:8px;font-family:inherit;font-size:13px;width:100%;min-width:130px}
+
+/* ===== V40 — قائمة الإعدادات + زر الشاشات + مؤشر السحابة ===== */
+header.top{flex-wrap:nowrap}
+.navback{background:#ffffff16;color:#fff;border:1px solid #ffffff35;padding:8px 13px;border-radius:10px;font-weight:700;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.navback span{font-size:15px}
+.navback:hover{background:#ffffff2b}
+.setwrap{position:relative;display:inline-block}
+.setbtn{background:#ffffff16;color:#fff;border:1px solid #ffffff35;padding:9px 14px;border-radius:10px;font-weight:700;white-space:nowrap}
+.setbtn:hover{background:#ffffff2b}
+.setmenu{position:absolute;top:calc(100% + 8px);inset-inline-start:0;min-width:238px;background:#fff;color:#0e3540;border:1px solid #e3e8ea;border-radius:14px;box-shadow:0 18px 46px rgba(0,0,0,.22);padding:8px;display:none;z-index:60;direction:rtl}
+.setmenu.open{display:block;animation:rise .16s ease both}
+.setmenu .sm-head{padding:8px 10px 10px;border-bottom:1px solid #eef1f2;margin-bottom:6px;display:flex;flex-direction:column;gap:2px}
+.setmenu .sm-head b{font-size:13.5px;color:#0e3540;word-break:break-all}
+.setmenu .sm-head small{font-size:11.5px;color:#6b7a80}
+.setmenu button{display:block;width:100%;text-align:right;background:transparent;color:#0e3540;border:0;padding:10px 12px;border-radius:9px;font-weight:600;font-size:13.5px}
+.setmenu button:hover{background:#f2f5f4}
+.setmenu button.sm-out{color:#9c3030;border-top:1px solid #eef1f2;margin-top:4px;padding-top:11px;border-radius:0 0 9px 9px}
+#cgchip.cgchip-fix{bottom:14px;inset-inline-start:92px;left:auto;right:auto;max-width:calc(100vw - 210px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:820px){
+  header.top{gap:8px;padding:10px 12px}
+  header.top h2{font-size:15px}
+  header.top small{display:none}
+  .navback{padding:7px 10px;font-size:12.5px}
+  .setbtn{padding:7px 10px;font-size:12.5px}
+  .setmenu{min-width:200px;inset-inline-start:auto;inset-inline-end:0}
+  #cgchip.cgchip-fix{inset-inline-start:84px;max-width:calc(100vw - 190px);font-size:10px}
+}
+
 </style>
 <script>
 /* ===== GMG V37 — لوحة القيادة المليانة (نفس شكل المعتمد، بيانات حقيقية) ===== */
@@ -9513,7 +9620,17 @@ function data(){
   var secs=[];
   try{
     var org=(typeof orgStruct!=='undefined'&&orgStruct)?orgStruct:[];
-    org.forEach(function(o){var n=act.filter(function(e){return (o.depts||[]).indexOf(String(e.dept||'').trim())>=0}).length;if(n)secs.push({name:o.mgmt,n:n})});
+    var O38=window.ORG38,S38=O38&&O38.S||{};
+    var nb={};(S38.nodes||[]).forEach(function(n){nb[n.id]=n});
+    function secOfNode(id){var n=nb[id],g=0;while(n&&n.level!=='قطاع'&&g++<12){n=nb[n.parent]}return n&&n.level==='قطاع'?n.name:null}
+    var cs={};Object.keys(S38.assign||{}).forEach(function(c){var s=secOfNode(S38.assign[c]);if(s)cs[c]=s});
+    org.forEach(function(o){
+      var n=act.filter(function(e){
+        if(cs[e.c])return cs[e.c]===o.mgmt;
+        return (o.depts||[]).indexOf(String(e.dept||'').trim())>=0;
+      }).length;
+      if(n)secs.push({name:o.mgmt,n:n});
+    });
   }catch(e){}
   if(!secs.length){var g={};act.forEach(function(e){var k=String(e.dept||'غير محدد').trim();g[k]=(g[k]||0)+1});secs=Object.keys(g).map(function(k){return {name:k,n:g[k]}})}
   secs.sort(function(a,b){return b.n-a.n});
@@ -9779,7 +9896,8 @@ function listHTML(){
   h+='<div class="jr-chips"><button type="button" class="jr-chip '+(f?'':'on')+'" data-jrf="">الكل</button>'+STAGES.concat(['مقبول','مرفوض','مغلق']).map(function(s){return '<button type="button" class="jr-chip '+(f===s?'on':'')+'" data-jrf="'+E(s)+'">'+E(s)+'</button>'}).join('')+'</div>';
   if(S.listErr)h+='<div class="jr-err">⚠️ '+E(S.listErr)+'</div>';
   h+='<div class="jr-twrap"><table class="jr-tbl"><thead><tr><th>المسمى الوظيفي</th><th>الإدارة / القسم</th><th>العدد</th><th>المرحلة</th><th>مقدّم الطلب</th><th>تاريخ الطلب</th><th>مرشحون</th><th></th></tr></thead><tbody>';
-  if(!shown.length){h+='<tr><td colspan="8" class="jr-empty">لا توجد طلبات'+(f?' في هذه المرحلة':'')+'</td></tr>'}
+  if(!rows.length){h+='<tr><td colspan="8" class="jr-empty jr-emptybig"><b>لا توجد طلبات وظائف بعد</b>'+(J.canCreate()?'ابدأ بطلب جديد: الإدارة والقسم بيتحددوا من حسابك، وانت تكتب المسمى والوصف والخبرة والمهارات.':'الطلبات اللي بتوصل من الإدارات هتظهر هنا.')+'</td></tr>'}
+  else if(!shown.length){h+='<tr><td colspan="8" class="jr-empty">لا توجد طلبات في هذه المرحلة</td></tr>'}
   shown.forEach(function(r){
     var nC=(S.candCount&&S.candCount[r.id])||0;
     h+='<tr data-jro="'+E(r.id)+'"><td><b>'+E(r.job_title)+'</b><div class="jr-sub">'+E(r.reason||'')+(r.needed_by?' · مطلوب في '+fdate(r.needed_by):'')+'</div></td>'
@@ -9813,7 +9931,8 @@ function metaRow(r){
 function procsHTML(){
   var rows=S.procs||[];
   var h='<div class="jr-card-h"><h3>إجراءات البحث</h3>'+(J.isHR()?'<button type="button" class="jr-btn sm gold" data-jr="proc-add">＋ تسجيل إجراء</button>':'')+'</div>';
-  if(!rows.length)return h+'<div class="jr-empty">لا إجراءات بحث مسجّلة بعد</div>';
+  h+=(window.JOBS.cv&&S.req)?window.JOBS.cv.searchesHTML(S.req):'';
+  if(!rows.length)return h+'<div class="jr-empty">'+(J.isHR()?'ابدأ بالبحث السريع فوق — كل ضغطة تتسجل هنا بالرابط والتاريخ والنتيجة.':'لسه مفيش إجراءات بحث من الشئون.')+'</div>';
   h+='<div class="jr-tl">';
   rows.forEach(function(p){
     h+='<div class="jr-tl-i"><span class="dt"></span><div class="bd"><b>'+E(p.kind||'إجراء')+'</b> <small>'+fdate(p.pdate||p.created_at)+' · '+E(p.who||'—')+'</small>'
@@ -9836,7 +9955,8 @@ function candCard(c){
   if(st==='مقبول'||st==='مرفوض')h+='<div class="rs">قرار: '+E(c.decision_by||'')+' · '+fdt(c.decision_at)+(c.decision_reason?' — '+E(c.decision_reason):'')+'</div>';
   if(st==='محال')h+='<div class="rs">أُحيل بواسطة '+E(c.referred_by||'')+' · '+fdt(c.referred_at)+'</div>';
   h+='<div class="ac">';
-  if(c.cv_path)h+='<button type="button" class="jr-btn sm" data-jrcv="'+E(c.id)+'">⬇ السيرة الذاتية</button>';
+  var cvOK=!(J.isChair()&&!(S.me&&S.me.perms&&S.me.perms.req_chair_cv));
+  if(c.cv_path&&cvOK)h+='<button type="button" class="jr-btn sm" data-jrcv="'+E(c.id)+'">⬇ السيرة الذاتية</button>';
   h+='<button type="button" class="jr-btn sm alt" data-jrcvdoc="'+E(c.id)+'">📄 تصدير CV (Word)</button>';
   if(J.isHR()&&st==='مرشح')h+='<button type="button" class="jr-btn sm gold" data-jrref="'+E(c.id)+'">↗ إحالة للإدارة</button>';
   if(J.canDecide()&&st==='محال')h+='<button type="button" class="jr-btn sm ok" data-jrdec="'+E(c.id)+':مقبول">✔ قبول</button><button type="button" class="jr-btn sm bad" data-jrdec="'+E(c.id)+':مرفوض">✖ رفض</button>';
@@ -9848,7 +9968,7 @@ function candCard(c){
 function candsHTML(){
   var rows=(S.cands||[]).slice().sort(function(a,b){var x=(a.score==null?-1:a.score),y=(b.score==null?-1:b.score);return y-x});
   var h='<div class="jr-card-h"><h3>المرشحون ('+rows.length+')</h3>'+(J.isHR()?'<button type="button" class="jr-btn sm gold" data-jr="cand-add">＋ مرشح / استيراد سيرة</button>':'')+'</div>';
-  if(!rows.length)return h+'<div class="jr-empty">لا مرشحين بعد</div>';
+  if(!rows.length)return h+'<div class="jr-empty">'+(J.isHR()?'استورد سيرة ذاتية (PDF/Word) أو أضف مرشح يدويًا — التطبيق يقرأ البيانات ويحسب درجة المطابقة مع الوصف الوظيفي.':'لسه مفيش مرشحين محالين للجهة الطالبة.')+'</div>';
   return h+rows.map(candCard).join('');
 }
 
@@ -9865,8 +9985,8 @@ function reqHTML(){
   var atts=Array.isArray(r.attachments)?r.attachments:[];
   if(atts.length)h+='<section class="jr-card"><div class="jr-card-h"><h3>المرفقات</h3></div><div class="jr-atts">'+atts.map(function(a){return '<button type="button" class="jr-btn sm alt" data-jratt="'+E(a.path||'')+'">📎 '+E(a.name||'ملف')+'</button>'}).join('')+'</div></section>';
   h+='</div><div class="jr-col side">';
-  h+='<section class="jr-card">'+procsHTML()+'</section>';
-  h+='<section class="jr-card">'+candsHTML()+'</section>';
+  h+='<section class="jr-card grow">'+procsHTML()+'</section>';
+  h+='<section class="jr-card grow">'+candsHTML()+'</section>';
   h+='</div></div>';
   return h;
 }
@@ -10240,7 +10360,7 @@ async function panelRoles(){
   modal('أدوار طلبات الوظائف','<div id="jrRoles" class="jr-sub">جاري التحميل…</div>','<button type="button" class="jr-btn alt" data-jrx="1">إغلاق</button>');
   await J.loadRoles();
   var rows=S.roles||[];
-  var cols=[['req_hr','أخصائي شئون'],['req_review','مراجع'],['req_hr_mgr','مدير الموارد البشرية'],['req_chair','رئيس الشركة (قراءة فقط)']];
+  var cols=[['req_hr','أخصائي شئون'],['req_review','مراجع'],['req_hr_mgr','مدير الموارد البشرية'],['req_chair','رئيس الشركة (قراءة فقط)'],['req_chair_cv','رئيس الشركة يشوف السيرة الذاتية']];
   var h='<table class="jr-tbl"><thead><tr><th>المستخدم</th><th>الإدارة</th>'+cols.map(function(c){return '<th>'+c[1]+'</th>'}).join('')+'</tr></thead><tbody>';
   rows.forEach(function(u){
     h+='<tr><td><b>'+E(u.name||u.user)+'</b><div class="jr-sub">'+E(u.user)+'</div></td><td>'+E(u.dept||'—')+'</td>';
@@ -10252,7 +10372,10 @@ async function panelRoles(){
 }
 async function toggleRole(el){
   var v=el.dataset.jrrole.split(':');
-  try{await J.setRole(v[0],v[1],el.checked);toast('✅ تم تحديث الدور')}catch(e){el.checked=!el.checked;alert(J.errMsg(e))}
+  try{
+    if(v[1]==='req_chair_cv'){await J.rpc('req_set_chair_cv',{p_user:v[0],p_on:!!el.checked});toast('✅ تم تحديث إذن السيرة الذاتية')}
+    else{await J.setRole(v[0],v[1],el.checked);toast('✅ تم تحديث الدور')}
+  }catch(e){el.checked=!el.checked;alert(J.errMsg(e))}
 }
 
 function host(){
@@ -10268,10 +10391,12 @@ function paint(){
   if(typeof session==='undefined'||!session)return;
   if(typeof current==='undefined'||current!==window.JOBS_TAB)return;
   try{
-    document.body.classList.remove('scr-home');
+    document.body.classList.remove('scr-home');document.body.classList.add('scr-jobs');
     ['kpis','extra','note'].forEach(function(id){var x=$q(id);if(x){x.innerHTML='';x.style.display='none'}});
     var tb=document.querySelector('.toolbar');if(tb)tb.style.display='none';
     var tw=document.querySelector('.table-wrap');if(tw)tw.style.display='none';
+    var hero=document.querySelector('.hero');if(hero)hero.style.display='';
+    var mb=$q('modbar');if(mb)mb.style.display='';
     var t=$q('sectionTitle');if(t)t.textContent='طلبات الوظائف';
     var d=$q('sectionDesc');if(d)d.textContent='كل إدارة تطلب وظيفتها، والشئون تبحث وتُحيل، والجهة الطالبة تقرر — والصلاحيات محفوظة في قاعدة البيانات';
     var ma=$q('mainActions');if(ma)ma.innerHTML=J.actionsHTML();
@@ -10283,7 +10408,7 @@ function paint(){
     }else if(S.me&&!J.canUse()){
       body='<div class="jr-err">⛔ الشاشة دي لمديري الإدارات ورؤساء الأقسام وشئون الموظفين والمراجع ومدير الموارد البشرية ومدير النظام. مش لاقيين صلاحية ليك — كلّم مدير النظام.</div>';
     }else if(S.view==='req'&&S.req){
-      body=J.reqHTML()+(CV.searchesHTML(S.req)?'<section class="jr-card">'+CV.searchesHTML(S.req)+'</section>':'');
+      body=J.reqHTML();
     }else if(S.list===null){
       body='<div class="jr-load">جاري تحميل الطلبات…</div>';
       if(!S.busy){S.busy=true;J.loadList().then(function(){S.busy=false;paint()})}
@@ -10345,7 +10470,7 @@ try{
 window.JOBS_TAB=TAB;
 try{
   if(window.GMG_NAV&&typeof GMG_NAV.registerModule==='function'&&!(GMG_NAV.MODS||[]).some(function(m){return m.id==='jobs'})){
-    GMG_NAV.registerModule({id:'jobs',tab:TAB,fn:'openJobsModule',virtual:true,can:function(){try{return !!(window.session&&(session.admin||session.dept||(session.perms2&&(session.perms2.req_hr||session.perms2.req_review||session.perms2.req_hr_mgr||session.perms2.req_chair))))}catch(e){return false}},name:'طلبات الوظائف',ic:'📋',desc:'طلب وظيفة من الإدارة، بحث الشئون، إحالة المرشح، وقرار الجهة الطالبة',kw:'طلبات الوظائف|طلب وظيفة|وظائف|توظيف|مرشحين|سيرة ذاتية'});
+    GMG_NAV.registerModule({id:'jobs',tab:TAB,fn:'openJobsModule',virtual:true,can:function(){try{return !!(typeof session!=='undefined'&&session&&(session.admin||session.dept||(session.perms2&&(session.perms2.req_hr||session.perms2.req_review||session.perms2.req_hr_mgr||session.perms2.req_chair))))}catch(e){return false}},name:'طلبات الوظائف',ic:'📋',desc:'طلب وظيفة من الإدارة، بحث الشئون، إحالة المرشح، وقرار الجهة الطالبة',kw:'طلبات الوظائف|طلب وظيفة|وظائف|توظيف|مرشحين|سيرة ذاتية'});
     if(Array.isArray(GMG_NAV.GROUPS))GMG_NAV.GROUPS.push({name:'التوظيف',ic:'📋',ids:['jobs']});
   }
 }catch(e){console.warn('jobs nav',e)}
@@ -10361,6 +10486,515 @@ window.render=function(){
   _hide37('d37');_hide37('jr37');
   return _r.apply(this,arguments);
 };
+})();
+
+/* ===== GMG V38 — الهيكل الوظيفي: شجرة قابلة للتعديل (قطاع > إدارة > قسم > موظف) ===== */
+(function(){
+'use strict';
+var $q=function(id){return document.getElementById(id)};
+var E=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var N=function(n){return (n==null||n==='')?'0':String(n)};
+var C=window.GMGCLOUD;
+var LVC={'قطاع':'s','إدارة':'d','قسم':'u'};
+var S={nodes:[],assign:{},me:null,sel:null,checked:{},q:'',open:{},busy:false,err:'',loaded:false};
+var TAB=-1;
+
+function rpc(f,a){if(!C||!C.rpc)return Promise.reject(new Error('لا اتصال'));return C.rpc(f,a||{})}
+function errMsg(e){var s=(e&&e.message)||String(e||'');s=s.replace(/^HTTP \d+\s*/,'');try{var j=JSON.parse(s);if(j&&(j.message||j.msg))s=j.message||j.msg}catch(x){}return s}
+function toast2(m){try{if(typeof toast==='function'){toast(m);return}}catch(e){}}
+function empOf(code){return (employees||[]).filter(function(e){return e.c===code})[0]||null}
+function nodeById(id){return S.nodes.filter(function(n){return n.id===id})[0]||null}
+function children(id){return S.nodes.filter(function(n){return (n.parent||null)===(id||null)})}
+function descendants(id){var out=[],stack=[id];while(stack.length){var p=stack.pop();children(p).forEach(function(c){out.push(c.id);stack.push(c.id)})}return out}
+function peopleOf(id){var out=[];for(var k in S.assign){if(S.assign[k]===id)out.push(k)}return out}
+function countAll(id){var n=peopleOf(id).length;descendants(id).forEach(function(d){n+=peopleOf(d).length});return n}
+function totalAssigned(){return Object.keys(S.assign).length}
+function can(p){return !!(S.me&&S.me[p])}
+
+function load(){
+  return rpc('org_me').then(function(m){S.me=m;return rpc('org_tree')}).then(function(t){
+    S.nodes=(t&&t.nodes)||[];
+    S.assign={};(t&&t.assign||[]).forEach(function(a){S.assign[a.code]=a.node});
+    if(!S.nodes.length&&can('can_add')){
+      return rpc('org_seed').then(function(){return rpc('org_tree')}).then(function(t2){
+        S.nodes=(t2&&t2.nodes)||[];S.assign={};(t2&&t2.assign||[]).forEach(function(a){S.assign[a.code]=a.node});
+      });
+    }
+  }).then(function(){S.loaded=true;syncStruct();return rpc('org_bulk_open').then(function(r){S.run=r||null}).catch(function(){S.run=null})}).catch(function(e){S.err=errMsg(e);S.loaded=true});
+}
+function syncStruct(){
+  try{
+    var st=[];
+    S.nodes.filter(function(n){return n.level==='قطاع'}).forEach(function(s){
+      var depts=[],seen={};
+      [s.id].concat(descendants(s.id)).forEach(function(id){
+        var n=nodeById(id);
+        if(n&&n.level==='قسم'&&!seen[n.name]){seen[n.name]=1;depts.push(n.name)}
+      });
+      st.push({mgmt:s.name,depts:depts});
+    });
+    if(st.length){try{orgStruct=st}catch(e){};try{localStorage.setItem('gmg_org',JSON.stringify(st))}catch(e){}}
+  }catch(e){}
+}
+
+/* ---------- الرسم ---------- */
+function rowsOf(list,id){
+  var kids=children(id);
+  if(!kids.length)return '';
+  var h='<ul class="o38-ul">';
+  kids.forEach(function(n){
+    var c=countAll(n.id),op=S.open[n.id]!==false,kidsN=children(n.id).length;
+    h+='<li><div class="o38-n lv-'+(LVC[n.level]||'x')+(S.sel===n.id?' sel':'')+'" data-oid="'+E(n.id)+'">'
+      +'<button type="button" class="o38-tw" data-otw="'+E(n.id)+'" '+(kidsN?'':'disabled')+'>'+(kidsN?(op?'▾':'▸'):'·')+'</button>'
+      +'<span class="o38-lv">'+E(n.level)+'</span>'
+      +'<b class="o38-nm">'+E(n.name)+'</b>'
+      +(n.head_name?'<span class="o38-hd">'+E(n.head_name)+'</span>':'')
+      +'<span class="o38-ct" title="عدد الموظفين تحت العقدة">'+N(c)+'</span>'
+      +'<span class="o38-ac"><button type="button" data-oadd="'+E(n.id)+'" title="إضافة تحت">＋</button>'
+      +'<button type="button" data-oedit="'+E(n.id)+'" title="تعديل">✎</button>'
+      +'<button type="button" data-odel="'+E(n.id)+'" title="حذف">✕</button></span></div>';
+    if(op)h+=rowsOf(list,n.id);
+    h+='</li>';
+  });
+  return h+'</ul>';
+}
+
+function paint(){
+  if(typeof session==='undefined'||!session)return;
+  if(typeof current==='undefined'||current!==TAB)return;
+  try{
+    document.body.classList.remove('scr-home');document.body.classList.add('scr-org');
+    ['d37','jr37'].forEach(function(id){var x=document.getElementById(id);if(x)x.style.display='none'});
+    ['kpis','extra','note'].forEach(function(id){var x=$q(id);if(x){x.innerHTML='';x.style.display='none'}});
+    var tb=document.querySelector('.toolbar');if(tb)tb.style.display='none';
+    var tw=document.querySelector('.table-wrap');if(tw)tw.style.display='none';
+    var t=$q('sectionTitle');if(t)t.textContent='الهيكل الوظيفي';
+    var d=$q('sectionDesc');if(d)d.textContent='قطاع ← إدارة ← قسم ← موظف. كل عقدة عليها إضافة وتعديل وحذف، والتوزيع بالجملة من قائمة «غير موزعين».';
+    var ma=$q('mainActions');if(ma)ma.innerHTML=(can('can_add')?'<button type="button" class="o38-btn gold" data-oadd="root">＋ قطاع جديد</button>':'')+'<button type="button" class="o38-btn alt" data-oreload="1">🔄 تحديث</button>';
+    var host=$q('org38');
+    if(!host){host=document.createElement('div');host.id='org38';var f=document.querySelector('main.shell .footer');if(f)f.parentNode.insertBefore(host,f);else document.querySelector('main.shell').appendChild(host)}
+    host.style.display='';
+    if(!S.loaded){
+      host.innerHTML='<div class="o38-load">جاري تحميل الهيكل…</div>';
+      if(!S.busy){S.busy=true;load().then(function(){S.busy=false;paint()})}
+      return;
+    }
+    if(S.err){host.innerHTML='<div class="jr-err">⚠️ '+E(S.err)+'</div>';return}
+    var nSec=S.nodes.filter(function(n){return n.level==='قطاع'}).length;
+    var nDep=S.nodes.filter(function(n){return n.level==='إدارة'}).length;
+    var nSec2=S.nodes.filter(function(n){return n.level==='قسم'}).length;
+    var placed=totalAssigned();
+    var un=(employees||[]).filter(function(e){return !e.out&&!S.assign[e.c]});
+    var selN=S.sel?nodeById(S.sel):null;
+    var h='<div class="o38-kpis">'
+      +'<div class="o38-k"><small>القطاعات</small><b>'+N(nSec)+'</b></div>'
+      +'<div class="o38-k"><small>الإدارات</small><b>'+N(nDep)+'</b></div>'
+      +'<div class="o38-k"><small>الأقسام</small><b>'+N(nSec2)+'</b></div>'
+      +'<div class="o38-k"><small>موظفون في الهيكل</small><b>'+N(placed)+'</b></div>'
+      +'<div class="o38-k hot"><small>غير موزعين</small><b>'+N(un.length)+'</b></div>'
+      +'</div>';
+    h+='<div class="o38-body"><section class="o38-card o38-tree">';
+    h+='<div class="o38-th"><h3>الشجرة</h3><span class="o38-hint">اضغط على أي عقدة لتختارها كهدف للتوزيع</span>'+(un.length?'<button type="button" class="o38-btn gold o38-sm" data-osugg="1">توزيع مقترح ('+N(un.length)+')</button>':'')+(S.run&&S.run.cnt?'<button type="button" class="o38-btn bad o38-sm" data-oundo="1">↩ إلغاء التوزيع المقترح ('+N(S.run.cnt)+')</button>':'')+'<button type="button" class="o38-btn alt o38-sm" data-odept="1">إدارات مقترحة</button></div>';
+    if(!S.nodes.length)h+='<div class="o38-empty">لا يوجد هيكل بعد — ابدأ بقطاع جديد.</div>';
+    else h+='<div class="o38-treewrap">'+rowsOf(S.nodes,null)+'</div>';
+    h+='</section>';
+    h+='<aside class="o38-card o38-side">';
+    h+='<div class="o38-th"><h3>غير موزعين ('+N(un.length)+')</h3></div>';
+    h+='<div class="o38-target">الهدف: '+(selN?('<b>'+E(selN.name)+'</b> <span class="o38-lv">'+E(selN.level)+'</span>'):'<span class="muted">اختار عقدة من الشجرة</span>')+'</div>';
+    h+='<input class="o38-search" id="o38q" placeholder="ابحث بالاسم أو الكود" value="'+E(S.q)+'">';
+    var list=un.filter(function(e){var q=S.q.trim();if(!q)return true;return (String(e.n||'')+' '+String(e.c||'')).indexOf(q)>=0});
+    h+='<div class="o38-un">';
+    if(!list.length)h+='<div class="o38-empty">لا موظفين مطابقين</div>';
+    list.slice(0,400).forEach(function(e){
+      var chk=!!S.checked[e.c];
+      h+='<label class="o38-row '+(chk?'on':'')+'"><input type="checkbox" data-ochk="'+E(e.c)+'" '+(chk?'checked':'')+'><span><b>'+E(e.n||'')+'</b><small>'+E(e.c)+' · '+E(e.dept||'بدون قسم')+'</small></span></label>';
+    });
+    h+='</div>';
+    var nChk=Object.keys(S.checked).length;
+    h+='<div class="o38-actions"><button type="button" class="o38-btn gold" data-oassign="1" '+(nChk&&selN?'':'disabled')+'>أضف المحدد ('+N(nChk)+') إلى '+(selN?E(selN.name):'العقدة')+'</button>'
+      +'<button type="button" class="o38-btn alt" data-oclear="1">إلغاء التحديد</button></div>';
+    h+='</aside></div>';
+    host.innerHTML=h;
+  }catch(e){console.warn('org38 paint',e)}
+}
+
+/* ---------- مودال ---------- */
+function closeM(){var m=$q('o38m');if(m)m.remove()}
+function modal(title,body,foot){
+  closeM();
+  var d=document.createElement('div');d.id='o38m';d.className='jr-ov';
+  d.innerHTML='<div class="jr-dlg"><div class="jr-dhead"><h3>'+E(title)+'</h3><button type="button" class="jr-x" data-omx="1">✕</button></div><div class="jr-dbody">'+body+'</div><div class="jr-dfoot">'+foot+'</div></div>';
+  document.body.appendChild(d);
+}
+function val(id){var e=$q(id);return e?e.value:''}
+function levelOpts(parent){
+  if(!parent)return ['قطاع'];
+  var p=nodeById(parent);
+  if(!p)return ['قطاع'];
+  if(p.level==='قطاع')return ['إدارة','قسم'];
+  if(p.level==='إدارة')return ['قسم'];
+  return [];
+}
+function formNode(id,parent){
+  var n=id?nodeById(id):null;
+  var lv=levelOpts(parent);
+  if(!n&&!lv.length){alert('القسم لا يقبل أبناء — الموظفون بيتوزعوا عليه من القائمة.');return}
+  var h='<div class="jr-form">';
+  if(n)h+='<div class="o38-lv" style="align-self:flex-start">'+E(n.level)+'</div>';
+  else h+='<label>المستوى<select class="jr-in" id="o_lv">'+lv.map(function(x){return '<option>'+x+'</option>'}).join('')+'</select></label>';
+  h+='<label>الاسم *<input class="jr-in" id="o_nm" value="'+E(n?n.name:'')+'"></label>';
+  h+='<label>المسؤول (اختياري)<input class="jr-in" id="o_hd" value="'+E(n&&n.head_name?n.head_name:'')+'" placeholder="اسم مدير القطاع/الإدارة/رئيس القسم"></label>';
+  if(n&&n.head_code)h+='<div class="jr-sub">كود المسؤول: '+E(n.head_code)+'</div>';
+  h+='</div>';
+  modal(n?'تعديل «'+n.name+'»':'إضافة عنصر جديد',h,'<button type="button" class="jr-btn alt" data-omx="1">إلغاء</button><button type="button" class="jr-btn gold" data-osave="'+(id||'')+'|'+(parent||'')+'">حفظ</button>');
+}
+async function saveNode(id,parent){
+  var nm=val('o_nm').trim();if(!nm){alert('اكتب الاسم');return}
+  var lv=id?nodeById(id).level:val('o_lv');
+  try{
+    await rpc('org_node_save',{p:{id:id||null,parent:parent||null,level:lv,name:nm,head_name:val('o_hd')}});
+    closeM();await load();paint();toast2('✅ تم الحفظ');
+  }catch(e){alert(errMsg(e))}
+}
+function formDel(id){
+  var n=nodeById(id);if(!n)return;
+  var kids=children(id).length,ppl=peopleOf(id).length;
+  var opts=S.nodes.filter(function(x){return x.id!==id&&descendants(id).indexOf(x.id)<0}).map(function(x){return '<option value="'+E(x.id)+'">'+E(x.level)+' · '+E(x.name)+'</option>'}).join('');
+  var h='<div class="jr-form">';
+  h+='<p style="font-size:13px">حذف «'+E(n.name)+'»'+(kids||ppl?(' — تحتها '+kids+' عنصر و'+ppl+' موظف.'):' (فارغة).')+'</p>';
+  if(kids||ppl){
+    h+='<label>انقل المحتوى إلى<select class="jr-in" id="o_mv">'+opts+'</select></label>';
+    h+='<div class="jr-sub">كل اللي تحت العقدة (عناصر وموظفين) هيتنقل للمكان اللي تختاره، وبعدها تتحذف العقدة.</div>';
+  }
+  h+='</div>';
+  modal('حذف عنصر',h,'<button type="button" class="jr-btn alt" data-omx="1">إلغاء</button><button type="button" class="jr-btn bad" data-odel2="'+E(id)+'|'+(kids||ppl?'1':'0')+'">حذف</button>');
+}
+async function doDel(id,needMove){
+  try{
+    var mv=needMove?val('o_mv'):null;
+    await rpc('org_node_del',{p_id:id,p_move_to:mv});
+    closeM();await load();paint();toast2('✅ تم الحذف');
+  }catch(e){alert(errMsg(e))}
+}
+async function doAssign(){
+  var codes=Object.keys(S.checked);if(!codes.length||!S.sel)return;
+  try{
+    var n=await rpc('org_assign_set',{p_codes:codes,p_node:S.sel});
+    S.checked={};await load();paint();toast2('✅ تم توزيع '+N(n)+' موظف');
+  }catch(e){alert(errMsg(e))}
+}
+
+/* ---------- أحداث ---------- */
+document.addEventListener('click',function(ev){
+  var t=ev.target;if(!t||!t.closest)return;
+  var sg=t.closest('[data-osugg]');if(sg){ev.preventDefault();openSuggest();return}
+  var dp=t.closest('[data-odept]');if(dp){ev.preventDefault();openDeptLayer();return}
+  var un=t.closest('[data-oundo]');if(un){ev.preventDefault();formUndo();return}
+  var ung=t.closest('[data-oundogo]');if(ung){ev.preventDefault();doUndo();return}
+  var dpg=t.closest('[data-odgo]');if(dpg){ev.preventDefault();applyDeptLayer();return}
+  var sgg=t.closest('[data-osg-go]');if(sgg){ev.preventDefault();applySuggest();return}
+  var x=t.closest('[data-omx]');if(x){ev.preventDefault();closeM();return}
+  var tw=t.closest('[data-otw]');
+  if(tw){ev.preventDefault();ev.stopPropagation();var id=tw.dataset.otw;S.open[id]=S.open[id]===false?true:false;paint();return}
+  var ad=t.closest('[data-oadd]');if(ad){ev.preventDefault();ev.stopPropagation();return formNode(null,ad.dataset.oadd==='root'?null:ad.dataset.oadd)}
+  var ed=t.closest('[data-oedit]');if(ed){ev.preventDefault();ev.stopPropagation();return formNode(ed.dataset.oedit,null)}
+  var dl=t.closest('[data-odel]');if(dl){ev.preventDefault();ev.stopPropagation();return formDel(dl.dataset.odel)}
+  var sv=t.closest('[data-osave]');if(sv){ev.preventDefault();var q=sv.dataset.osave.split('|');return saveNode(q[0]||null,q[1]||null)}
+  var d2=t.closest('[data-odel2]');if(d2){ev.preventDefault();var w=d2.dataset.odel2.split('|');return doDel(w[0],w[1]==='1')}
+  var as=t.closest('[data-oassign]');if(as){ev.preventDefault();return doAssign()}
+  var cl=t.closest('[data-oclear]');if(cl){ev.preventDefault();S.checked={};paint();return}
+  var rl=t.closest('[data-oreload]');if(rl){ev.preventDefault();S.loaded=false;S.nodes=[];paint();return}
+  var row=t.closest('[data-oid]');if(row){ev.preventDefault();S.sel=row.dataset.oid;paint();return}
+},true);
+document.addEventListener('change',function(ev){
+  var t=ev.target;
+  if(t&&t.dataset&&t.dataset.ochk){if(t.checked)S.checked[t.dataset.ochk]=1;else delete S.checked[t.dataset.ochk];paint();return}
+},true);
+document.addEventListener('input',function(ev){
+  var t=ev.target;
+  if(t&&t.id==='o38q'){S.q=t.value;var v=t.value;paint();var i=$q('o38q');if(i){i.focus();i.value=v;try{i.setSelectionRange(v.length,v.length)}catch(e){}}}
+},true);
+
+/* ---------- التوزيع المقترح ---------- */
+function norm(s){return String(s||'').replace(/\s+/g,'').replace(/^ال/,'').trim()}
+function nodeKeyMap(){
+  var m={},order={'قسم':3,'إدارة':2,'قطاع':1};
+  S.nodes.forEach(function(n){
+    var k=norm(n.name);if(!k)return;
+    var cur=m[k];
+    if(!cur||(order[n.level]||0)>(order[cur.level]||0))m[k]=n;
+  });
+  return m;
+}
+function suggestFor(e,m){
+  var d=norm(e.dept);if(!d)return null;
+  if(m[d])return m[d].id;
+  var hit=null;
+  S.nodes.forEach(function(n){
+    var k=norm(n.name);if(!k)return;
+    if(d.indexOf(k)>=0||k.indexOf(d)>=0){if(!hit||n.level==='قسم')hit=n}
+  });
+  return hit?hit.id:null;
+}
+function words(s){
+  return String(s||'').replace(/^(ال)?قطاع\s*/,'').split(/[\s\/\-،,\.]+/).map(function(w){return norm(w)}).filter(function(w){return w.length>2});
+}
+function bestSector(txt){
+  var d=norm(txt),best=null;
+  var secs=S.nodes.filter(function(n){return n.level==='قطاع'});
+  secs.forEach(function(n){
+    var k=norm(n.name);if(k&&(d.indexOf(k)>=0||k.indexOf(d)>=0))best=n;
+  });
+  if(best)return best.id;
+  var w=words(txt),bestS=null,bestN=0;
+  secs.forEach(function(n){
+    var nw=words(n.name),c=0;
+    w.forEach(function(x){nw.forEach(function(y){if(x===y||x.indexOf(y)>=0||y.indexOf(x)>=0)c++})});
+    if(c>bestN){bestN=c;bestS=n}
+  });
+  return bestS?bestS.id:null;
+}
+function unplacedGroups(){
+  var un=(employees||[]).filter(function(e){return !e.out&&!S.assign[e.c]});
+  var km=nodeKeyMap(),map={},order=[];
+  un.forEach(function(e){
+    var d=String(e.dept||'').trim()||'بدون قسم في البيانات';
+    if(!map[d]){map[d]={dept:d,emps:[],key:'g'+order.length};order.push(d)}
+    map[d].emps.push(e);
+  });
+  return order.map(function(d){
+    var g=map[d];g.node=suggestFor(g.emps[0],km);g.parent=g.node?null:bestSector(g.dept);return g;
+  });
+}
+function nodeSelectHtml(key,cur){
+  var o={'قطاع':1,'إدارة':2,'قسم':3};
+  var list=S.nodes.slice().sort(function(a,b){return (o[a.level]||9)-(o[b.level]||9)||String(a.name).localeCompare(String(b.name),'ar')});
+  var h='<select data-ogn="'+E(key)+'"><option value="">— بدون —</option>';
+  h+='<optgroup label="إنشاء قسم جديد تحت">';
+  list.filter(function(n){return n.level!=='قسم'}).forEach(function(n){
+    h+='<option value="new:'+E(n.id)+'" '+(cur==='new:'+n.id?'selected':'')+'>قسم جديد تحت '+E(n.name)+'</option>';
+  });
+  h+='</optgroup><optgroup label="عقدة موجودة">';
+  list.forEach(function(n){h+='<option value="'+E(n.id)+'" '+(cur===n.id?'selected':'')+'>'+E(n.level)+' · '+E(n.name)+'</option>'});
+  h+='</optgroup></select>';
+  return h;
+}
+function openSuggest(){
+  try{
+    var gs=unplacedGroups(),tot=0,nSug=0;
+    gs.forEach(function(g){tot+=g.emps.length;if(g.node)nSug+=g.emps.length});
+    var rows='';
+    gs.forEach(function(g){
+      var cur=g.node?g.node:('new:'+(g.parent||''));
+      rows+='<tr class="o38-grow"><td><input type="checkbox" data-ogchk="'+E(g.key)+'" checked></td>'
+        +'<td><b>'+E(g.dept)+'</b>'+(g.node?'':' <span class="o38-badge">محتاج قسم جديد</span>')+'</td>'
+        +'<td class="num">'+N(g.emps.length)+'</td>'
+        +'<td>'+nodeSelectHtml(g.key,cur)+'</td></tr>';
+      g.emps.forEach(function(e){
+        rows+='<tr class="o38-erow"><td><input type="checkbox" data-osg="'+E(e.c)+'" data-og="'+E(g.key)+'" checked></td>'
+          +'<td colspan="3">'+E(e.n||'')+' <small>'+E(e.c)+'</small></td></tr>';
+      });
+    });
+    var body='<div class="o38-sginfo">الاقتراح مبني على مسمّى القسم في بيانات كل موظف. «محتاج قسم جديد» يعني مفيش عقدة بالاسم ده — اختر القطاع/الإدارة اللي يتعمل تحتها قسم جديد بنفس الاسم، أو اختر عقدة موجودة. علّم أو شيل علامة أي مجموعة أو أي موظف. <b>لا يُحفظ شيء قبل الضغط على «حفظ التوزيع المقترح»</b> — مقترح لهم موضع: <b>'+N(nSug)+'</b> من <b>'+N(tot)+'</b> موظف في <b>'+N(gs.length)+'</b> مجموعة.</div>'
+      +'<div class="o38-sgwrap"><table class="o38-sg"><thead><tr><th></th><th>القسم في البيانات</th><th>عدد</th><th>يوزّع على</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    modal('توزيع مقترح — '+N(tot)+' غير موزعين',body,'<button type="button" class="o38-btn alt" data-omx="1">إلغاء</button><button type="button" class="o38-btn gold" data-osg-go="1">حفظ التوزيع المقترح</button>');
+  }catch(e){alert('تعذر بناء الاقتراح: '+(e&&e.message||e))}
+}
+function formUndo(){
+  if(!S.run)return;
+  var h='<div class="jr-form"><p style="font-size:13.5px;line-height:1.8">هيتم إخراج <b>'+N(S.run.cnt)+'</b> موظف من الهيكل — بس الموظفين اللي التوزيع المقترح وزّعهم، ومش هيتم لمس أي حد اتوزّع يدويًا بعد كده، ولا أي عقدة من الشجرة.</p><div class="jr-sub">العملية بتتسجل في سجل التدقيق باسمك ووقتها.</div></div>';
+  modal('إلغاء التوزيع المقترح',h,'<button type="button" class="o38-btn alt" data-omx="1">رجوع</button><button type="button" class="o38-btn bad" data-oundogo="1">تأكيد الإلغاء</button>');
+}
+async function doUndo(){
+  try{
+    var n=await rpc('org_bulk_undo',{p_id:S.run.id});
+    closeM();await load();paint();toast2('✅ تم إخراج '+N(n)+' موظف من الهيكل');
+  }catch(e){alert(errMsg(e))}
+}
+async function applySuggest(){
+  var cbs=document.querySelectorAll('[data-ogchk]'),tot=0,groups=0,allCodes=[];
+  if(!cbs.length){toast2('لا مجموعات');return}
+  try{
+    for(var i=0;i<cbs.length;i++){
+      var gk=cbs[i].getAttribute('data-ogchk');if(!cbs[i].checked)continue;
+      var sel=document.querySelector('[data-ogn="'+gk+'"]');var v=sel?sel.value:'';
+      if(!v)continue;
+      var codes=[];
+      document.querySelectorAll('[data-og="'+gk+'"]').forEach(function(cb){if(cb.checked)codes.push(cb.getAttribute('data-osg'))});
+      if(!codes.length)continue;
+      var node=v;
+      if(v.indexOf('new:')===0){
+        var parent=v.slice(4);if(!parent)continue;var nm=sel.getAttribute('data-ognm')||'';
+        if(!nm){var hr=sel.closest('tr');var b=hr?hr.querySelector('b'):null;nm=b?b.textContent.trim():''}
+        node=await rpc('org_node_save',{p:{id:null,parent:parent||null,level:'قسم',name:nm}});
+        if(node&&node.id)node=node.id;
+        if(node&&node.node&&node.node.id)node=node.node.id;
+      }
+      tot+=await rpc('org_assign_set',{p_codes:codes,p_node:node});groups++;allCodes=allCodes.concat(codes);
+    }
+    if(allCodes.length){try{await rpc('org_bulk_begin',{p_codes:allCodes,p_note:'التوزيع المقترح'})}catch(e2){}}
+    closeM();S.checked={};await load();paint();toast2('✅ تم توزيع '+N(tot)+' موظف على '+N(groups)+' مجموعة');
+  }catch(e){alert(errMsg(e))}
+}
+/* ---------- طبقة الإدارات المقترحة ---------- */
+function deptProposal(){
+  var counts={};(employees||[]).filter(function(e){return !e.out}).forEach(function(e){
+    var d=String(e.dept||'').trim();if(d)counts[d]=(counts[d]||0)+1;
+  });
+  var out=[];
+  Object.keys(counts).forEach(function(d){
+    var k=norm(d);if(!k)return;
+    var sec=null;
+    S.nodes.forEach(function(n){
+      if(n.level!=='قسم')return;var nk=norm(n.name);
+      if(nk&&(nk===k||k.indexOf(nk)>=0||nk.indexOf(k)>=0)){if(!sec)sec=n}
+    });
+    if(sec)return;
+    var parent=bestSector(d);
+    var moves=S.nodes.filter(function(s){
+      if(s.level!=='قسم'||s.parent!==parent)return false;
+      var sk=norm(s.name);return sk&&(k.indexOf(sk)>=0||sk.indexOf(k)>=0);
+    }).map(function(s){return s.id});
+    out.push({dept:d,count:counts[d],parent:parent,moves:moves});
+  });
+  out.sort(function(a,b){return b.count-a.count});
+  return out;
+}
+function openDeptLayer(){
+  try{
+    var ps=deptProposal();
+    var secs=S.nodes.filter(function(n){return n.level==='قطاع'});
+    var secOpts='<option value="">— اختر قطاع —</option>'+secs.map(function(s){return '<option value="'+E(s.id)+'">'+E(s.name)+'</option>'}).join('');
+    var rows='';
+    ps.forEach(function(p,i){
+      var mv=p.moves.map(function(id){var n=nodeById(id);return n?n.name:''}).filter(Boolean).join('، ');
+      rows+='<tr><td><input type="checkbox" data-odchk="'+i+'" '+(p.parent?'checked':'')+'></td>'
+        +'<td><input class="o38-in" data-odnm="'+i+'" value="'+E(p.dept)+'"></td>'
+        +'<td class="num">'+N(p.count)+'</td>'
+        +'<td><select data-odpar="'+i+'">'+secOpts+'</select></td>'
+        +'<td data-odmv="'+i+'" data-mv="'+E(p.moves.join(','))+'" class="small">'+(mv||'—')+'</td></tr>';
+    });
+    if(!ps.length){
+      modal('إدارات مقترحة','<div class="o38-sginfo">كل مسمّيات الأقسام في بيانات الموظفين لها عقدة مطابقة في الشجرة — مفيش إدارة مقترحة إضافية. تقدر تضيف إدارة يدويًا من زر «+» على القطاع.</div>','<button type="button" class="o38-btn alt" data-omx="1">إغلاق</button>');
+      return;
+    }
+    ps.forEach(function(p,i){});
+    var body='<div class="o38-sginfo">دي الإدارات اللي بيانات الموظفين بتشير لوجودها بين القطاع والأقسام: مسمّى قسم في البيانات مفيش له عقدة قسم، فبيتقترح كـ«إدارة» تحت أقرب قطاع، ومعاه الأقسام اللي هتتنقل تحته. عدّل الاسم واختار القطاع. الصفوف من غير قطاع مطابق جاية من غير علامة — اختار لها القطاع وعلّمها لو موافق. <b>لا يُحفظ شيء قبل الضغط على «حفظ الإدارات»</b>.</div>'
+      +'<div class="o38-sgwrap"><table class="o38-sg"><thead><tr><th></th><th>اسم الإدارة</th><th>موظفون</th><th>تحت قطاع</th><th>أقسام هتتنقل تحتها</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    modal('إدارات مقترحة ('+N(ps.length)+')',body,'<button type="button" class="o38-btn alt" data-omx="1">إلغاء</button><button type="button" class="o38-btn gold" data-odgo="1">حفظ الإدارات</button>');
+    ps.forEach(function(p,i){var s=document.querySelector('[data-odpar="'+i+'"]');if(s)s.value=p.parent||''});
+  }catch(e){alert('تعذر بناء الاقتراح: '+(e&&e.message||e))}
+}
+async function applyDeptLayer(){
+  var made=0,moved=0,errs=[];
+  var cbs=document.querySelectorAll('[data-odchk]');
+  try{
+    for(var i=0;i<cbs.length;i++){
+      if(!cbs[i].checked)continue;
+      var k=cbs[i].getAttribute('data-odchk');
+      var nmEl=document.querySelector('[data-odnm="'+k+'"]');
+      var parEl=document.querySelector('[data-odpar="'+k+'"]');
+      var mvEl=document.querySelector('[data-odmv="'+k+'"]');
+      var nm=nmEl?nmEl.value.trim():'',par=parEl?parEl.value:'',mv=(mvEl&&mvEl.getAttribute('data-mv')||'').split(',').filter(Boolean);
+      if(!nm||!par)continue;
+      var nid=await rpc('org_node_save',{p:{id:null,parent:par,level:'إدارة',name:nm}});
+      if(nid&&nid.id)nid=nid.id;if(nid&&nid.node&&nid.node.id)nid=nid.node.id;
+      made++;
+      for(var j=0;j<mv.length;j++){
+        try{await rpc('org_node_move',{p_id:mv[j],p_parent:nid});moved++}
+        catch(e2){errs.push(errMsg(e2))}
+      }
+    }
+    closeM();await load();paint();
+    toast2('✅ '+N(made)+' إدارة و'+N(moved)+' قسم اتنقلوا'+(errs.length?' — تنبيهات: '+errs.length:''));
+  }catch(e){alert(errMsg(e))}
+}
+
+/* ---------- التسجيل ---------- */
+try{
+  var m=(window.GMG_NAV&&GMG_NAV.MODS||[]).filter(function(x){return x.id==='org'})[0];
+  if(m)TAB=m.tab;
+}catch(e){}
+if(TAB<0){try{TAB=(typeof tabs!=='undefined')?tabs.indexOf('الهيكل الوظيفي'):-1}catch(e){}}
+window.ORG38_TAB=TAB;
+window.ORG38={S:S,load:load,paint:paint};
+
+var _r=window.render;
+window.render=function(){
+  var cur=(typeof current!=='undefined')?current:null;
+  if(typeof session!=='undefined'&&session&&cur===TAB){paint();return}
+  if(typeof session!=='undefined'&&session&&cur!==TAB){var h=document.getElementById('org38');if(h)h.style.display='none';document.body.classList.remove('scr-org')}
+  return _r.apply(this,arguments);
+};
+})();
+
+/* ===== V40 — قائمة إعدادات موحدة + زر «الشاشات» + مؤشر السحابة ===== */
+(function(){
+'use strict';
+function q(i){return document.getElementById(i)}
+function build(){
+  var top=document.querySelector('header.top');
+  if(!top)return;
+  if(!q('navBack')){
+    var nb=document.createElement('button');
+    nb.type='button';nb.id='navBack';nb.className='navback';
+    nb.innerHTML='<span>←</span> الشاشات';
+    nb.title='رجوع لقائمة الشاشات';
+    nb.addEventListener('click',function(e){
+      e.preventDefault();e.stopPropagation();
+      var m=document.querySelector('[data-v20="menu"]');
+      if(m){m.click();return}
+      try{if(typeof go==='function'){go(-1);return}}catch(x){}
+      try{if(typeof openHome==='function'){openHome();return}}catch(x){}
+      try{current=-1;render()}catch(x){}
+    });
+    top.insertBefore(nb,top.firstChild);
+  }
+  if(!q('setMenu')){
+    var who=q('who');
+    var wrap=document.createElement('div');wrap.className='setwrap';wrap.id='setwrap';
+    var btn=document.createElement('button');btn.type='button';btn.id='setBtn';btn.className='setbtn';
+    btn.setAttribute('aria-haspopup','true');btn.setAttribute('aria-expanded','false');
+    btn.innerHTML='⚙️ إعدادات';
+    var menu=document.createElement('div');menu.id='setMenu';menu.className='setmenu';menu.setAttribute('role','menu');
+    var head=document.createElement('div');head.className='sm-head';head.id='smHead';
+    menu.appendChild(head);
+    wrap.appendChild(btn);wrap.appendChild(menu);
+    if(who&&who.parentNode===top)top.insertBefore(wrap,who.nextSibling);else top.appendChild(wrap);
+    var moved=[];
+    [].slice.call(top.querySelectorAll('button')).forEach(function(b){
+      if(b===btn||b.id==='navBack')return;
+      var t=(b.textContent||'').trim();
+      if(b.id==='homeBtn'||b.id==='sndBtn'||b.dataset.action==='pw'||t.indexOf('UI')>=0||t.indexOf('Sections')>=0||t.indexOf('🌓')>=0)moved.push(b);
+    });
+    moved.forEach(function(b){
+      var t=(b.textContent||'').trim();
+      if(b.id==='homeBtn'){b.className='sm-out'}
+      else if(b.id==='sndBtn'){b.textContent='🔔 الصوت'}
+      else if(t.indexOf('🌓')>=0){b.textContent='🌙 الوضع الليلي'}
+      else if(t.indexOf('Sections')>=0){b.textContent='🔤 لغة الأقسام · '+((window.LG&&LG.sec)||'ar').toUpperCase()}
+      else if(t.indexOf('UI')>=0){b.textContent='🌐 لغة الواجهة · '+((window.LG&&LG.ui)||'ar').toUpperCase()}
+      menu.appendChild(b);
+    });
+    if(who)who.style.display='none';
+    function fillHead(){
+      var w=(who&&who.textContent||'').trim();
+      var role='مستخدم';
+      try{if(window.session){role=session.admin?'مدير النظام':(session.head?('رئيس قسم '+ (session.dept||'')):(session.dept?('مسؤول '+(session.dept||'')):'مستخدم'))}}catch(x){}
+      head.innerHTML='<b>'+w+'</b><small>'+role+'</small>';
+    }
+    function close(){menu.classList.remove('open');btn.setAttribute('aria-expanded','false')}
+    btn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();fillHead();var on=menu.classList.toggle('open');btn.setAttribute('aria-expanded',on?'true':'false')});
+    document.addEventListener('click',function(e){if(!wrap.contains(e.target))close()});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+    menu.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('button'))setTimeout(close,60)});
+  }
+  var chip=q('cgchip');
+  if(chip)chip.classList.add('cgchip-fix');
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);
+else build();
+setTimeout(build,1200);
 })();
 
 </script>
