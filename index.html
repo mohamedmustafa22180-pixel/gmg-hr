@@ -9462,6 +9462,18 @@ body.scr-home .footer{display:none!important}
 .jr-match b{font-size:15px;color:#0e3540}
 @media(max-width:900px){.jr-kpis{grid-template-columns:repeat(2,1fr)}.jr-cols{grid-template-columns:1fr}.jr-f2,.jr-f3{grid-template-columns:1fr}}
 
+/* V37e: شاشات طلبات الوظائف تملأ الشاشة */
+body.scr-jobs main.shell{max-width:none;padding-inline:16px}
+body.scr-jobs #jr37{min-height:calc(100vh - 300px)}
+body.scr-jobs .jr-wrap{min-height:calc(100vh - 330px)}
+body.scr-jobs .jr-twrap{flex:1;min-height:300px}
+body.scr-jobs .jr-cols{align-items:stretch}
+body.scr-jobs .jr-col{display:flex;flex-direction:column}
+body.scr-jobs .jr-col .jr-card.grow{flex:1;display:flex;flex-direction:column}
+body.scr-jobs .jr-emptybig{padding:40px 20px;font-size:14px;line-height:2}
+body.scr-jobs .jr-emptybig b{display:block;font-size:17px;color:#0e3540;margin-bottom:6px}
+body.scr-jobs .jr-srch{margin:2px 0 10px}
+
 </style>
 <script>
 /* ===== GMG V37 — لوحة القيادة المليانة (نفس شكل المعتمد، بيانات حقيقية) ===== */
@@ -9779,7 +9791,8 @@ function listHTML(){
   h+='<div class="jr-chips"><button type="button" class="jr-chip '+(f?'':'on')+'" data-jrf="">الكل</button>'+STAGES.concat(['مقبول','مرفوض','مغلق']).map(function(s){return '<button type="button" class="jr-chip '+(f===s?'on':'')+'" data-jrf="'+E(s)+'">'+E(s)+'</button>'}).join('')+'</div>';
   if(S.listErr)h+='<div class="jr-err">⚠️ '+E(S.listErr)+'</div>';
   h+='<div class="jr-twrap"><table class="jr-tbl"><thead><tr><th>المسمى الوظيفي</th><th>الإدارة / القسم</th><th>العدد</th><th>المرحلة</th><th>مقدّم الطلب</th><th>تاريخ الطلب</th><th>مرشحون</th><th></th></tr></thead><tbody>';
-  if(!shown.length){h+='<tr><td colspan="8" class="jr-empty">لا توجد طلبات'+(f?' في هذه المرحلة':'')+'</td></tr>'}
+  if(!rows.length){h+='<tr><td colspan="8" class="jr-empty jr-emptybig"><b>لا توجد طلبات وظائف بعد</b>'+(J.canCreate()?'ابدأ بطلب جديد: الإدارة والقسم بيتحددوا من حسابك، وانت تكتب المسمى والوصف والخبرة والمهارات.':'الطلبات اللي بتوصل من الإدارات هتظهر هنا.')+'</td></tr>'}
+  else if(!shown.length){h+='<tr><td colspan="8" class="jr-empty">لا توجد طلبات في هذه المرحلة</td></tr>'}
   shown.forEach(function(r){
     var nC=(S.candCount&&S.candCount[r.id])||0;
     h+='<tr data-jro="'+E(r.id)+'"><td><b>'+E(r.job_title)+'</b><div class="jr-sub">'+E(r.reason||'')+(r.needed_by?' · مطلوب في '+fdate(r.needed_by):'')+'</div></td>'
@@ -9813,7 +9826,8 @@ function metaRow(r){
 function procsHTML(){
   var rows=S.procs||[];
   var h='<div class="jr-card-h"><h3>إجراءات البحث</h3>'+(J.isHR()?'<button type="button" class="jr-btn sm gold" data-jr="proc-add">＋ تسجيل إجراء</button>':'')+'</div>';
-  if(!rows.length)return h+'<div class="jr-empty">لا إجراءات بحث مسجّلة بعد</div>';
+  h+=(window.JOBS.cv&&S.req)?window.JOBS.cv.searchesHTML(S.req):'';
+  if(!rows.length)return h+'<div class="jr-empty">'+(J.isHR()?'ابدأ بالبحث السريع فوق — كل ضغطة تتسجل هنا بالرابط والتاريخ والنتيجة.':'لسه مفيش إجراءات بحث من الشئون.')+'</div>';
   h+='<div class="jr-tl">';
   rows.forEach(function(p){
     h+='<div class="jr-tl-i"><span class="dt"></span><div class="bd"><b>'+E(p.kind||'إجراء')+'</b> <small>'+fdate(p.pdate||p.created_at)+' · '+E(p.who||'—')+'</small>'
@@ -9848,7 +9862,7 @@ function candCard(c){
 function candsHTML(){
   var rows=(S.cands||[]).slice().sort(function(a,b){var x=(a.score==null?-1:a.score),y=(b.score==null?-1:b.score);return y-x});
   var h='<div class="jr-card-h"><h3>المرشحون ('+rows.length+')</h3>'+(J.isHR()?'<button type="button" class="jr-btn sm gold" data-jr="cand-add">＋ مرشح / استيراد سيرة</button>':'')+'</div>';
-  if(!rows.length)return h+'<div class="jr-empty">لا مرشحين بعد</div>';
+  if(!rows.length)return h+'<div class="jr-empty">'+(J.isHR()?'استورد سيرة ذاتية (PDF/Word) أو أضف مرشح يدويًا — التطبيق يقرأ البيانات ويحسب درجة المطابقة مع الوصف الوظيفي.':'لسه مفيش مرشحين محالين للجهة الطالبة.')+'</div>';
   return h+rows.map(candCard).join('');
 }
 
@@ -9865,8 +9879,8 @@ function reqHTML(){
   var atts=Array.isArray(r.attachments)?r.attachments:[];
   if(atts.length)h+='<section class="jr-card"><div class="jr-card-h"><h3>المرفقات</h3></div><div class="jr-atts">'+atts.map(function(a){return '<button type="button" class="jr-btn sm alt" data-jratt="'+E(a.path||'')+'">📎 '+E(a.name||'ملف')+'</button>'}).join('')+'</div></section>';
   h+='</div><div class="jr-col side">';
-  h+='<section class="jr-card">'+procsHTML()+'</section>';
-  h+='<section class="jr-card">'+candsHTML()+'</section>';
+  h+='<section class="jr-card grow">'+procsHTML()+'</section>';
+  h+='<section class="jr-card grow">'+candsHTML()+'</section>';
   h+='</div></div>';
   return h;
 }
@@ -10268,7 +10282,7 @@ function paint(){
   if(typeof session==='undefined'||!session)return;
   if(typeof current==='undefined'||current!==window.JOBS_TAB)return;
   try{
-    document.body.classList.remove('scr-home');
+    document.body.classList.remove('scr-home');document.body.classList.add('scr-jobs');
     ['kpis','extra','note'].forEach(function(id){var x=$q(id);if(x){x.innerHTML='';x.style.display='none'}});
     var tb=document.querySelector('.toolbar');if(tb)tb.style.display='none';
     var tw=document.querySelector('.table-wrap');if(tw)tw.style.display='none';
@@ -10285,7 +10299,7 @@ function paint(){
     }else if(S.me&&!J.canUse()){
       body='<div class="jr-err">⛔ الشاشة دي لمديري الإدارات ورؤساء الأقسام وشئون الموظفين والمراجع ومدير الموارد البشرية ومدير النظام. مش لاقيين صلاحية ليك — كلّم مدير النظام.</div>';
     }else if(S.view==='req'&&S.req){
-      body=J.reqHTML()+(CV.searchesHTML(S.req)?'<section class="jr-card">'+CV.searchesHTML(S.req)+'</section>':'');
+      body=J.reqHTML();
     }else if(S.list===null){
       body='<div class="jr-load">جاري تحميل الطلبات…</div>';
       if(!S.busy){S.busy=true;J.loadList().then(function(){S.busy=false;paint()})}
