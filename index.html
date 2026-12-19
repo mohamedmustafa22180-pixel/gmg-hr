@@ -9277,7 +9277,7 @@ window.GMGLOGIN={open:open,toggle:toggle,del:del,call:call};
 </script>
 
 
-<!-- ===== GMG V37 build c9d2e3 ===== -->
+<!-- ===== GMG V37 build d4e5f6 ===== -->
 <style>
 /* ===== GMG V37 — لوحة القيادة المليانة ===== */
 body.scr-home #bkdue{display:none!important}
@@ -10696,9 +10696,7 @@ function bestSector(txt){
   S.nodes.filter(function(n){return n.level==='قطاع'}).forEach(function(n){
     var k=norm(n.name);if(k&&(d.indexOf(k)>=0||k.indexOf(d)>=0))best=n;
   });
-  if(best)return best.id;
-  var s=S.nodes.filter(function(n){return n.level==='قطاع'})[0];
-  return s?s.id:null;
+  return best?best.id:null;
 }
 function unplacedGroups(){
   var un=(employees||[]).filter(function(e){return !e.out&&!S.assign[e.c]});
@@ -10759,7 +10757,7 @@ async function applySuggest(){
       if(!codes.length)continue;
       var node=v;
       if(v.indexOf('new:')===0){
-        var parent=v.slice(4);var nm=sel.getAttribute('data-ognm')||'';
+        var parent=v.slice(4);if(!parent)continue;var nm=sel.getAttribute('data-ognm')||'';
         if(!nm){var hr=sel.closest('tr');var b=hr?hr.querySelector('b'):null;nm=b?b.textContent.trim():''}
         node=await rpc('org_node_save',{p:{id:null,parent:parent||null,level:'قسم',name:nm}});
         if(node&&node.id)node=node.id;
@@ -10798,7 +10796,7 @@ function openDeptLayer(){
   try{
     var ps=deptProposal();
     var secs=S.nodes.filter(function(n){return n.level==='قطاع'});
-    var secOpts=secs.map(function(s){return '<option value="'+E(s.id)+'">'+E(s.name)+'</option>'}).join('');
+    var secOpts='<option value="">— اختر قطاع —</option>'+secs.map(function(s){return '<option value="'+E(s.id)+'">'+E(s.name)+'</option>'}).join('');
     var rows='';
     ps.forEach(function(p,i){
       var mv=p.moves.map(function(id){var n=nodeById(id);return n?n.name:''}).filter(Boolean).join('، ');
@@ -10813,10 +10811,10 @@ function openDeptLayer(){
       return;
     }
     ps.forEach(function(p,i){});
-    var body='<div class="o38-sginfo">دي الإدارات اللي بيانات الموظفين بتشير لوجودها بين القطاع والأقسام: مسمّى قسم في البيانات مفيش له عقدة قسم، فبيتقترح كـ«إدارة» تحت أقرب قطاع، ومعاه الأقسام اللي هتتنقل تحته. عدّل الاسم أو القطاع، شيل علامة أي صف مش موافق عليه. <b>لا يُحفظ شيء قبل الضغط على «حفظ الإدارات»</b>.</div>'
+    var body='<div class="o38-sginfo">دي الإدارات اللي بيانات الموظفين بتشير لوجودها بين القطاع والأقسام: مسمّى قسم في البيانات مفيش له عقدة قسم، فبيتقترح كـ«إدارة» تحت أقرب قطاع، ومعاه الأقسام اللي هتتنقل تحته. عدّل الاسم واختار القطاع. الصفوف من غير قطاع مطابق جاية من غير علامة — اختار لها القطاع وعلّمها لو موافق. <b>لا يُحفظ شيء قبل الضغط على «حفظ الإدارات»</b>.</div>'
       +'<div class="o38-sgwrap"><table class="o38-sg"><thead><tr><th></th><th>اسم الإدارة</th><th>موظفون</th><th>تحت قطاع</th><th>أقسام هتتنقل تحتها</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
     modal('إدارات مقترحة ('+N(ps.length)+')',body,'<button type="button" class="o38-btn alt" data-omx="1">إلغاء</button><button type="button" class="o38-btn gold" data-odgo="1">حفظ الإدارات</button>');
-    ps.forEach(function(p,i){var s=document.querySelector('[data-odpar="'+i+'"]');if(s&&p.parent)s.value=p.parent});
+    ps.forEach(function(p,i){var s=document.querySelector('[data-odpar="'+i+'"]');if(s)s.value=p.parent||''});
   }catch(e){alert('تعذر بناء الاقتراح: '+(e&&e.message||e))}
 }
 async function applyDeptLayer(){
