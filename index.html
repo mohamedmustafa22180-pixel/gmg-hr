@@ -9277,7 +9277,7 @@ window.GMGLOGIN={open:open,toggle:toggle,del:del,call:call};
 </script>
 
 
-<!-- ===== GMG V37 build d4e5f6 ===== -->
+<!-- ===== GMG V37 build e7f8a9 ===== -->
 <style>
 /* ===== GMG V37 — لوحة القيادة المليانة ===== */
 body.scr-home #bkdue{display:none!important}
@@ -10691,12 +10691,23 @@ function suggestFor(e,m){
   });
   return hit?hit.id:null;
 }
+function words(s){
+  return String(s||'').replace(/^(ال)?قطاع\s*/,'').split(/[\s\/\-،,\.]+/).map(function(w){return norm(w)}).filter(function(w){return w.length>2});
+}
 function bestSector(txt){
   var d=norm(txt),best=null;
-  S.nodes.filter(function(n){return n.level==='قطاع'}).forEach(function(n){
+  var secs=S.nodes.filter(function(n){return n.level==='قطاع'});
+  secs.forEach(function(n){
     var k=norm(n.name);if(k&&(d.indexOf(k)>=0||k.indexOf(d)>=0))best=n;
   });
-  return best?best.id:null;
+  if(best)return best.id;
+  var w=words(txt),bestS=null,bestN=0;
+  secs.forEach(function(n){
+    var nw=words(n.name),c=0;
+    w.forEach(function(x){nw.forEach(function(y){if(x===y||x.indexOf(y)>=0||y.indexOf(x)>=0)c++})});
+    if(c>bestN){bestN=c;bestS=n}
+  });
+  return bestS?bestS.id:null;
 }
 function unplacedGroups(){
   var un=(employees||[]).filter(function(e){return !e.out&&!S.assign[e.c]});
