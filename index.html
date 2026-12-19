@@ -9277,7 +9277,7 @@ window.GMGLOGIN={open:open,toggle:toggle,del:del,call:call};
 </script>
 
 
-<!-- ===== GMG V37 build f6a7b8 ===== -->
+<!-- ===== GMG V37 build a7b8c9 ===== -->
 <style>
 /* ===== GMG V37 — لوحة القيادة المليانة ===== */
 body.scr-home #bkdue{display:none!important}
@@ -11125,7 +11125,8 @@ function render(){
   GROUPS.forEach(function(g,idx){
     if(g.items.length===1){
       var it=g.items[0];
-      h+='<button type="button" class="dr-i dr-solo '+(CUR===it.id?'cur':'')+'" data-v20="open:'+it.id+'">'+g.ic+' <span>'+E(g.name)+'</span><small>'+E(it.n)+'</small></button>';
+      var sub=(it.n&&it.n!==g.name)?('<small>'+E(it.n)+'</small>'):'';
+      h+='<button type="button" class="dr-i dr-solo '+(CUR===it.id?'cur':'')+'" data-v20="open:'+it.id+'">'+g.ic+' <span>'+E(g.name)+'</span>'+sub+'</button>';
       return;
     }
     var open=(idx===gi);
