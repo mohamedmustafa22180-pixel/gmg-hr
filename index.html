@@ -9277,7 +9277,7 @@ window.GMGLOGIN={open:open,toggle:toggle,del:del,call:call};
 </script>
 
 
-<!-- ===== GMG V37 build b8c1d2 ===== -->
+<!-- ===== GMG V37 build c9d2e3 ===== -->
 <style>
 /* ===== GMG V37 — لوحة القيادة المليانة ===== */
 body.scr-home #bkdue{display:none!important}
@@ -9521,6 +9521,26 @@ ul.o38-ul{list-style:none;margin:0;padding-inline-start:18px;border-inline-start
 .o38-empty{color:#9aa9ad;font-size:12.5px;text-align:center;padding:16px 8px}
 .o38-load{background:#fff;border:1px solid #e8e0cb;border-radius:14px;padding:24px;text-align:center;color:#8a9a9e}
 @media(max-width:1100px){.o38-body{grid-template-columns:1fr}.o38-kpis{grid-template-columns:repeat(3,1fr)}}
+
+/* V38c — التوزيع المقترح */
+.o38-btn.o38-sm{padding:7px 14px;font-size:13px;margin-inline-start:auto}
+.o38-th{display:flex;align-items:center;gap:12px}
+.o38-sginfo{background:#f5f1e6;border:1px solid #e6dcc0;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:13.5px;color:#0e3540;line-height:1.7}
+.o38-sgwrap{max-height:58vh;overflow:auto;border:1px solid #e3e8ea;border-radius:10px}
+.o38-sg{width:100%;border-collapse:collapse;font-size:13.5px}
+.o38-sg thead th{position:sticky;top:0;background:#0e3540;color:#f5f1e6;padding:9px 10px;text-align:right;font-weight:700;z-index:2}
+.o38-sg td{padding:8px 10px;border-bottom:1px solid #eef1f2;vertical-align:middle}
+.o38-sg tbody tr:nth-child(even){background:#faf9f5}
+.o38-sg td small{color:#6b7a80}
+.o38-sg select{width:100%;min-width:190px;padding:7px 9px;border:1px solid #d7dee1;border-radius:8px;font-family:inherit;font-size:13px;background:#fff}
+
+.o38-badge{display:inline-block;background:#fff4d6;color:#8a6a00;border:1px solid #e8cf8f;border-radius:999px;padding:1px 9px;font-size:11.5px;margin-inline-start:6px}
+.o38-sg td.num{text-align:center;font-weight:700;color:#0e3540;white-space:nowrap}
+.o38-sg tr.o38-grow td{background:#eef4f5;border-top:1px solid #dbe5e7}
+.o38-sg tr.o38-erow td{font-size:12.5px;color:#3c4a50}
+.o38-sg tr.o38-erow td:first-child{padding-inline-start:26px}
+.o38-sg td.small{font-size:12px;color:#5c6a70;max-width:260px}
+.o38-in{padding:7px 9px;border:1px solid #d7dee1;border-radius:8px;font-family:inherit;font-size:13px;width:100%;min-width:130px}
 
 </style>
 <script>
@@ -10531,7 +10551,7 @@ function paint(){
       +'<div class="o38-k hot"><small>غير موزعين</small><b>'+N(un.length)+'</b></div>'
       +'</div>';
     h+='<div class="o38-body"><section class="o38-card o38-tree">';
-    h+='<div class="o38-th"><h3>الشجرة</h3><span class="o38-hint">اضغط على أي عقدة لتختارها كهدف للتوزيع</span></div>';
+    h+='<div class="o38-th"><h3>الشجرة</h3><span class="o38-hint">اضغط على أي عقدة لتختارها كهدف للتوزيع</span>'+(un.length?'<button type="button" class="o38-btn gold o38-sm" data-osugg="1">توزيع مقترح ('+N(un.length)+')</button>':'')+'<button type="button" class="o38-btn alt o38-sm" data-odept="1">إدارات مقترحة</button></div>';
     if(!S.nodes.length)h+='<div class="o38-empty">لا يوجد هيكل بعد — ابدأ بقطاع جديد.</div>';
     else h+='<div class="o38-treewrap">'+rowsOf(S.nodes,null)+'</div>';
     h+='</section>';
@@ -10624,6 +10644,10 @@ async function doAssign(){
 /* ---------- أحداث ---------- */
 document.addEventListener('click',function(ev){
   var t=ev.target;if(!t||!t.closest)return;
+  var sg=t.closest('[data-osugg]');if(sg){ev.preventDefault();openSuggest();return}
+  var dp=t.closest('[data-odept]');if(dp){ev.preventDefault();openDeptLayer();return}
+  var dpg=t.closest('[data-odgo]');if(dpg){ev.preventDefault();applyDeptLayer();return}
+  var sgg=t.closest('[data-osg-go]');if(sgg){ev.preventDefault();applySuggest();return}
   var x=t.closest('[data-omx]');if(x){ev.preventDefault();closeM();return}
   var tw=t.closest('[data-otw]');
   if(tw){ev.preventDefault();ev.stopPropagation();var id=tw.dataset.otw;S.open[id]=S.open[id]===false?true:false;paint();return}
@@ -10645,6 +10669,180 @@ document.addEventListener('input',function(ev){
   var t=ev.target;
   if(t&&t.id==='o38q'){S.q=t.value;var v=t.value;paint();var i=$q('o38q');if(i){i.focus();i.value=v;try{i.setSelectionRange(v.length,v.length)}catch(e){}}}
 },true);
+
+/* ---------- التوزيع المقترح ---------- */
+function norm(s){return String(s||'').replace(/\s+/g,'').replace(/^ال/,'').trim()}
+function nodeKeyMap(){
+  var m={},order={'قسم':3,'إدارة':2,'قطاع':1};
+  S.nodes.forEach(function(n){
+    var k=norm(n.name);if(!k)return;
+    var cur=m[k];
+    if(!cur||(order[n.level]||0)>(order[cur.level]||0))m[k]=n;
+  });
+  return m;
+}
+function suggestFor(e,m){
+  var d=norm(e.dept);if(!d)return null;
+  if(m[d])return m[d].id;
+  var hit=null;
+  S.nodes.forEach(function(n){
+    var k=norm(n.name);if(!k)return;
+    if(d.indexOf(k)>=0||k.indexOf(d)>=0){if(!hit||n.level==='قسم')hit=n}
+  });
+  return hit?hit.id:null;
+}
+function bestSector(txt){
+  var d=norm(txt),best=null;
+  S.nodes.filter(function(n){return n.level==='قطاع'}).forEach(function(n){
+    var k=norm(n.name);if(k&&(d.indexOf(k)>=0||k.indexOf(d)>=0))best=n;
+  });
+  if(best)return best.id;
+  var s=S.nodes.filter(function(n){return n.level==='قطاع'})[0];
+  return s?s.id:null;
+}
+function unplacedGroups(){
+  var un=(employees||[]).filter(function(e){return !e.out&&!S.assign[e.c]});
+  var km=nodeKeyMap(),map={},order=[];
+  un.forEach(function(e){
+    var d=String(e.dept||'').trim()||'بدون قسم في البيانات';
+    if(!map[d]){map[d]={dept:d,emps:[],key:'g'+order.length};order.push(d)}
+    map[d].emps.push(e);
+  });
+  return order.map(function(d){
+    var g=map[d];g.node=suggestFor(g.emps[0],km);g.parent=g.node?null:bestSector(g.dept);return g;
+  });
+}
+function nodeSelectHtml(key,cur){
+  var o={'قطاع':1,'إدارة':2,'قسم':3};
+  var list=S.nodes.slice().sort(function(a,b){return (o[a.level]||9)-(o[b.level]||9)||String(a.name).localeCompare(String(b.name),'ar')});
+  var h='<select data-ogn="'+E(key)+'"><option value="">— بدون —</option>';
+  h+='<optgroup label="إنشاء قسم جديد تحت">';
+  list.filter(function(n){return n.level!=='قسم'}).forEach(function(n){
+    h+='<option value="new:'+E(n.id)+'" '+(cur==='new:'+n.id?'selected':'')+'>قسم جديد تحت '+E(n.name)+'</option>';
+  });
+  h+='</optgroup><optgroup label="عقدة موجودة">';
+  list.forEach(function(n){h+='<option value="'+E(n.id)+'" '+(cur===n.id?'selected':'')+'>'+E(n.level)+' · '+E(n.name)+'</option>'});
+  h+='</optgroup></select>';
+  return h;
+}
+function openSuggest(){
+  try{
+    var gs=unplacedGroups(),tot=0,nSug=0;
+    gs.forEach(function(g){tot+=g.emps.length;if(g.node)nSug+=g.emps.length});
+    var rows='';
+    gs.forEach(function(g){
+      var cur=g.node?g.node:('new:'+(g.parent||''));
+      rows+='<tr class="o38-grow"><td><input type="checkbox" data-ogchk="'+E(g.key)+'" checked></td>'
+        +'<td><b>'+E(g.dept)+'</b>'+(g.node?'':' <span class="o38-badge">محتاج قسم جديد</span>')+'</td>'
+        +'<td class="num">'+N(g.emps.length)+'</td>'
+        +'<td>'+nodeSelectHtml(g.key,cur)+'</td></tr>';
+      g.emps.forEach(function(e){
+        rows+='<tr class="o38-erow"><td><input type="checkbox" data-osg="'+E(e.c)+'" data-og="'+E(g.key)+'" checked></td>'
+          +'<td colspan="3">'+E(e.n||'')+' <small>'+E(e.c)+'</small></td></tr>';
+      });
+    });
+    var body='<div class="o38-sginfo">الاقتراح مبني على مسمّى القسم في بيانات كل موظف. «محتاج قسم جديد» يعني مفيش عقدة بالاسم ده — اختر القطاع/الإدارة اللي يتعمل تحتها قسم جديد بنفس الاسم، أو اختر عقدة موجودة. علّم أو شيل علامة أي مجموعة أو أي موظف. <b>لا يُحفظ شيء قبل الضغط على «حفظ التوزيع المقترح»</b> — مقترح لهم موضع: <b>'+N(nSug)+'</b> من <b>'+N(tot)+'</b> موظف في <b>'+N(gs.length)+'</b> مجموعة.</div>'
+      +'<div class="o38-sgwrap"><table class="o38-sg"><thead><tr><th></th><th>القسم في البيانات</th><th>عدد</th><th>يوزّع على</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    modal('توزيع مقترح — '+N(tot)+' غير موزعين',body,'<button type="button" class="o38-btn alt" data-omx="1">إلغاء</button><button type="button" class="o38-btn gold" data-osg-go="1">حفظ التوزيع المقترح</button>');
+  }catch(e){alert('تعذر بناء الاقتراح: '+(e&&e.message||e))}
+}
+async function applySuggest(){
+  var cbs=document.querySelectorAll('[data-ogchk]'),tot=0,groups=0;
+  if(!cbs.length){toast2('لا مجموعات');return}
+  try{
+    for(var i=0;i<cbs.length;i++){
+      var gk=cbs[i].getAttribute('data-ogchk');if(!cbs[i].checked)continue;
+      var sel=document.querySelector('[data-ogn="'+gk+'"]');var v=sel?sel.value:'';
+      if(!v)continue;
+      var codes=[];
+      document.querySelectorAll('[data-og="'+gk+'"]').forEach(function(cb){if(cb.checked)codes.push(cb.getAttribute('data-osg'))});
+      if(!codes.length)continue;
+      var node=v;
+      if(v.indexOf('new:')===0){
+        var parent=v.slice(4);var nm=sel.getAttribute('data-ognm')||'';
+        if(!nm){var hr=sel.closest('tr');var b=hr?hr.querySelector('b'):null;nm=b?b.textContent.trim():''}
+        node=await rpc('org_node_save',{p:{id:null,parent:parent||null,level:'قسم',name:nm}});
+        if(node&&node.id)node=node.id;
+        if(node&&node.node&&node.node.id)node=node.node.id;
+      }
+      tot+=await rpc('org_assign_set',{p_codes:codes,p_node:node});groups++;
+    }
+    closeM();S.checked={};await load();paint();toast2('✅ تم توزيع '+N(tot)+' موظف على '+N(groups)+' مجموعة');
+  }catch(e){alert(errMsg(e))}
+}
+/* ---------- طبقة الإدارات المقترحة ---------- */
+function deptProposal(){
+  var counts={};(employees||[]).filter(function(e){return !e.out}).forEach(function(e){
+    var d=String(e.dept||'').trim();if(d)counts[d]=(counts[d]||0)+1;
+  });
+  var out=[];
+  Object.keys(counts).forEach(function(d){
+    var k=norm(d);if(!k)return;
+    var sec=null;
+    S.nodes.forEach(function(n){
+      if(n.level!=='قسم')return;var nk=norm(n.name);
+      if(nk&&(nk===k||k.indexOf(nk)>=0||nk.indexOf(k)>=0)){if(!sec)sec=n}
+    });
+    if(sec)return;
+    var parent=bestSector(d);
+    var moves=S.nodes.filter(function(s){
+      if(s.level!=='قسم'||s.parent!==parent)return false;
+      var sk=norm(s.name);return sk&&(k.indexOf(sk)>=0||sk.indexOf(k)>=0);
+    }).map(function(s){return s.id});
+    out.push({dept:d,count:counts[d],parent:parent,moves:moves});
+  });
+  out.sort(function(a,b){return b.count-a.count});
+  return out;
+}
+function openDeptLayer(){
+  try{
+    var ps=deptProposal();
+    var secs=S.nodes.filter(function(n){return n.level==='قطاع'});
+    var secOpts=secs.map(function(s){return '<option value="'+E(s.id)+'">'+E(s.name)+'</option>'}).join('');
+    var rows='';
+    ps.forEach(function(p,i){
+      var mv=p.moves.map(function(id){var n=nodeById(id);return n?n.name:''}).filter(Boolean).join('، ');
+      rows+='<tr><td><input type="checkbox" data-odchk="'+i+'" '+(p.parent?'checked':'')+'></td>'
+        +'<td><input class="o38-in" data-odnm="'+i+'" value="'+E(p.dept)+'"></td>'
+        +'<td class="num">'+N(p.count)+'</td>'
+        +'<td><select data-odpar="'+i+'">'+secOpts+'</select></td>'
+        +'<td data-odmv="'+i+'" data-mv="'+E(p.moves.join(','))+'" class="small">'+(mv||'—')+'</td></tr>';
+    });
+    if(!ps.length){
+      modal('إدارات مقترحة','<div class="o38-sginfo">كل مسمّيات الأقسام في بيانات الموظفين لها عقدة مطابقة في الشجرة — مفيش إدارة مقترحة إضافية. تقدر تضيف إدارة يدويًا من زر «+» على القطاع.</div>','<button type="button" class="o38-btn alt" data-omx="1">إغلاق</button>');
+      return;
+    }
+    ps.forEach(function(p,i){});
+    var body='<div class="o38-sginfo">دي الإدارات اللي بيانات الموظفين بتشير لوجودها بين القطاع والأقسام: مسمّى قسم في البيانات مفيش له عقدة قسم، فبيتقترح كـ«إدارة» تحت أقرب قطاع، ومعاه الأقسام اللي هتتنقل تحته. عدّل الاسم أو القطاع، شيل علامة أي صف مش موافق عليه. <b>لا يُحفظ شيء قبل الضغط على «حفظ الإدارات»</b>.</div>'
+      +'<div class="o38-sgwrap"><table class="o38-sg"><thead><tr><th></th><th>اسم الإدارة</th><th>موظفون</th><th>تحت قطاع</th><th>أقسام هتتنقل تحتها</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    modal('إدارات مقترحة ('+N(ps.length)+')',body,'<button type="button" class="o38-btn alt" data-omx="1">إلغاء</button><button type="button" class="o38-btn gold" data-odgo="1">حفظ الإدارات</button>');
+    ps.forEach(function(p,i){var s=document.querySelector('[data-odpar="'+i+'"]');if(s&&p.parent)s.value=p.parent});
+  }catch(e){alert('تعذر بناء الاقتراح: '+(e&&e.message||e))}
+}
+async function applyDeptLayer(){
+  var made=0,moved=0,errs=[];
+  var cbs=document.querySelectorAll('[data-odchk]');
+  try{
+    for(var i=0;i<cbs.length;i++){
+      if(!cbs[i].checked)continue;
+      var k=cbs[i].getAttribute('data-odchk');
+      var nmEl=document.querySelector('[data-odnm="'+k+'"]');
+      var parEl=document.querySelector('[data-odpar="'+k+'"]');
+      var mvEl=document.querySelector('[data-odmv="'+k+'"]');
+      var nm=nmEl?nmEl.value.trim():'',par=parEl?parEl.value:'',mv=(mvEl&&mvEl.getAttribute('data-mv')||'').split(',').filter(Boolean);
+      if(!nm||!par)continue;
+      var nid=await rpc('org_node_save',{p:{id:null,parent:par,level:'إدارة',name:nm}});
+      if(nid&&nid.id)nid=nid.id;if(nid&&nid.node&&nid.node.id)nid=nid.node.id;
+      made++;
+      for(var j=0;j<mv.length;j++){
+        try{await rpc('org_node_move',{p_id:mv[j],p_parent:nid});moved++}
+        catch(e2){errs.push(errMsg(e2))}
+      }
+    }
+    closeM();await load();paint();
+    toast2('✅ '+N(made)+' إدارة و'+N(moved)+' قسم اتنقلوا'+(errs.length?' — تنبيهات: '+errs.length:''));
+  }catch(e){alert(errMsg(e))}
+}
 
 /* ---------- التسجيل ---------- */
 try{
