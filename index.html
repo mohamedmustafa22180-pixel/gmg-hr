@@ -10501,6 +10501,7 @@ function paint(){
   if(typeof current==='undefined'||current!==TAB)return;
   try{
     document.body.classList.remove('scr-home');document.body.classList.add('scr-org');
+    ['d37','jr37'].forEach(function(id){var x=document.getElementById(id);if(x)x.style.display='none'});
     ['kpis','extra','note'].forEach(function(id){var x=$q(id);if(x){x.innerHTML='';x.style.display='none'}});
     var tb=document.querySelector('.toolbar');if(tb)tb.style.display='none';
     var tw=document.querySelector('.table-wrap');if(tw)tw.style.display='none';
