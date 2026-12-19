@@ -8475,6 +8475,7 @@ function chip(){
   }
   if(n){n.textContent=showNote?('☁️ السحابة: '+st.txt):'';n.className='syncnote '+(st.tone==='bad'?'bad':'off');n.style.display=showNote?'inline-flex':'none'}
 }
+try{window.chip=chip;window.cgState=cgState}catch(e){}
 function panel(){
   var p=el('cgpanel');if(!p)return;
   p.innerHTML='<div class="cgp-t">حالة السحابة</div>'
@@ -9307,7 +9308,7 @@ window.GMGLOGIN={open:open,toggle:toggle,del:del,call:call};
 </script>
 
 
-<!-- ===== GMG V37 build f4a5b6 ===== -->
+<!-- ===== GMG V37 build a9b8c7 ===== -->
 <style>
 /* ===== GMG V37 — لوحة القيادة المليانة ===== */
 body.scr-home #bkdue{display:none!important}
