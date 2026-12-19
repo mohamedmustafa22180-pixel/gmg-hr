@@ -10345,7 +10345,7 @@ try{
 window.JOBS_TAB=TAB;
 try{
   if(window.GMG_NAV&&typeof GMG_NAV.registerModule==='function'&&!(GMG_NAV.MODS||[]).some(function(m){return m.id==='jobs'})){
-    GMG_NAV.registerModule({id:'jobs',tab:TAB,fn:'openJobsModule',virtual:true,can:function(){try{return !!(window.session&&(session.admin||session.dept||(session.perms2&&(session.perms2.req_hr||session.perms2.req_review||session.perms2.req_hr_mgr||session.perms2.req_chair))))}catch(e){return false}},name:'طلبات الوظائف',ic:'📋',desc:'طلب وظيفة من الإدارة، بحث الشئون، إحالة المرشح، وقرار الجهة الطالبة',kw:'طلبات الوظائف|طلب وظيفة|وظائف|توظيف|مرشحين|سيرة ذاتية'});
+    GMG_NAV.registerModule({id:'jobs',tab:TAB,fn:'openJobsModule',virtual:true,can:function(){try{return !!(typeof session!=='undefined'&&session&&(session.admin||session.dept||(session.perms2&&(session.perms2.req_hr||session.perms2.req_review||session.perms2.req_hr_mgr||session.perms2.req_chair))))}catch(e){return false}},name:'طلبات الوظائف',ic:'📋',desc:'طلب وظيفة من الإدارة، بحث الشئون، إحالة المرشح، وقرار الجهة الطالبة',kw:'طلبات الوظائف|طلب وظيفة|وظائف|توظيف|مرشحين|سيرة ذاتية'});
     if(Array.isArray(GMG_NAV.GROUPS))GMG_NAV.GROUPS.push({name:'التوظيف',ic:'📋',ids:['jobs']});
   }
 }catch(e){console.warn('jobs nav',e)}
