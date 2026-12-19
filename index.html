@@ -7014,13 +7014,16 @@ function nrm(s){
 }
 function toks(q){var n=nrm(q);if(!n)return[];return n.split(' ').filter(Boolean)}
 function numHit(hay,tok){var runs=String(hay==null?'':hay).match(/\d+/g)||[];return runs.indexOf(tok)>=0}
+function isDateLike(v){return /^\s*\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}\s*$/.test(String(v==null?'':v))}
+function numHay(fields){return (fields||[]).filter(function(f){return !isDateLike(f)}).join(' ')}
+function empNums(e){return e?[e.c,e.no,e.mobile,e.nid,e.acct].join(' '):''}
 function has(fields,q){
   if(!q)return true;
   var t=toks(q);if(!t.length)return true;
   var hay=nrm((fields||[]).join(' '));
   for(var i=0;i<t.length;i++){
     var tk=t[i];
-    if(/^\d+$/.test(tk)){ if(!numHit(hay,tk))return false; }
+    if(/^\d+$/.test(tk)){ if(!numHit(numHay(fields),tk))return false; }
     else if(hay.indexOf(tk)<0)return false;
   }
   return true;
@@ -7036,10 +7039,10 @@ function matchEmp(e,q){
   if(!q)return true;
   var t=toks(q);if(!t.length)return true;
   if(!e)return false;
-  var hay=empHay(e);
+  var hay=empHay(e),nums=empNums(e);
   for(var i=0;i<t.length;i++){
     var tk=t[i];
-    if(/^\d+$/.test(tk)){ if(!numHit(hay,tk))return false; }
+    if(/^\d+$/.test(tk)){ if(!numHit(nums,tk))return false; }
     else if(hay.indexOf(tk)<0)return false;
   }
   return true;
@@ -9286,7 +9289,7 @@ window.GMGLOGIN={open:open,toggle:toggle,del:del,call:call};
 </script>
 
 
-<!-- ===== GMG V37 build b8c9d0 ===== -->
+<!-- ===== GMG V37 build c9d0e1 ===== -->
 <style>
 /* ===== GMG V37 — لوحة القيادة المليانة ===== */
 body.scr-home #bkdue{display:none!important}
