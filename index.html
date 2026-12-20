@@ -1,7 +1,144 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8">
+<script id="gmgstore">
+/* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
+(function(){
+'use strict';
+var BIGKEY=/^(gmg_hr_v3|gmg_users|gmg_org|gmg_addon_v1|gmg_audit|gmg_trash_v1|gmg_pre_restore_|gmg_addon_v1_backup_)/;
+var M=Object.create(null), idb=null, ready=false, noidb=false, dirty={}, writing=false, lastWarn=0;
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+var LST={};
+Object.defineProperty(LST,'length',{get:function(){return Object.keys(M).length}});
+LST.getItem=function(k){k=String(k);return Object.prototype.hasOwnProperty.call(M,k)?M[k]:null};
+LST.setItem=function(k,v){k=String(k);v=String(v);M[k]=v;if(v.length<8192&&!BIGKEY.test(k))lsSet(k,v);LST._put(k,v)};
+LST.removeItem=function(k){k=String(k);delete M[k];lsDel(k);LST._put(k,null)};
+LST.key=function(i){var ks=Object.keys(M);return i<ks.length?ks[i]:null};
+LST.clear=function(){M=Object.create(null);LST._clear()};
+LST.lastError='';
+LST._put=function(){};
+LST._clear=function(){};
+function warn(msg){
+  try{
+    if(Date.now()-lastWarn<20000)return; lastWarn=Date.now();
+    var d=document.getElementById('gmgstorewarn');
+    if(!d){d=document.createElement('div');d.id='gmgstorewarn';
+      d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147483000;background:#7a1717;color:#fff;font:600 13px/1.6 Tajawal,Arial;padding:10px 14px;text-align:center;direction:rtl;box-shadow:0 4px 14px rgba(0,0,0,.3)';
+      document.body?document.body.appendChild(d):document.documentElement.appendChild(d);}
+    d.innerHTML='⚠️ '+msg+' <span style="opacity:.85;font-weight:400">— البيانات المعروضة صحيحة، لكن أي تغيير مش هيتحفظ على الجهاز. نزّل نسخة احتياطية من شاشة المستخدمين، أو فضّي مساحة على الجهاز.</span>';
+  }catch(e){}
+}
+function openDb(){
+  return new Promise(function(res,rej){
+    var r;
+    try{r=indexedDB.open('gmg_db',1)}catch(e){rej(e);return}
+    r.onupgradeneeded=function(){try{r.result.createObjectStore('kv')}catch(e){}};
+    r.onsuccess=function(){res(r.result)};
+    r.onerror=function(){rej(r.error||new Error('indexedDB'))};
+    r.onblocked=function(){rej(new Error('indexedDB blocked'))};
+  });
+}
+function readAll(db){
+  return new Promise(function(res,rej){
+    try{
+      var t=db.transaction('kv','readonly'),st=t.objectStore('kv'),o={},cur=st.openCursor();
+      cur.onsuccess=function(){var c=cur.result;if(!c){res(o);return}o[c.key]=c.value;c.continue()};
+      t.onerror=function(){rej(t.error)};
+    }catch(e){rej(e)}
+  });
+}
+function flush(){
+  if(writing||!idb)return;
+  var ks=Object.keys(dirty); if(!ks.length)return;
+  var batch=dirty; dirty={}; writing=true;
+  try{
+    var t=idb.transaction('kv','readwrite'),st=t.objectStore('kv');
+    ks.forEach(function(k){ if(batch[k]===null)st.delete(k); else st.put(batch[k],k) });
+    t.oncomplete=function(){writing=false;flush()};
+    t.onerror=function(){writing=false;fail(t.error)};
+    t.onabort=function(){writing=false;fail(t.error)};
+  }catch(e){writing=false;fail(e)}
+}
+function fail(e){
+  LST.lastError=String((e&&e.message)||e||'');
+  warn('تعذر حفظ البيانات على هذا الجهاز ('+LST.lastError.slice(0,90)+')');
+}
+LST._put=function(k,v){
+  if(noidb)return;
+  dirty[k]=(v===null)?null:v;
+  flush();
+};
+LST._clear=function(){
+  if(!idb)return;
+  try{var t=idb.transaction('kv','readwrite');t.objectStore('kv').clear()}catch(e){}
+};
+function migrate(){
+  var n=0;
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i); if(k==null)continue;
+      var v=localStorage.getItem(k); if(v==null)continue;
+      M[k]=v; LST._put(k,v); n++;
+    }
+    for(var j=localStorage.length-1;j>=0;j--){
+      var k2=localStorage.key(j);
+      if(k2&&BIGKEY.test(k2))lsDel(k2);
+    }
+  }catch(e){}
+  return n;
+}
+function fromLS(){
+  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k!=null){var v=localStorage.getItem(k);if(v!=null)M[k]=v}}}catch(e){}
+}
+function boot(){
+  if(ready)return; ready=true;
+  var nodes=[].slice.call(document.querySelectorAll('script[data-gmgdefer]'));
+  for(var i=0;i<nodes.length;i++){
+    var n=nodes[i];
+    try{
+      var sc=document.createElement('script');
+      if(n.getAttribute('data-type'))sc.type=n.getAttribute('data-type');
+      sc.textContent=n.textContent;
+      n.parentNode.replaceChild(sc,n);
+    }catch(e){}
+  }
+}
+function finish(){
+  try{for(var k in M){if(!BIGKEY.test(k)&&String(M[k]).length<8192)lsSet(k,M[k])}}catch(e){}
+  try{
+    if((M['gmg_theme']||'lt')==='dk'){
+      document.documentElement.classList.add('dk');
+      var st=document.createElement('style');
+      st.textContent='html.dk,html.dk body{background:#0f1418!important}';
+      (document.head||document.documentElement).appendChild(st);
+    }
+  }catch(e){}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+  else boot();
+}
+window.LST=LST;
+try{
+  if(!window.indexedDB){throw new Error('no indexedDB')}
+  openDb().then(function(db){
+    return readAll(db).then(function(o){return {db:db,data:o}});
+  }).then(function(r){
+    idb=r.db;
+    var keys=Object.keys(r.data);
+    if(!keys.length){migrate()}
+    else{
+      for(var i=0;i<keys.length;i++)M[keys[i]]=r.data[keys[i]];
+      try{for(var j=0;j<localStorage.length;j++){var k=localStorage.key(j);if(k!=null&&!Object.prototype.hasOwnProperty.call(M,k)){var v=localStorage.getItem(k);if(v!=null){M[k]=v;LST._put(k,v)}}}}catch(e){}
+    }
+    finish();
+  }).catch(function(e){noidb=true;LST.lastError=String((e&&e.message)||e);fromLS();finish()});
+}catch(e){noidb=true;fromLS();finish()}
+setTimeout(function(){if(!ready){noidb=true;fromLS();finish()}},4000);
+})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>GMG | نظام الموارد البشرية</title>
 <style id="v24ui">
 /* v24: شرائح نوع الإجازة + كروت الأرقام + الزر الرئيسي — واجهة فقط */
@@ -57,7 +194,7 @@ body.dk .btn.lvprimary{background:linear-gradient(180deg,#3b6df0,#2b53bd);border
  thead th,tbody td{border-color:#999!important}
 }
 </style>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* v24: شريحة نوع الإجازة — عرض فقط؛ نص الخلية زي ما هو، والشريحة غلاف حواليه */
 function lvTypeChip(t){var raw=String(t==null?'':t);var base=raw.replace(/\s*\(.*$/,'').trim();var k=base;try{if(typeof LE!=='undefined'&&LE.canon)k=LE.canon(base)}catch(e){}
  var M={};[['اعتيادي','b'],['عارضة','o'],['مرضية','r'],['إصابة عمل','dr'],['بدون أجر','g'],['اجازة وضع','p'],['وضع','p']].forEach(function(p){try{M[(typeof LE!=='undefined'&&LE.canon)?LE.canon(p[0]):p[0]]=p[1]}catch(e){}});
@@ -357,9 +494,9 @@ html[dir=rtl] #modDrawer.open{transform:none;visibility:visible}
 </head><body>
 <section class="landing" id="landing"><div class="welcome" id="card"><svg class="logo" viewBox="0 0 120 120" role="img" aria-label="GMG"><rect class="a m1" x="4" y="4" width="112" height="112" rx="34" fill="#0E3B43" stroke="#C8A15A" stroke-width="4"/><circle class="a rip" cx="60" cy="60" r="28" fill="none" stroke="#C8A15A" stroke-width="2"/><g class="breathe"><circle class="a m2" cx="60" cy="60" r="28" fill="none" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round" stroke-dasharray="132 44"/><line class="a m3" x1="62" y1="60" x2="88" y2="60" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round"/></g><g class="orb"><circle class="a m4" cx="60" cy="20" r="6" fill="#C8A15A"/></g></svg><div class="brand"><span class="l l1">G</span><span class="l l2">M</span><span class="l l3">G</span></div><h1 class="a2">إدارة الموارد البشرية</h1><div class="sub a3"><span id="typed"></span><i class="caret"></i></div><div class="pills a4" id="pills"></div><form class="login a5" id="loginForm" autocomplete="off"><input id="lu" placeholder="👤 اسم المستخدم"><input id="lp" type="password" placeholder="🔒 كلمة المرور"><div class="lerr" id="lerr"></div><button class="enter" id="enterHR" type="submit">تسجيل الدخول <span class="ar">←</span></button></form><div class="signature a6">مع تحيات <b>Mohamed Mustafa Helmy</b></div></div></section>
 <div class="app" id="app"><header class="top"><svg class="logo" viewBox="0 0 120 120" aria-label="GMG"><rect x="4" y="4" width="112" height="112" rx="34" fill="#0E3B43" stroke="#C8A15A" stroke-width="4"/><circle cx="60" cy="60" r="28" fill="none" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round" stroke-dasharray="132 44"/><line x1="62" y1="60" x2="88" y2="60" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round"/><circle cx="60" cy="20" r="6" fill="#C8A15A"/></svg><div><h2>GMG | الموارد البشرية</h2><small>لوحة التحكم وإدارة بيانات العاملين · إعداد: Mohamed Mustafa Helmy · <b>النسخة V37.0</b></small></div><span class="spacer"></span><span class="who" id="who"></span><button id="homeBtn">🚪 تسجيل الخروج</button></header>
-<main class="shell"><div class="hero"><div><h1 id="sectionTitle">لوحة التحكم</h1><p id="sectionDesc">إدارة ومتابعة بيانات الموارد البشرية</p></div><div class="actions" id="mainActions"></div></div><nav class="tabs" id="tabs"></nav><div class="kpis" id="kpis"></div><div id="extra"></div><div class="toolbar"><input class="field" id="search" type="search" placeholder="ابحث بالكود أو الاسم أو الرقم أو التاريخ"><div class="chips" id="chips"></div></div><div class="table-wrap"><table id="table"></table></div><p class="note" id="note"></p><div class="footer">GMG HR Management System · V37.0 · Mohamed Mustafa Helmy</div></main></div>
+<main class="shell"><div class="hero"><div><h1 id="sectionTitle">لوحة التحكم</h1><p id="sectionDesc">إدارة ومتابعة بيانات الموارد البشرية</p></div><div class="actions" id="mainActions"></div></div><nav class="tabs" id="tabs"></nav><div class="kpis" id="kpis"></div><div id="extra"></div><div class="toolbar"><input class="field" id="search" type="search" placeholder="ابحث بالكود أو الاسم أو الرقم أو التاريخ"><div class="chips" id="chips"></div></div><div class="table-wrap"><table id="table"></table></div><p class="note" id="note"></p><div class="footer">GMG HR Management System · V56.0 · Mohamed Mustafa Helmy</div></main></div>
 <div class="modal" id="modal"><div class="dialog"><h3 id="modalTitle"></h3><form id="editor"><div class="formgrid" id="formFields"></div><div class="formactions"><button class="btn" type="submit">حفظ البيانات</button><button class="btn alt" type="button" id="cancelModal">إلغاء</button></div></form></div></div>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — insurance.js — التأمينات: محرك الاحتساب والإعدادات والواجهة ===== */
 
 /*===== v8: InsuranceCalculator — الخدمة المركزية الوحيدة لحساب التأمينات الاجتماعية =====
@@ -561,7 +698,7 @@ document.addEventListener('click',e=>{let b=e.target.closest('button'),a=b&&b.da
 
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — state.js — الحالة العامة والثوابت والمساعدات (بيانات + أدوات تاريخ/تنسيق) ===== */
 'use strict';
 const $=id=>document.getElementById(id), today=new Date();today.setHours(0,0,0,0);
@@ -622,12 +759,12 @@ function DFX_WALK(node,owner,out){
   if(typeof v!=='string'||v!==sh){node[k]=sh;out.norm++}
  });
 }
-function DFX_META(){try{return JSON.parse(localStorage.getItem(DFX_KEY)||'{}')}catch(e){return{}}}
+function DFX_META(){try{return JSON.parse(LST.getItem(DFX_KEY)||'{}')}catch(e){return{}}}
 function DFX_MIGRATE(){
  let prev=DFX_META();
  if(prev&&prev.done)return{already:true,norm:prev.norm||0,flagged:(prev.flagged||[]).length};
  let res={done:true,at:new Date().toISOString(),norm:0,flag:[],demo:0};
- let raw=null;try{raw=localStorage.getItem('gmg_hr_v3')}catch(e){}
+ let raw=null;try{raw=LST.getItem('gmg_hr_v3')}catch(e){}
  if(raw){
   let d=null;try{d=JSON.parse(raw)}catch(e){d=null}
   if(d&&typeof d==='object'){
@@ -635,15 +772,15 @@ function DFX_MIGRATE(){
    res.demo=(d.leaves||[]).filter(l=>l&&l.notes==='سجل تجريبي'&&/^LV\d+$/.test(String(l.id||''))).length;
    res.flagTotal=res.flag.length;
    if(res.flag.length>300)res.flag=res.flag.slice(0,300);
-   try{localStorage.setItem('gmg_hr_v3',JSON.stringify(d))}catch(e){}
+   try{LST.setItem('gmg_hr_v3',JSON.stringify(d))}catch(e){}
   }
  }
- try{localStorage.setItem(DFX_KEY,JSON.stringify({done:true,at:res.at,norm:res.norm,flagged:res.flag,flagTotal:(res.flagTotal||res.flag.length),demo:res.demo}))}catch(e){}
+ try{LST.setItem(DFX_KEY,JSON.stringify({done:true,at:res.at,norm:res.norm,flagged:res.flag,flagTotal:(res.flagTotal||res.flag.length),demo:res.demo}))}catch(e){}
  return res;
 }
 window.DATEFIX=DFX_MIGRATE;window.DATEFIX_META=DFX_META;
 window.DATEFIX_DEMO=function(){
- let raw=null;try{raw=localStorage.getItem('gmg_hr_v3')}catch(e){}
+ let raw=null;try{raw=LST.getItem('gmg_hr_v3')}catch(e){}
  if(!raw)return 0;
  let d=null;try{d=JSON.parse(raw)}catch(e){return 0}
  if(!d||!Array.isArray(d.leaves))return 0;
@@ -656,12 +793,12 @@ window.DATEFIX_DEMO=function(){
   l.from=DFX_DSTR(start);l.to=DFX_DSTR(end);l.days=len;n++;
  });
  if(n){
-  try{localStorage.setItem('gmg_hr_v3',JSON.stringify(d))}catch(e){return 0}
+  try{LST.setItem('gmg_hr_v3',JSON.stringify(d))}catch(e){return 0}
   try{load()}catch(e){}
   try{save()}catch(e){}
   try{render()}catch(e){}
   let M=DFX_META();M.demoRestoredAt=new Date().toISOString();M.demoRestored=n;
-  try{localStorage.setItem(DFX_KEY,JSON.stringify(M))}catch(e){}
+  try{LST.setItem(DFX_KEY,JSON.stringify(M))}catch(e){}
  }
  return n;
 };
@@ -705,16 +842,16 @@ let session=null;try{session=JSON.parse(sessionStorage.getItem('gmg_session')||'
 const CH_=[['الكل','ساري','ينتهي قريبًا','منتهي','غير محدد المدة'],['الكل','مستمر','غير مستمر'],0,['الكل','خاضع هذا الشهر','غير خاضع','خرج'],0,['الكل','استقالة','انتهاء العقد','إنهاء بسبب العمل'],['الكل','عقد','سن 60','مستندات','سلف'],0,['الكل','سارية','منتهية','لم تبدأ'],['الكل','بدون حساب','بدون رقم قومي'],0];const CH=CH_;let lastT={heads:[],rows:[]},RC=[];
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — storage.js — الحفظ والتحميل والنسخ الاحتياطي (localStorage) ===== */
 'use strict';
-function load(){try{DFX_MIGRATE()}catch(e){}try{let d=JSON.parse(localStorage.getItem('gmg_hr_v3')||'null');if(d&&Array.isArray(d.employees)&&Array.isArray(d.leaves)){employees=d.employees.map(e=>({...e,hire:parseDate(e.hire),cst:parseDate(e.cst),cen:parseDate(e.cen),xd:parseDate(e.xd),dob:parseDate(e.dob),docs:DOCS.map(n=>{let d=(e.docs||[]).find(x=>x.name===n)||{name:n,status:'غير متوفر',fileName:''};return {...d,exp:parseDate(d.exp),st:parseDate(d.st)}}),sd:parseDate(e.sd),contracts:e.contracts?e.contracts.map(c=>({...c,start:parseDate(c.start),end:parseDate(c.end)})):undefined}));employees.forEach(insNorm);leaves=d.leaves.map(l=>({...l,from:parseDate(l.from),to:parseDate(l.to)}));loans=(d.loans||loans).map(l=>({...l,start:parseDate(l.start)}));holidays=(d.holidays||holidays).map(h=>({...h,from:parseDate(h.from),to:parseDate(h.to)}));insSettings=insSettingsFrom(d);pay=d.pay||{};eff=d.eff||{};pens=(d.pens||[]).map(x=>({...x,date:parseDate(x.date)}));}}catch(e){console.warn(e)}}load();
-function saveUsers(){localStorage.setItem('gmg_users',JSON.stringify(users))}
-function save(){try{localStorage.setItem('gmg_hr_v3',JSON.stringify({employees,leaves,loans,holidays,insSettings,pay,eff,pens,leaveSettings:((typeof leaveSettings!=='undefined'&&leaveSettings&&Object.keys(leaveSettings).length)?leaveSettings:undefined)}));}catch(e){alert('تعذر الحفظ في المتصفح. قد تكون مساحة التخزين ممتلئة.');};if(SRV&&TOK){clearTimeout(PT);PT=setTimeout(push,600)}}
-function restoreBackup(t){let d=JSON.parse(t);if(!Array.isArray(d.employees)||!Array.isArray(d.leaves))throw new Error('ملف غير صالح');localStorage.setItem('gmg_hr_v3',JSON.stringify(d));load();save();if(SRV&&TOK)push(true);render()}
+function load(){try{DFX_MIGRATE()}catch(e){}try{let d=JSON.parse(LST.getItem('gmg_hr_v3')||'null');if(d&&Array.isArray(d.employees)&&Array.isArray(d.leaves)){employees=d.employees.map(e=>({...e,hire:parseDate(e.hire),cst:parseDate(e.cst),cen:parseDate(e.cen),xd:parseDate(e.xd),dob:parseDate(e.dob),docs:DOCS.map(n=>{let d=(e.docs||[]).find(x=>x.name===n)||{name:n,status:'غير متوفر',fileName:''};return {...d,exp:parseDate(d.exp),st:parseDate(d.st)}}),sd:parseDate(e.sd),contracts:e.contracts?e.contracts.map(c=>({...c,start:parseDate(c.start),end:parseDate(c.end)})):undefined}));employees.forEach(insNorm);leaves=d.leaves.map(l=>({...l,from:parseDate(l.from),to:parseDate(l.to)}));loans=(d.loans||loans).map(l=>({...l,start:parseDate(l.start)}));holidays=(d.holidays||holidays).map(h=>({...h,from:parseDate(h.from),to:parseDate(h.to)}));insSettings=insSettingsFrom(d);pay=d.pay||{};eff=d.eff||{};pens=(d.pens||[]).map(x=>({...x,date:parseDate(x.date)}));}}catch(e){console.warn(e)}}load();
+function saveUsers(){LST.setItem('gmg_users',JSON.stringify(users))}
+function save(){try{LST.setItem('gmg_hr_v3',JSON.stringify({employees,leaves,loans,holidays,insSettings,pay,eff,pens,leaveSettings:((typeof leaveSettings!=='undefined'&&leaveSettings&&Object.keys(leaveSettings).length)?leaveSettings:undefined)}));}catch(e){alert('تعذر الحفظ في المتصفح. قد تكون مساحة التخزين ممتلئة.');};if(SRV&&TOK){clearTimeout(PT);PT=setTimeout(push,600)}}
+function restoreBackup(t){let d=JSON.parse(t);if(!Array.isArray(d.employees)||!Array.isArray(d.leaves))throw new Error('ملف غير صالح');LST.setItem('gmg_hr_v3',JSON.stringify(d));load();save();if(SRV&&TOK)push(true);render()}
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — api.js — طبقة الخادم: الجلب والرفع ومزامنة العقود ===== */
 'use strict';
 /*===== v5: ERP + خادم + صلاحيات لكل قسم =====*/
@@ -724,30 +861,30 @@ async function push(force){if(!SRV||!TOK)return;let F=o=>Object.entries(o).flatM
  {let b=JSON.stringify(insSettings);if(force||SNAP.ins!==b){try{await api('PUT','/insurance-settings',{rows:insSettings.map(r=>({...r,id:undefined}))});SNAP.ins=b}catch(e){if(e.status===403)SNAP.ins=b;else if(e.status===422)toast('⚠️ إعدادات التأمينات غير صالحة على الخادم');else toast('⚠️ تعذر حفظ إعدادات التأمينات')}}}
 /* --- مزامنة العقود مع الخادم (v7) --- */
 if(!SRV||!TOK)return;let r=[];employees.forEach(e=>contractsOf(e).forEach(c=>r.push({key:c.id,data:{...c,code:e.c}})));if(!r.length)return;let s=JSON.stringify(r);if(!f&&window.__cs===s)return;try{await api('PUT','/data/contracts',{records:r});window.__cs=s}catch(x){if(x.status===403)window.__cs=s}}
-async function pull(){let d=await api('GET','/data'),IS=await api('GET','/insurance-settings').catch(()=>null),g=c=>(d[c]||[]).map(x=>x.data),kv=c=>{let o={};(d[c]||[]).forEach(x=>{let [m,k]=x.key.split('|');(o[m]=o[m]||{})[k]=x.data});return o},mt=(d.meta||[]).find(x=>x.key==='rates');localStorage.setItem('gmg_hr_v3',JSON.stringify({employees:g('employees'),leaves:g('leaves'),loans:g('loans'),holidays:g('holidays'),insSettings:(IS&&IS.length)?IS:insSettings,pay:kv('pay'),eff:kv('eff'),pens:g('pens')}));load();SNAP={};if(session?.admin||session?.perms2?.users_manage){users=(await api('GET','/users')).filter(x=>x.role!=='admin').map(x=>({id:x.id,u:x.username,p:'',lv:x.perms,tabs:Object.keys(x.perms).map(Number),active:x.active,emp:x.emp||'',dept:x.dept||'',manager:x.manager||'',head:!!x.head,perms2:x.perms2||{},full_name:x.full_name||'',job_title:x.job_title||'',mgmt:x.mgmt||'',dept2:x.dept2||[],role2:x.role2||''}))}
+async function pull(){let d=await api('GET','/data'),IS=await api('GET','/insurance-settings').catch(()=>null),g=c=>(d[c]||[]).map(x=>x.data),kv=c=>{let o={};(d[c]||[]).forEach(x=>{let [m,k]=x.key.split('|');(o[m]=o[m]||{})[k]=x.data});return o},mt=(d.meta||[]).find(x=>x.key==='rates');LST.setItem('gmg_hr_v3',JSON.stringify({employees:g('employees'),leaves:g('leaves'),loans:g('loans'),holidays:g('holidays'),insSettings:(IS&&IS.length)?IS:insSettings,pay:kv('pay'),eff:kv('eff'),pens:g('pens')}));load();SNAP={};if(session?.admin||session?.perms2?.users_manage){users=(await api('GET','/users')).filter(x=>x.role!=='admin').map(x=>({id:x.id,u:x.username,p:'',lv:x.perms,tabs:Object.keys(x.perms).map(Number),active:x.active,emp:x.emp||'',dept:x.dept||'',manager:x.manager||'',head:!!x.head,perms2:x.perms2||{},full_name:x.full_name||'',job_title:x.job_title||'',mgmt:x.mgmt||'',dept2:x.dept2||[],role2:x.role2||''}))}
 /* v18: الهيكل التنظيمي (الإدارات ← الأقسام) متاح للقراءة لكل من له عرض */
-try{orgStruct=(d.org||[]).map(x=>({mgmt:x.key,depts:(x.data&&x.data.depts)||[]}));localStorage.setItem('gmg_org',JSON.stringify(orgStruct))}catch(x){}
+try{orgStruct=(d.org||[]).map(x=>({mgmt:x.key,depts:(x.data&&x.data.depts)||[]}));LST.setItem('gmg_org',JSON.stringify(orgStruct))}catch(x){}
 /* --- سحب العقود من الخادم (v7) --- */
 try{let d=await api('GET','/data'),G={};(d.contracts||[]).forEach(x=>{(G[x.data.code]=G[x.data.code]||[]).push({...x.data,start:parseDate(x.data.start),end:parseDate(x.data.end)})});employees.forEach(e=>{if(G[e.c])e.contracts=G[e.c]})}catch(x){}}
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — auth.js — المصادقة والجلسات وكلمات المرور ===== */
 'use strict';
 var ADMIN={u:'GmG',p:null};  /* v35.2: مفيش كلمة سر مكتوبة في الكود — الحساب بيتقرا من gmg_adminp */
 function showApp(){$('who').textContent=(session.admin?'👑 ':'👤 ')+session.u;land.style.display='none';$('app').classList.add('show');render();scrollTo(0,0)}
 /*===== v3: المؤثرات والرواتب والجزاءات والاستيراد واللغة والحسابات =====*/
-ADMIN.p=localStorage.getItem('gmg_adminp')||null;(function(){try{var _ao=JSON.parse(ADMIN.p||'null');if(_ao&&typeof _ao==='object'&&_ao.u)ADMIN.u=_ao.u}catch(e){}})();
+ADMIN.p=LST.getItem('gmg_adminp')||null;(function(){try{var _ao=JSON.parse(ADMIN.p||'null');if(_ao&&typeof _ao==='object'&&_ao.u)ADMIN.u=_ao.u}catch(e){}})();
 function passForm(){if(SRV&&session?.srv){openModal('🔑 تغيير كلمة المرور',field('الحالية','o','','password')+field('الجديدة (8 أحرف على الأقل)','n','','password')+field('تأكيد الجديدة','c','','password'),async fd=>{if(fd.get('n')!==fd.get('c')){alert('غير متطابقتين.');return}try{await api('POST','/me/password',{old:fd.get('o'),new:fd.get('n')});toast('✅ تم تغيير كلمة المرور')}catch(e){alert(e.status===400?'كلمة المرور الحالية غير صحيحة.':'تعذر التغيير.')}})}else{openModal('🔑 تغيير كلمة المرور',field('كلمة المرور الحالية','o','','password')+field('كلمة المرور الجديدة (8 أحرف على الأقل)','n','','password')+field('تأكيد الكلمة الجديدة','c','','password'),async fd=>{try{let adm=!!session.admin,u=adm?null:users.find(x=>x.u===session.u),cur=adm?GMGAuth.adminCred():GMGAuth.userCred(u);if(!cur){alert('مفيش حساب مسجّل بكلمة مرور.');return}if(!await GMGAuth.verify(fd.get('o')||'',cur)){alert('كلمة المرور الحالية غير صحيحة.');return}let n=fd.get('n')||'';if(n.length<8){alert('الكلمة الجديدة قصيرة — 8 أحرف على الأقل.');return}if(n!==fd.get('c')){alert('الكلمتين غير متطابقتين.');return}if(!await GMGAuth.setPassword(n,adm?{kind:'admin'}:{kind:'user',user:u})){alert('⚠️ المتصفح ده مش بيدعم التشفير المطلوب فمقدرتش أحفظ كلمة المرور. جرّب Chrome أو Edge.');return}toast('✅ تم تغيير كلمة المرور')}catch(x){alert('تعذر تغيير كلمة المرور: '+(x&&x.message||x))}})}}
 document.addEventListener('submit',async e=>{if(e.target.id!=='loginForm'||!SRV)return;e.preventDefault();e.stopImmediatePropagation();let u=$('lu').value.trim(),p=$('lp').value,bad=m=>{$('lerr').textContent=m;card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake')};
- try{let prev=localStorage.getItem('gmg_hr_v3'),r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:u,password:p})});if(!r.ok)return bad(r.status===429?'⏳ محاولات كثيرة، انتظر دقيقة':'❌ اسم المستخدم أو كلمة المرور غير صحيحة');let d=await r.json();TOK=d.token;sessionStorage.setItem('gmg_tok',TOK);session={u:d.user.username,admin:d.user.role==='admin',lv:d.user.perms,srv:true,emp:d.user.emp||'',dept:d.user.dept||'',manager:d.user.manager||'',head:!!d.user.head,perms2:d.user.perms2||{},role2:d.user.role2||'',full_name:d.user.full_name||'',dept2:d.user.dept2||[]};if(session.admin)ADMIN.u=session.u;await pull();
- if(session.admin&&!employees.length&&prev&&confirm('الخادم فارغ. هل تريد رفع البيانات الموجودة على هذا الجهاز إلى الخادم؟')){localStorage.setItem('gmg_hr_v3',prev);load();await push(true)}
+ try{let prev=LST.getItem('gmg_hr_v3'),r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:u,password:p})});if(!r.ok)return bad(r.status===429?'⏳ محاولات كثيرة، انتظر دقيقة':'❌ اسم المستخدم أو كلمة المرور غير صحيحة');let d=await r.json();TOK=d.token;sessionStorage.setItem('gmg_tok',TOK);session={u:d.user.username,admin:d.user.role==='admin',lv:d.user.perms,srv:true,emp:d.user.emp||'',dept:d.user.dept||'',manager:d.user.manager||'',head:!!d.user.head,perms2:d.user.perms2||{},role2:d.user.role2||'',full_name:d.user.full_name||'',dept2:d.user.dept2||[]};if(session.admin)ADMIN.u=session.u;await pull();
+ if(session.admin&&!employees.length&&prev&&confirm('الخادم فارغ. هل تريد رفع البيانات الموجودة على هذا الجهاز إلى الخادم؟')){LST.setItem('gmg_hr_v3',prev);load();await push(true)}
  if(!allowedTabs().length&&session.role2!=='employee')return bad('⚠️ لا توجد أقسام مسموح بها لهذا المستخدم');$('lerr').textContent='';sessionStorage.setItem('gmg_session',JSON.stringify(session));current=allowedTabs()[0]??0;  /* v18: حساب العامل بلا تبويبات — يدخل بوابة الاستعلام الذاتي */let b=$('enterHR').getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2);land.classList.add('leaving');setTimeout(()=>{land.classList.remove('leaving');$('lp').value='';showApp()},650)}catch(x){bad('⚠️ تعذر الاتصال بالخادم')}},true);
-$('homeBtn').addEventListener('click',()=>{if(SRV){TOK=null;sessionStorage.removeItem('gmg_tok');localStorage.removeItem('gmg_hr_v3')}});
+$('homeBtn').addEventListener('click',()=>{if(SRV){TOK=null;sessionStorage.removeItem('gmg_tok');LST.removeItem('gmg_hr_v3')}});
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();if(SRV)return;let u=$('lu').value.trim(),p=$('lp').value,ok=null;try{ok=await GMGAuth.login(u,p)}catch(x){$('lerr').textContent=(x&&x.message)||'⚠️ تعذر الدخول';return}if(!ok){$('lerr').textContent='❌ اسم المستخدم أو كلمة المرور غير صحيحة';card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake');return}let uu=users.find(y=>y.u===u);if(!ok.admin&&(!uu||!uu.tabs||!uu.tabs.length)){$('lerr').textContent='⚠️ لا توجد أقسام مسموح بها لهذا المستخدم';return}$('lerr').textContent='';session=ok;sessionStorage.setItem('gmg_session',JSON.stringify(ok));current=allowedTabs()[0];let r=$('enterHR').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2);land.classList.add('leaving');setTimeout(()=>{land.classList.remove('leaving');$('lp').value='';showApp()},650)});$('homeBtn').addEventListener('click',()=>{session=null;sessionStorage.removeItem('gmg_session');$('app').classList.remove('show');land.style.display='grid';typeGreet();pills()});
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — nav.js — التنقل والتبويبات والصلاحيات على الأقسام ===== */
 'use strict';
 const tabs=['العقود','التعيينات','المستندات','التأمينات','الإجازات','الإنهاء','الإشعارات','الإجازات الرسمية','السلف','البنك','إدارة المستخدمين والصلاحيات'];  /* v17: تبويب 10 بالاسم الجديد */
@@ -761,7 +898,7 @@ function permGuard(){if(!session||session.admin||canEdit(current))return;if(curr
 function erpNav(){let n=$('tabs'),B=[...n.querySelectorAll('.tab')],G=[['👥 شؤون العاملين',[1,0,2,5]],['🌴 الحضور والإجازات',[4,7]],['💵 الأجور والمرتبات',[11,12,13,8,9]],['🛡️ التأمينات',[3]],['🔔 المتابعة',[6]],['⚙️ الإدارة',[10,14]]];n.innerHTML='';G.forEach(([t,ids])=>{let bs=ids.map(i=>B.find(b=>+b.dataset.tab===i)).filter(Boolean);if(!bs.length)return;let d=document.createElement('div');d.className='grp';d.textContent=t;n.append(d,...bs)})}
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — employees.js — الموظفون: محرر البيانات والبحث ===== */
 'use strict';
 function employeeByCode(c){return employees.find(e=>e.c===c)}
@@ -770,7 +907,7 @@ openModal(fresh?'إضافة موظف جديد':'تعديل بيانات المو
 function ensureEmp(c,n,job,dept,sec,hire){c=String(c);let e=employeeByCode(c);if(e)return e;e={c,n:n||c,job:job||'',dept:dept||'',sec:sec||'',hire:hire||null,sd:hire||null,nid:'',mobile:'',acct:'',dob:null,bas:0,al:0,ex:0,cd:'غير محدد المدة',cst:hire||null,cen:null,ins:false,ty:'عادي',no:'',sw:0,out:false,xd:null,xr:'',docs:DOCS.map(name=>({name,status:'غير متوفر',fileName:'',exp:null,st:null})),carry:0,leaveBalance:21,ins_start:null,ins_end:null,ins_exit_reason:'',ins_history:[]};employees.push(e);return e}
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — contracts.js — العقود والتجديدات (v7: عقد أصلي + تجديدات بلا حد) ===== */
 'use strict';
 function contractsOf(e){if(!e.contracts){e.contracts=e.cst||e.cen?[{id:'CT'+e.c+'0',type:e.cd,start:e.cst,end:e.cen,sal:gross(e),notes:'العقد الحالي'}]:[]}return e.contracts}
@@ -794,7 +931,7 @@ contractsView=function(e){let C=contractsOf(e).slice().sort((a,b)=>(a.start||0)-
   e.contracts.push({id:cid(),code:e.c,type:fd.get('type'),start:st,end:en,sal:+fd.get('sal')||0,notes:fd.get('notes'),renewOf:b?b.id:null,createdAt:new Date(today)});contractsOf(e);sync(e);save();render();toast(has?'✅ تم تجديد العقد (رقم '+(C.length)+')':'✅ تم تسجيل العقد الأصلي')})};
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — documents.js — المستندات: القائمة وشاشة الإضافة/التعديل ===== */
 'use strict';
 function docsEditor(e){let rows=DOCS.map((name,i)=>{let d=e.docs?.find(x=>x.name===name)||{status:'غير متوفر',fileName:''};return `<div class="docrow"><b>${name}</b><select name="status_${i}"><option ${d.status==='متوفر'?'selected':''}>متوفر</option><option ${d.status==='غير متوفر'?'selected':''}>غير متوفر</option></select><input name="file_${i}" value="${esc(d.fileName||'')}" placeholder="اسم المستند / رقم الملف">${EXP.includes(name)?`<input name="exp_${i}" value="${d.exp?fmt(d.exp):''}" placeholder="تاريخ انتهاء السريان">`:''}${name==='رخصة'?`<input name="st_${i}" value="${d.st?fmt(d.st):''}" placeholder="بداية الترخيص">`:''}</div>`}).join('');openModal('مستندات الموظف: '+e.n,`<div class="formfield full"><label>الكود: ${e.c}</label></div><div class="section-title">حدد حالة كل مستند واكتب اسمه أو رقم الملف</div>${rows}`,fd=>{e.docs=DOCS.map((name,i)=>({name,status:fd.get('status_'+i),fileName:fd.get('file_'+i).trim(),exp:parseDate(fd.get('exp_'+i)),st:parseDate(fd.get('st_'+i))}));save();render();});}
@@ -806,7 +943,7 @@ document.addEventListener('click',ev=>{let b=ev.target.closest('button');if(!b||
  openModal('🗂️ اختيار الموظف',`<div class="formfield full"><label>ابحث بالكود أو الاسم ثم اختر من القائمة</label><input class="dsrch" name="emp" list="empdl" placeholder="اكتب الكود أو الاسم" autocomplete="off"><datalist id="empdl">${employees.map(x=>`<option value="${esc(x.c+' — '+x.n)}">`).join('')}</datalist></div>`,fd=>{let v=(fd.get('emp')||'').trim(),m=employeeByCode(v.split(' — ')[0].trim())||employees.find(x=>x.n===v);if(m)setTimeout(()=>docsEditor(m),0);else alert('لم يتم العثور على الموظف.')})},true);
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — termination.js — التعيين/الخروج: منطق شهر الخدمة ===== */
 'use strict';
 /* --- شهر الخدمة: التعيين من شهره، والخروج حتى شهر الخروج فقط --- */
@@ -815,7 +952,7 @@ window.autoLv=(e,m)=>{if(!e)return 0;let [y,mo]=m.split('-').map(Number),n=new D
 window.autoD=c=>autoLv(employeeByCode(c),PM);
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — payroll.js — الأجور والمرتبات: الحساب والقسيمة والاستيراد ===== */
 'use strict';
 const 
@@ -849,7 +986,7 @@ async function importPayroll(file){let W=await readXlsx(file),S=W.Payroll||W[Obj
 function monthBar(){return `<div class="toolbar" style="margin-bottom:10px;gap:10px;flex-wrap:wrap"><label style="display:flex;gap:8px;align-items:center;font-weight:700">📅 الشهر <input class="field" type="month" id="pm" value="${PM}" style="width:auto"></label>${current===12?[['d','بيانات'],['e','استحقاقات'],['z','استقطاعات'],['t','تفاصيل الضريبة'],['n','الصافي']].map(([k,l])=>`<button type="button" class="chip ${HG[k]!==false?'active':''}" data-grp="${k}">${HG[k]!==false?'👁':'🚫'} ${l}</button>`).join('')+(HR.size?button('إظهار الصفوف المخفية ('+HR.size+')','pay-showall','btn alt small'):''):''}</div>`}
 function payForm(c){let p=payOf(c);openModal('💵 بيانات راتب '+(employeeByCode(c)?.n||c)+' — '+PM,PK.map(k=>field(PL[k],k,p[k]??'')).join('')+field('نوع العمالة','bd',p.bd||'مؤمن عليه','text',['مؤمن عليه','5%','اصابة عمل','معاشات'].map(x=>[x,x]))+field('طريقة الدفع','pm',p.pm||'بنكي','text',[['بنكي','بنكي'],['يدوي','يدوي']]),fd=>{let q={...p};PK.forEach(k=>{let v=fd.get(k);if(v===''||v===null)delete q[k];else q[k]=+v||0});q.bd=fd.get('bd');q.pm=fd.get('pm');pay[PM][c]=q;save();render()})}
 function slip(c){let e=employeeByCode(c),r=pcalc(c),row=(l,v)=>`<div class="full" style="display:flex;justify-content:space-between;border-bottom:1px dashed #bbb;padding:3px 0"><span>${l}</span><b>${num(v)}</b></div>`;openModal('قسيمة راتب — '+PM,`<div class="full"><b>GMG Group — مجموعة تصنيع الزجاج</b><br>${esc(e?.n)} · كود ${esc(c)} · ${esc(e?.job||'')} · ${esc(e?.dept||'')}</div><div class="section-title">الاستحقاقات</div>${PENT.filter(x=>r[x[0]]).map(x=>row(x[1],r[x[0]])).join('')}<div class="section-title">الاستقطاعات</div>${PDED.filter(x=>r[x[0]]).map(x=>row(x[1],r[x[0]])).join('')}<div class="section-title">الصافي</div>${row('صافي الدخل',r.bb)}${row('الصافي بعد التقريب',r.bc)}<div class="full" style="margin-top:12px"><button type="button" class="btn" onclick="document.body.classList.add('pm');print();document.body.classList.remove('pm')">🖨 طباعة القسيمة</button></div>`,()=>{})}
-document.addEventListener('change',e=>{if(e.target.id==='pm'&&e.target.value){PM=e.target.value;render()}});
+document.addEventListener('change',e=>{if(e.target.id==='pm'&&e.target.value){PM=e.target.value;render();try{if(window.GMGCLOUD&&GMGCLOUD.ensureMonth)GMGCLOUD.ensureMonth(PM).then(function(){try{load()}catch(e){};render()})}catch(e){}}});
 function pcalc(c){let p=payOf(c),m=pay[PM]||(pay[PM]={}),had=m[c],o=p.ai;p.ai=Math.min(30,(+o||0)+autoD(c));m[c]=p;try{return (function(c){let p=payOf(c),N=k=>+p[k]||0,ao=pens.filter(x=>x.code===c&&x.month===PM).reduce((s,x)=>s+(+x.days||0),0),[Y,Mo]=PM.split('-').map(Number),
  aq=(p.aq===undefined||p.aq==='')?loans.filter(l=>l.code===c).reduce((s,l)=>s+(Y===today.getFullYear()?(loanCalc(l).m[Mo-1]||0):0),0):N('aq'),
  g=N('ag')||N('l'),y=g/30/8*N('x')*1.35,aa=g/30/8*N('z')*1.7,ac=g/30/8*N('ab')*2,
@@ -862,7 +999,7 @@ function pcalc(c){let p=payOf(c),m=pay[PM]||(pay[PM]={}),had=m[c],o=p.ai;p.ai=Ma
  return {...Object.fromEntries(['l','m','n','o','p','q','r','s','t','u','v','w','ar','as','at','au','av'].map(k=>[k,N(k)])),ot:y+aa+ac,ah,aj,al,an,ap,aq,aw,ax,lj,pool,tax,ba,bb,bc,bf:MR(be),bh:MR(bc-be),bd,ao}})(c)}finally{if(had){if(o===undefined)delete p.ai;else p.ai=o}else delete m[c]}}
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — loans.js — السلف: الحساب والإيقاف والإدخال ===== */
 'use strict';
 function loanCalc(l){let y=today.getFullYear(),b=+l.carry,m=[],sm=l.start.getFullYear()*12+l.start.getMonth(),sk=l.skip||[];for(let k=0;k<12;k++){let d=0;if(y*12+k>=sm&&b>0&&!sk.includes(y+'-'+(k+1))){d=Math.min(+l.inst,b);b-=d}m.push(d)}let paid=m.slice(0,today.getMonth()+1).reduce((a,x)=>a+x,0),tot=m.reduce((a,x)=>a+x,0);return {m,tot,rem:l.carry-paid,next:l.carry-tot}}
@@ -871,7 +1008,7 @@ function loanSt(l){return l.start.getFullYear()*12+l.start.getMonth()>today.getF
 function loanForm(l){let it=l||{id:'LN'+Date.now(),code:'',amount:'',inst:'',start:null,carry:''};openModal(l?'تعديل سلفة':'إضافة سلفة',field('الموظف','code',it.code,'text',employees.map(e=>[e.c,e.c+' — '+e.n]),true)+field('قيمة السلفة','amount',it.amount,'number')+field('قيمة القسط','inst',it.inst,'number')+field('بداية الاستقطاع','start',it.start,'text',null,false,'يوم/شهر/سنة')+field('المرحل (اتركه فارغًا إن كانت جديدة)','carry',it.carry,'number'),fd=>{let e=employeeByCode(fd.get('code')),a=+fd.get('amount'),n=+fd.get('inst'),st=parseDate(fd.get('start'));if(!e||!(a>0)||!(n>0)||!st){alert('راجع الموظف والقيم وتاريخ بداية الاستقطاع.');return}let sk=!l&&loans.some(x=>x.code===e.c&&loanSt(x)!=='منتهية');if(sk&&!confirm('للموظف سلفة سارية أو قادمة. هل تريد تركيب سلفة جديدة عليها؟ سيظهر إشعار بذلك.'))return;let d={id:it.id,code:e.c,amount:a,inst:n,n:Math.ceil(a/n),start:st,carry:fd.get('carry')===''?a:+fd.get('carry'),stacked:l?l.stacked:sk};if(l)Object.assign(l,d);else loans.push(d);save();render()})}
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — holidays.js — الإجازات الرسمية ===== */
 'use strict';
 /* v24 (بند 10): العطلة الرسمية اللي توافق يوم إجازة عادية: يتشال اليوم من الإجازة وما يتحسبش من الرصيد.
@@ -895,7 +1032,7 @@ function recalcLeavesForHoliday(h){
 function holForm(h){let it=h||{id:'HL'+Date.now(),name:'',days:'',scope:'المصنع كله',target:'',from:null,to:null};openModal(h?'تعديل إجازة رسمية':'إضافة إجازة رسمية',field('🎉 اسم الإجازة الرسمية (مثال: عيد الفطر، 6 أكتوبر)','name',it.name,'text',null,true,'اكتب اسم الإجازة الرسمية')+field('النطاق','scope',it.scope,'text',['المصنع كله','أقسام','إدارات','شخص واحد'].map(x=>[x,x]))+field('المستهدف (أقسام أو إدارات أو كود موظف)','target',it.target)+field('من','from',it.from,'text',null,false,'يوم/شهر/سنة')+field('إلى','to',it.to,'text',null,false,'يوم/شهر/سنة')+field('عدد الأيام','days',it.days,'number'),fd=>{let f=parseDate(fd.get('from')),t=parseDate(fd.get('to'));if(!fd.get('name').trim()||!f||!t||t<f){alert('راجع الاسم والتواريخ.');return}let d={id:it.id,name:fd.get('name').trim(),scope:fd.get('scope'),target:fd.get('target'),from:f,to:t,days:+fd.get('days')||Math.round((t-f)/864e5)+1};if(h)Object.assign(h,d);else holidays.push(d);let _ch=recalcLeavesForHoliday(d);save();render();if(_ch)toast('♻️ اتشال اليوم الرسمي من رصيد '+_ch+' إجازة متأثرة')})}
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — effects.js — المؤثرات الشهرية واستيراد Excel/البصمة ===== */
 'use strict';
 const EF=[['ot','إضافي ساعات'],['otD','إضافي أيام'],['lv','إجازة بالخصم'],['abs','غياب بدون إذن'],['absPen','جزاء غياب بدون إذن'],['late','تأخيرات (دقيقة)'],['perm','أذون (ساعة)'],['inv','جزاءات تحقيقات (أيام)'],['s75','مرضي 75%'],['s85','مرضي 85%'],['s100','مرضي 100%']],effOf=c=>(eff[PM]||{})[c]||{};
@@ -919,25 +1056,25 @@ document.body.insertAdjacentHTML('beforeend','<input type="file" id="xf" accept=
 $('xf').addEventListener('change',e=>{let f=e.target.files[0];e.target.value='';if(f)(IMP==='imp-pay'?importPayroll:importEffects)(f).catch(err=>alert('تعذر قراءة الملف: '+err.message))});
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — penalties.js — الجزاءات ===== */
 'use strict';
 function importPens(){let [y,m]=PM.split('-').map(Number),d=new Date(y,m,0,12),n=0;for(const c in (eff[PM]||{})){let f=eff[PM][c];[['absPen','غياب بدون إذن'],['inv','جزاء تحقيق إداري']].forEach(([k,r])=>{let id='PN-'+PM+'-'+c+'-'+k;if(+f[k]>0&&!pens.some(x=>x.id===id)){pens.push({id,code:c,reason:r,date:d,days:+f[k],src:'مؤثرات',month:PM});n++}})}save();return n}
 function penForm(p){let it=p||{id:'PN'+Date.now(),code:'',reason:'',date:today,days:1,src:'يدوي',month:PM};openModal(p?'تعديل جزاء':'＋ إضافة جزاء',field('الموظف','code',it.code,'text',employees.map(e=>[e.c,e.c+' — '+e.n]),true)+field('سبب الجزاء','reason',it.reason,'text',null,true)+field('تاريخ التوقيع','date',it.date,'text',null,false,'يوم/شهر/سنة')+field('أيام الخصم','days',it.days),fd=>{let d=parseDate(fd.get('date'));if(!fd.get('code')||!fd.get('reason').trim()||!d){alert('راجع الموظف والسبب والتاريخ.');return}Object.assign(it,{code:fd.get('code'),reason:fd.get('reason').trim(),date:d,days:+fd.get('days')||0,month:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')});if(!p)pens.push(it);save();render()})}
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — notifications.js — الإشعارات والتنبيهات ===== */
 'use strict';
 function notices(){let n=[];employees.filter(e=>!e.out).forEach(e=>{if(e.cen){let d=days(e.cen,today);if(d<=50)n.push({t:'عقد',e,d,msg:(d<0?'انتهى العقد (':'ينتهي العقد (')+e.cd+')',date:e.cen})}if(e.dob){let s=new Date(e.dob.getFullYear()+60,e.dob.getMonth(),e.dob.getDate(),12),d=days(s,today);if(d<=60)n.push({t:'سن 60',e,d,msg:d<0?'تجاوز سن الستين':'يبلغ سن الستين',date:s})}(e.docs||[]).forEach(d=>{if(d.status==='متوفر'&&d.exp){let x=days(d.exp,today);if(x<=60)n.push({t:'مستندات',e,d:x,msg:(x<0?'انتهى سريان ':'ينتهي سريان ')+d.name,date:d.exp})}});let m=(e.docs||[]).filter(x=>x.status!=='متوفر').length;if(m>=5)n.push({t:'مستندات',e,d:null,msg:'مستندات ناقصة: '+m,date:null})});loans.filter(l=>l.stacked&&employeeByCode(l.code)).forEach(l=>n.push({t:'سلف',e:employeeByCode(l.code),d:null,msg:'سلفة مركّبة على سلفة قائمة',date:l.start}));leaves.filter(l=>l&&l.code&&(l.status||'معتمدة')==='معلقة').forEach(l=>{let e=employeeByCode(l.code);if(!e||e.out)return;n.push({t:'إجازة معلقة',e,lv:l,d:null,msg:'إجازة '+(l.type||'')+' من '+fmt(l.from)+' إلى '+fmt(l.to)+' — بانتظار الاعتماد',date:l.from})});return n.sort((a,b)=>(a.d??999)-(b.d??999))}
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v18 — users.js — المستخدمون والأدوار والصلاحيات والهيكل التنظيمي ===== */
 'use strict';
-let users=[];try{users=JSON.parse(localStorage.getItem('gmg_users')||'[]')}catch(e){users=[]}
-window.addEventListener('gmg:users-synced',function(){try{users=JSON.parse(localStorage.getItem('gmg_users')||'[]')}catch(e){}});
-let orgStruct=[];try{orgStruct=JSON.parse(localStorage.getItem('gmg_org')||'[]')}catch(e){orgStruct=[]}  /* v18: [{mgmt,depts:[]}] */
+let users=[];try{users=JSON.parse(LST.getItem('gmg_users')||'[]')}catch(e){users=[]}
+window.addEventListener('gmg:users-synced',function(){try{users=JSON.parse(LST.getItem('gmg_users')||'[]')}catch(e){}});
+let orgStruct=[];try{orgStruct=JSON.parse(LST.getItem('gmg_org')||'[]')}catch(e){orgStruct=[]}  /* v18: [{mgmt,depts:[]}] */
 let rolePresets=null;
 /* v18 المحور ١+٣: الصلاحيات المسماة مجمعة بحسب وظيفتها */
 const PERMS2_GROUPS=[['👁 العرض',[['lv_view_dept','عرض إجازات قسمه'],['lv_view_all','عرض إجازات كل الأقسام'],['lv_bal','أرصدة الإجازات']]],
@@ -1006,25 +1143,37 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button');if(
 function userForm(u){return userFormV18(u)}
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — i18n.js — الترجمة واللغة (واجهة/أقسام) ===== */
 'use strict';
 const TEN=['Contracts','Hiring','Documents','Insurance','Leaves','Termination','Notifications','Official holidays','Loans','Bank','Users','Effects','Payroll','Penalties'],
-LG=(()=>{try{return JSON.parse(localStorage.getItem('gmg_lg'))||{ui:'ar',sec:'ar'}}catch(e){return {ui:'ar',sec:'ar'}}})(),
+LG=(()=>{try{return JSON.parse(LST.getItem('gmg_lg'))||{ui:'ar',sec:'ar'}}catch(e){return {ui:'ar',sec:'ar'}}})(),
 TN=i=>LG.sec==='en'?TEN[i]:tabs[i],
 DESC2={11:'مؤثرات كل موظف خلال شهر معين: إضافي وغياب وتأخيرات وأذون وجزاءات ومرضي',12:'الأجور والمرتبات لشهر معين بنفس بنود ومعادلات شيت المرتبات',13:'جزاءات العاملين وأسبابها وتواريخ توقيعها'};
 /* ---- اللغة ---- */
 const DICT=[['تسجيل الخروج','Logout'],['كلمة المرور','Password'],['تصدير Excel','Export Excel'],['طباعة','Print'],['إضافة','Add'],['تعديل','Edit'],['حذف','Delete'],['حفظ البيانات','Save'],['إلغاء','Cancel'],['ابحث بالكود أو الاسم أو الرقم أو التاريخ','Search by code, name, number or date'],['الكود','Code'],['الاسم','Name'],['الوظيفة','Job'],['القسم','Department'],['القطاع','Sector'],['إجراء','Action'],['الكل','All'],['ساري','Active'],['منتهي','Expired'],['ينتهي قريبًا','Expiring soon'],['غير مستمر','Not continuing'],['مستمر','Continuing'],['الحالة','Status'],['تاريخ','Date'],['الشهر','Month'],['استيراد','Import'],['الإجمالي','Total'],['إجمالي','Total'],['صافي الدخل','Net income'],['الصافي بعد التقريب','Net (rounded)'],['الصافي','Net'],['الاستحقاقات','Earnings'],['الاستقطاعات','Deductions'],['استحقاقات','Earnings'],['استقطاعات','Deductions'],['أجر اشتراك','Subscription wage'],['بدل انتقال','Transport allowance'],['مزايا عينية','In-kind benefits'],['بدل سكن','Housing allowance'],['بدل تغذية','Meal allowance'],['عمولة بيع','Sales commission'],['بدل موبايل','Mobile allowance'],['مكافآت','Bonuses'],['علاوات اجتماعية','Social raises'],['علاوات خاصة','Special raises'],['قيمة الإضافي','Overtime value'],['تأمينات اجتماعية','Social insurance'],['ضريبة الدخل','Income tax'],['نوع العمالة','Worker type'],['الموظفون','Employees'],['الموظف','Employee'],['سبب الجزاء','Penalty reason'],['تاريخ التوقيع','Signing date'],['أيام الخصم','Deduction days'],['المصدر','Source'],['قسيمة','Payslip'],['إخفاء','Hide'],['إضافي','Overtime'],['غياب','Absence'],['تأخيرات','Delays'],['أذون','Permissions'],['جزاءات','Penalties'],['جزاء','Penalty'],['مرضي','Sick'],['سلف','Loans'],['عقد','Contract'],['حصة العامل','Employee share'],['حصة صاحب العمل','Employer share'],['إجمالي الربط','Total contribution'],['العقود','Contracts'],['التعيينات','Hiring'],['المستندات','Documents'],['التأمينات','Insurance'],['الإجازات','Leaves'],['الإنهاء','Termination'],['الإشعارات','Notifications'],['البنك','Bank'],['المستخدمون','Users'],['المؤثرات','Effects'],['الجزاءات','Penalties'],['الأجور والمرتبات','Payroll'],['إدارة الموارد البشرية','Human Resources'],['الموارد البشرية','Human Resources'],['مع تحيات','Regards'],['اسم المستخدم','Username'],['الدخول','Login']].sort((a,b)=>b[0].length-a[0].length),
 tr=s=>DICT.reduce((t,[a,b])=>t.includes(a)?t.split(a).join(b):t,s);
 function trUI(){document.documentElement.dir=LG.ui==='en'?'ltr':'rtl';document.documentElement.lang=LG.ui;if(LG.ui==='ar'&&!trUI.on)return;trUI.on=true;let w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n,L=[];while(n=w.nextNode())L.push(n);L.forEach(n=>{if(n.parentNode.closest('script,style'))return;let o=n.__ar??n.nodeValue;if(LG.ui==='en'){if(/[\u0600-\u06FF]/.test(o)){n.__ar=o;n.nodeValue=tr(o)}}else if(n.__ar!==undefined)n.nodeValue=n.__ar});document.querySelectorAll('[placeholder]').forEach(i=>{let o=i.__ph??i.placeholder;i.__ph=o;i.placeholder=LG.ui==='en'?tr(o):o})}
-{let hb=$('homeBtn');[['ui','🌐 UI'],['sec','🔤 Sections']].forEach(([k,l])=>{let b=document.createElement('button');b.type='button';b.textContent=l+' · '+LG[k].toUpperCase();b.onclick=()=>{LG[k]=LG[k]==='ar'?'en':'ar';localStorage.setItem('gmg_lg',JSON.stringify(LG));b.textContent=l+' · '+LG[k].toUpperCase();render()};hb.before(b)});let pb=document.createElement('button');pb.type='button';pb.textContent='🔑 كلمة المرور';pb.dataset.action='pw';hb.before(pb)}
+{let hb=$('homeBtn');[['ui','🌐 UI'],['sec','🔤 Sections']].forEach(([k,l])=>{let b=document.createElement('button');b.type='button';b.textContent=l+' · '+LG[k].toUpperCase();b.onclick=()=>{LG[k]=LG[k]==='ar'?'en':'ar';LST.setItem('gmg_lg',JSON.stringify(LG));b.textContent=l+' · '+LG[k].toUpperCase();render()};hb.before(b)});let pb=document.createElement('button');pb.type='button';pb.textContent='🔑 كلمة المرور';pb.dataset.action='pw';hb.before(pb)}
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — main.js — نقطة التشغيل: العرض الرئيسي (render) والتهيئة والموجّه العام ===== */
 'use strict';
 function toast(t){let d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0e3b43;color:#fff;padding:12px 20px;border-radius:14px;z-index:40;box-shadow:0 12px 30px #0005;animation:rise .3s ease';document.body.appendChild(d);setTimeout(()=>{d.style.transition='.4s';d.style.opacity='0'},2200);setTimeout(()=>d.remove(),2700)}
-function exportCSV(){let h=lastT.heads,k=h.map((x,i)=>/^(إجراء|الإجراءات)$/.test(x)?-1:i).filter(i=>i>=0),clean=v=>String(v??'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'"),cell=v=>{let t=clean(v);return '<td'+(/^\d{10,}$/.test(t)?' style="mso-number-format:\'\\@\'"':'')+'>'+t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</td>'};let all=lastT.rows.concat(lastT.foot?[lastT.foot]:[]);let html='\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>GMG</x:Name><x:WorksheetOptions><x:DisplayRightToLeft/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body dir="rtl"><table border="1"><tr>'+k.map(i=>'<th style="background:#0e3b43;color:#fff">'+clean(h[i])+'</th>').join('')+'</tr>'+all.map(r=>'<tr>'+k.map(i=>cell(r[i])).join('')+'</tr>').join('')+'</table></body></html>';let blob=new Blob([html],{type:'application/vnd.ms-excel;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='GMG-'+tabs[current]+'-'+iso(today)+'.xls';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);toast('📥 تم تصدير ملف Excel')}
+function exportCSV(){let h=lastT.heads,k=h.map((x,i)=>/^(إجراء|الإجراءات)$/.test(x)?-1:i).filter(i=>i>=0),clean=v=>String(v??'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'"),cell=v=>{let t=clean(v);return '<td'+(/^\d{10,}$/.test(t)?' style="mso-number-format:\'\\@\'"':'')+'>'+t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</td>'};let all=lastT.rows.concat(lastT.foot?[lastT.foot]:[]);let html='\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>GMG</x:Name><x:WorksheetOptions><x:DisplayRightToLeft/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body dir="rtl"><table border="1"><tr>'+k.map(i=>'<th style="background:#0e3b43;color:#fff">'+clean(h[i])+'</th>').join('')+'</tr>'+all.map(r=>'<tr>'+k.map(i=>cell(r[i])).join('')+'</tr>').join('')+'</table>
+<script type="text/plain" data-gmgdefer="1">
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('[data-lvpage]'):null;
+  if(!b)return;
+  var p=b.getAttribute('data-lvpage');
+  if(p==='next')window.__lvPage=(window.__lvPage||1)+1;
+  else if(p==='prev')window.__lvPage=Math.max(1,(window.__lvPage||1)-1);
+  else window.__lvPage=parseInt(p,10)||1;
+  try{render()}catch(err){}
+});
+</script>
+</body></html>';let blob=new Blob([html],{type:'application/vnd.ms-excel;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='GMG-'+tabs[current]+'-'+iso(today)+'.xls';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);toast('📥 تم تصدير ملف Excel')}
 function status(e){if(!e.cen)return ['ساري','neu'];let d=days(e.cen,today);return d<0?['منتهي','bad']:d<=30?['عاجل','warn']:['ساري','neu'];}
 function statusKey(e){const s=status(e)[0];return s==='عاجل'?'ينتهي قريبًا':s}
 const EMO={ok:'✅',warn:'⚠️',bad:'⛔',blue:'🔵'};function badge(t,c){return `<span class="badge ${c}"><span class="em">${EMO[c]||''}</span>${esc(t)}</span>`}
@@ -1045,7 +1194,7 @@ if(current===0){let L=employees.filter(matched).filter(e=>!filter||statusKey(e)=
 if(current===1){let L=employees.filter(matched).filter(e=>!filter||(filter==='مستمر'?!e.out:!!e.out));heads=['الكود','الاسم','الوظيفة','القسم','القطاع','تاريخ التعيين','الأساسي','البدلات','الإجمالي','حالة الخدمة','إجراء'];rows=L.map(e=>[e.c,e.n,e.job,e.dept,e.sec,fmt(e.hire),num(e.bas),num((+e.al||0)+(+e.ex||0)),num((+e.bas||0)+(+e.al||0)+(+e.ex||0)),e.out?badge('غير مستمر'+(e.xr?' — '+e.xr:''),'bad'):badge('مستمر','ok'),button('تعديل','edit-employee:'+e.c,'btn alt small')]);let payroll=employees.reduce((s,e)=>s+(+e.bas||0)+(+e.al||0)+(+e.ex||0),0);kpis([['عدد الموظفين',employees.length],['إجمالي الأجور الشهرية',num(payroll)],['متوسط الأجر',num(payroll/(employees.length||1))],['عدد الأقسام',new Set(employees.map(e=>e.dept)).size]]);$('note').textContent='إضافة موظف جديد تنشئ ملف الموظف فقط، ولا تنشئ له إجازة تلقائيًا. تُضاف الإجازات لاحقًا من قسم الإجازات.';}
 if(current===2){let L=employees.filter(matched);heads=['الكود','الاسم',...DOCS,'اكتمال الملف','إجراء'];rows=L.map(e=>{let docs=DOCS.map(n=>{let d=e.docs?.find(x=>x.name===n);if(d?.status==='متوفر'){let x=d.exp?days(d.exp,today):null;return x!==null&&x<0?badge('منتهي','bad'):x!==null&&x<=60?badge('ينتهي '+x+' ي','warn'):badge('متوفر','ok')}return badge('ناقص','bad')});let complete=docs.filter((x,i)=>e.docs?.find(d=>d.name===DOCS[i])?.status==='متوفر').length;return [e.c,e.n,...docs,(function(){var pct=Math.round(100*complete/DOCS.length);return badge(pct===100?'مكتمل '+pct+'%':'ناقص '+pct+'%',pct===100?'ok':'bad')})(),button('إضافة / تعديل المستندات','edit-docs:'+e.c,'btn alt small')]});let missing=employees.reduce((s,e)=>s+(e.docs||[]).filter(d=>d.status!=='متوفر').length,0);kpis([['الموظفون',employees.length],['ملفات مكتملة',employees.filter(e=>(e.docs||[]).every(d=>d.status==='متوفر')).length],['ملفات بها نواقص',employees.filter(e=>(e.docs||[]).some(d=>d.status!=='متوفر')).length],['مستندات غير متوفرة',missing]]);$('note').textContent='داخل تعديل المستندات يمكنك تحديد «متوفر» وكتابة اسم المستند أو رقمه، أو اختيار «غير متوفر».';}
 if(current===3){let ym=PM,R=employees.filter(e=>e.ins&&matched(e)).map(e=>({e,r:insCalc(e,ym)})),L=R.filter(x=>!filter||(filter==='خاضع هذا الشهر'?x.r.insured:filter==='غير خاضع'?!x.r.insured:!!x.e.ins_end));heads=['الكود','الاسم','نوع التأمين','الرقم التأميني','الرقم القومي','تاريخ التعيين','تاريخ الاشتراك التأميني','تاريخ الخروج من التأمينات','سبب الخروج','الحالة في '+ym,'أجر الاشتراك المسجّل','الأجر التأميني (بعد الحدود)','بدلات معفاة','الأجر الشامل','نسبة الإعفاء','حصة العامل','حصة صاحب العمل','إجمالي الحصتين','إجراء'];rows=L.map(({e,r})=>{let g=gross(e),p=g?e.ex/g:0,cap=r.exemptCapPct,on=r.insured,ns=on&&r.reason==='NO_SETTINGS',sh=on&&!ns;return [e.c,e.n,e.ty,e.no||'—',e.nid||'—',fmt(e.hire),fmt(e.ins_start),fmt(e.ins_end),e.ins_end?esc(e.ins_exit_reason||'—'):'—',ns?badge('خاضع — '+RSN.NO_SETTINGS,'bad'):on?badge('خاضع','ok'):badge('غير خاضع — '+(RSN[r.reason]||''),'warn'),num(e.sw),sh?num(r.insurableWage)+(r.clamped?' ('+(r.clamped==='min'?'حد أدنى':'حد أقصى')+')':''):'—',num(e.ex),num(g),cap!=null&&p>cap/100?badge(Math.round(p*100)+'% يتجاوز '+cap+'%','bad'):Math.round(p*100)+'%',sh&&r.workerPct!=null?num(r.worker):'—',sh&&r.employerPct!=null?num(r.employer):'—',sh&&(r.workerPct!=null||r.employerPct!=null)?'<b>'+num(r.total)+'</b>':'—',button('تعديل','edit-insurance:'+e.c,'btn alt small')]});let S=R.filter(x=>x.r.insured),fw=S.reduce((s,x)=>s+x.r.worker,0),fo=S.reduce((s,x)=>s+x.r.employer,0);foot=['الإجمالي (الخاضعون لشهر '+ym+')','','','','','','','','','','','','','','',num(fw),num(fo),num(fw+fo),''];kpis([['المسجلون في ملف التأمينات',R.length],['خاضعون لشهر '+ym,S.length],['👷 حصة العامل',num(fw)],['🏢 حصة صاحب العمل',num(fo)],['🧮 إجمالي الحصتين',num(fw+fo)]]);$('note').textContent='الحساب يعتمد على تواريخ التأمين فقط: الخروج يُحتسب عن شهره كاملًا ويتوقف من الشهر التالي، والدخول يُحتسب إن كان يوم 1 وإلا من الشهر التالي. النسب والحدود وسقف الإعفاء من زر «إعدادات التأمينات»، وتتغير حسب تاريخ سريان كل إعداد. اختر الشهر من الأعلى.';}
-if(current===4){let L=leaves.filter(l=>{let e=employeeByCode(l.code);return e&&(matched(e)||GMG_V32.has([fmt(l.from),fmt(l.to)],search))&&(!filter||l.type===filter)}).sort((a,b)=>b.from-a.from);heads=['كود الموظف','اسم الموظف','نوع الإجازة','اسم الإجازة الرسمية','من','إلى','عدد الأيام','ملاحظات','الإجراءات'];rows=L.map(l=>{let e=employeeByCode(l.code);return [l.code,e?.n||'—',l.type,l.hol?'<span class="hol-name">🎉 '+esc(l.hol)+'</span>':'—',fmt(l.from),fmt(l.to),l.days,esc(l.notes||''),button('تعديل','edit-leave:'+l.id,'btn alt small')+' '+button('حذف','delete-leave:'+l.id,'btn danger small')]});let total=L.reduce((s,l)=>s+(+l.days||0),0);kpis([['عدد سجلات الإجازات',L.length],['إجمالي أيام الإجازات',total],['اعتيادية',L.filter(l=>l.type==='اعتيادية').length],['عارضة',L.filter(l=>l.type==='عارضة').length]]);$('note').textContent='كل إجازة سجل مستقل. استخدم تقرير إجازات موظف لتحديد الكود والفترة من/إلى.';$('extra').innerHTML=`<div class="reportgrid" style="margin:10px 0"><span class="muted">تصفية النوع:</span>${['الكل','اعتيادية','عارضة','رسمية','مرضية','بدون أجر','مأمورية','أخرى'].map(t=>`<button class="chip ${filter=== (t==='الكل'?'':t)?'active':''}" data-leavefilter="${t==='الكل'?'':t}">${t}</button>`).join('')}</div>`;}
+if(current===4){let L=leaves.filter(l=>{let e=employeeByCode(l.code);return e&&(matched(e)||GMG_V32.has([fmt(l.from),fmt(l.to)],search))&&(!filter||l.type===filter)}).sort((a,b)=>b.from-a.from);let _lk=(search||'')+'|'+(filter||'');if(window.__lvKey!==_lk){window.__lvKey=_lk;window.__lvPage=1}let _tot=L.length,_pp=100,_pg=Math.max(1,Math.min(Math.ceil(_tot/_pp)||1,window.__lvPage||1));window.__lvPage=_pg;let _from=(_pg-1)*_pp,_L=L.slice(_from,_from+_pp);heads=['كود الموظف','اسم الموظف','نوع الإجازة','اسم الإجازة الرسمية','من','إلى','عدد الأيام','ملاحظات','الإجراءات'];rows=_L.map(l=>{let e=employeeByCode(l.code);return [l.code,e?.n||'—',l.type,l.hol?'<span class="hol-name">🎉 '+esc(l.hol)+'</span>':'—',fmt(l.from),fmt(l.to),l.days,esc(l.notes||''),button('تعديل','edit-leave:'+l.id,'btn alt small')+' '+button('حذف','delete-leave:'+l.id,'btn danger small')]});let total=L.reduce((s,l)=>s+(+l.days||0),0);kpis([['عدد سجلات الإجازات',L.length],['إجمالي أيام الإجازات',total],['اعتيادية',L.filter(l=>l.type==='اعتيادية').length],['عارضة',L.filter(l=>l.type==='عارضة').length]]);$('note').textContent='كل إجازة سجل مستقل. استخدم تقرير إجازات موظف لتحديد الكود والفترة من/إلى.';let _np=Math.ceil(_tot/_pp)||1;let _pager=_np>1?`<div class="toolbar" style="margin:10px 0;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn alt small" data-lvpage="prev" ${_pg<=1?'disabled':''}>◀ السابق</button><span class="muted">صفحة ${_pg} من ${_np} · ${_from+1}-${Math.min(_from+_pp,_tot)} من ${_tot}</span><button class="btn alt small" data-lvpage="next" ${_pg>=_np?'disabled':''}>التالي ▶</button></div>`:'';$('extra').innerHTML=`<div class="reportgrid" style="margin:10px 0"><span class="muted">تصفية النوع:</span>${['الكل','اعتيادية','عارضة','رسمية','مرضية','بدون أجر','مأمورية','أخرى'].map(t=>`<button class="chip ${filter=== (t==='الكل'?'':t)?'active':''}" data-leavefilter="${t==='الكل'?'':t}">${t}</button>`).join('')}</div>`+_pager;}
 if(current===5){let O=employees.filter(e=>e.out),L=O.filter(e=>matched(e)&&(!filter||e.xr===filter));heads=['الكود','الاسم','الوظيفة','تاريخ الإنهاء','سبب الإنهاء','حالة التأمينات','حالة الملف','إجراء'];rows=L.map(e=>{let m=(e.docs||[]).filter(d=>d.status!=='متوفر').length;return [e.c,e.n,e.job,fmt(e.xd),esc(e.xr||'—'),insExitBadge(e),m?badge('ناقص ('+m+')','bad'):badge('مكتمل','ok'),button('تعديل','edit-employee:'+e.c,'btn alt small')]});kpis([['إجمالي المنتهية خدمتهم',O.length],['استقالة',O.filter(e=>e.xr==='استقالة').length],['انتهاء العقد',O.filter(e=>e.xr==='انتهاء العقد').length],['إنهاء بسبب العمل',O.filter(e=>e.xr==='إنهاء بسبب العمل').length]]);$('note').textContent='حالة الخدمة وتاريخ الإنهاء وسببه تُسجَّل من تعديل بيانات الموظف.';}
 if(current===6){let L=NT.filter(x=>matched(x.e)&&(!filter||x.t===filter));heads=['النوع','الكود','الاسم','التفاصيل','التاريخ','الأيام','الحالة','الإجراءات'];rows=L.map(x=>[x.t,x.e.c,x.e.n,x.msg,fmt(x.date),x.d??'—',x.d===null?badge('يحتاج استكمال','warn'):x.d<0?badge('متأخر','bad'):x.d<=14?badge('عاجل','bad'):badge('قريب','warn'),x.lv?(button('اعتماد','approve-lv:'+x.lv.id,'btn small')+' '+button('فتح في الإجازات','go-lv:'+x.lv.code,'btn alt small')):'—']);kpis([['كل الإشعارات',NT.length],['عقود',NT.filter(x=>x.t==='عقد').length],['سن الستين',NT.filter(x=>x.t==='سن 60').length],['مستندات',NT.filter(x=>x.t==='مستندات').length],['إجازات معلقة',NT.filter(x=>x.t==='إجازة معلقة').length]]);$('note').textContent='العقود تنبّه قبل 50 يومًا، وبلوغ الستين قبل 60 يومًا. الإجازات المعلقة تظهر هنا بزرار اعتماد: اضغط «اعتماد» لاعتمادها فورًا أو «فتح في الإجازات» لمراجعتها الأول.';}
 if(current===7){let L=holidays.filter(h=>!search||GMG_V32.has([h.name,fmt(h.from),fmt(h.to),h.target||''],search));heads=['🎉 اسم الإجازة الرسمية','عدد الأيام','النطاق','المستهدف','من','إلى','إجراء'];rows=L.map(h=>['<span class="hol-name">🎉 '+esc(h.name)+'</span>',h.days,h.scope,esc(h.target||'—'),fmt(h.from),fmt(h.to),button('تعديل','edit-hol:'+h.id,'btn alt small')+' '+button('حذف','delete-hol:'+h.id,'btn danger small')]);kpis([['الإجازات الرسمية',holidays.length],['المصنع كله',holidays.filter(h=>h.scope==='المصنع كله').length],['أقسام / إدارات',holidays.filter(h=>/أقسام|إدارات/.test(h.scope)).length],['إجمالي الأيام',holidays.reduce((s,h)=>s+(+h.days||0),0)]]);$('note').textContent='النطاق: المصنع كله أو أقسام أو إدارات أو شخص واحد، مع تاريخ البداية والنهاية.';}
@@ -1063,7 +1212,7 @@ document.body.insertAdjacentHTML('beforeend','<input type="file" id="bf" accept=
 $('bf').addEventListener('change',e=>{let f=e.target.files[0];e.target.value='';if(f)f.text().then(t=>{restoreBackup(t);toast('✅ تمت استعادة النسخة')}).catch(x=>alert('تعذرت الاستعادة: '+x.message))});
 document.addEventListener('click',e=>{let b=e.target.closest('button'),a=b?.dataset.action;if(a==='bk-save'){if(window.BK2&&BK2.save)BK2.save();else alert('⚠️ وحدة النسخ الاحتياطي لم تُحمّل.');}else if(a==='bk-load'){if(window.BK2&&BK2.pick)BK2.pick();else alert('⚠️ وحدة النسخ الاحتياطي لم تُحمّل.')}});
 window.addEventListener('DOMContentLoaded',()=>{if(session)showApp()});
-$('cancelModal').addEventListener('click',closeModal);$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal();});$('search').addEventListener('input',e=>{search=e.target.value;render();});
+$('cancelModal').addEventListener('click',closeModal);$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal();});$('search').addEventListener('input',(function(){var _t=null;return function(e){var v=e.target.value;clearTimeout(_t);_t=setTimeout(function(){search=v;render()},180)}})());
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.tab!==undefined){if(!canTab(+b.dataset.tab))return;current=+b.dataset.tab;filter='';search='';render();return;}if(b.dataset.leavefilter!==undefined){filter=b.dataset.leavefilter;render();return;}let a=b.dataset.action||'';if(a==='export'){exportCSV();return;}if(a==='print'){window.print();return}if(a==='rates'){ratesEditor();return}if(a==='add-loan'){loanForm();return}if(a==='add-user'){userForm();return}if(a==='add-login'){if(window.GMGLOGIN)GMGLOGIN.open();return}if(a.startsWith('acct-state:')){if(window.GMGLOGIN)GMGLOGIN.toggle(a.slice(11));return}if(a.startsWith('acct-del:')){if(window.GMGLOGIN)GMGLOGIN.del(a.slice(9));return}if(a.startsWith('edit-user:')){userForm(users.find(x=>x.u===a.slice(10)));return}if(a.startsWith('delete-user:')){if(confirm('حذف المستخدم؟')){users=users.filter(x=>x.u!==a.slice(12));saveUsers();render()}return}if(a.startsWith('skip-loan:')){let l=loans.find(x=>x.id===a.split(':')[1]);if(l)skipForm(l);return}if(a.startsWith('contracts:')){let e=employeeByCode(a.slice(10));if(e)contractsView(e);return}if(a.startsWith('del-contract:')){let p=a.split(':'),e=employeeByCode(p[1]);if(e&&confirm('حذف هذا العقد؟')){e.contracts=contractsOf(e).filter(c=>c.id!==p[2]);let L=e.contracts.slice().sort((x,y)=>(y.start||0)-(x.start||0))[0];if(L){e.cd=L.type;e.cst=L.start;e.cen=L.end}save();closeModal();render();contractsView(e)}return}if(a==='add-hol'){holForm();return}
 if(a.startsWith('edit-loan:')){loanForm(loans.find(x=>x.id===a.split(':')[1]));return}if(a.startsWith('edit-hol:')){holForm(holidays.find(x=>x.id===a.split(':')[1]));return}
 if(a.startsWith('delete-loan:')){if(confirm('حذف السلفة؟')){loans=loans.filter(x=>x.id!==a.split(':')[1]);save();render()}return}if(a.startsWith('delete-hol:')){if(confirm('حذف الإجازة الرسمية؟')){let _h=holidays.find(x=>x.id===a.split(':')[1]);holidays=holidays.filter(x=>x.id!==a.split(':')[1]);let _ch=_h?recalcLeavesForHoliday(_h):0;save();render();if(_ch)toast('♻️ رجع اليوم لرصيد '+_ch+' إجازة متأثرة')}return}if(a.indexOf('imp1:')===0){IMP1_ACT(a);return}if(a==='add-employee'){employeeEditor();return;}if(a==='add-insured'){insuranceEditor();return;}if(a==='add-leave'){leaveForm();return;}if(a==='leave-report'){leaveReport();return;}if(a==='docs-select'){let code=prompt('اكتب كود الموظف لإدارة مستنداته:');let emp=employeeByCode((code||'').trim());if(emp)docsEditor(emp);else if(code!==null)alert('كود الموظف غير موجود.');return;}if(a.startsWith('edit-employee:')){let e=employeeByCode(a.split(':')[1]);if(e)employeeEditor(e);return;}if(a.startsWith('edit-docs:')){let e=employeeByCode(a.split(':')[1]);if(e)docsEditor(e);return;}if(a.startsWith('edit-insurance:')){let e=employeeByCode(a.split(':')[1]);if(e)insuranceEdit(e);return;}if(a.startsWith('edit-leave:')){let l=leaves.find(x=>x.id===a.split(':')[1]);if(l)leaveForm(l);return;}if(a.startsWith('delete-leave:')){let id=a.split(':')[1];if(confirm('هل تريد حذف سجل الإجازة؟')){leaves=leaves.filter(l=>l.id!==id);save();render();}return;}});
@@ -1075,7 +1224,7 @@ if(a.startsWith('delete-loan:')){if(confirm('حذف السلفة؟')){loans=loan
 
 
 
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — ui-effects.js — تأثيرات الواجهة + لوحة القيادة + طبقة v14 (تجميع القائمة/الصوت) ===== */
 const card=$('card'),land=$('landing');
 function typeGreet(){let h=new Date().getHours(),t=(h<5?'سهران معانا؟':h<12?'صباح الخير!':h<18?'نهارك سعيد!':'مساء الخير!')+' جاهزين نرتّب الموارد البشرية سوا',el=$('typed'),i=0;clearInterval(typeGreet.t);clearTimeout(typeGreet.s);el.textContent='';typeGreet.s=setTimeout(()=>{typeGreet.t=setInterval(()=>{el.textContent=t.slice(0,++i);if(i>=t.length)clearInterval(typeGreet.t)},48)},1500)}
@@ -1083,9 +1232,9 @@ function pills(){let it=[[employees.filter(e=>!e.out).length,'موظف على ر
 function burst(x,y){for(let i=0;i<30;i++){let p=document.createElement('i'),a=Math.random()*6.28,d=90+Math.random()*190;p.className='bp';p.style.cssText=`left:${x}px;top:${y}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;background:${i%2?'#e7c97d':'#faf6ec'}`;document.body.appendChild(p);setTimeout(()=>p.remove(),950)}}
 for(let i=0;i<24;i++){let p=document.createElement('i'),z=4+Math.random()*10;p.className='pt';p.style.cssText=`left:${Math.random()*100}%;bottom:-12px;width:${z}px;height:${z}px;--x:${(Math.random()-.5)*160}px;--t:${8+Math.random()*10}s;animation-delay:${-Math.random()*14}s`;land.appendChild(p)}
 land.addEventListener('pointermove',e=>{card.style.transform=`perspective(900px) rotateY(${(e.clientX/innerWidth-.5)*10}deg) rotateX(${-(e.clientY/innerHeight-.5)*10}deg)`});land.addEventListener('pointerleave',()=>card.style.transform='');
-document.body.classList.toggle('dk',(localStorage.getItem('gmg_theme')||'lt')==='dk');  /* v18: الوضع النهاري هو الافتراضي (هوية Navy الفاتحة) والليلي اختياري */
+document.body.classList.toggle('dk',(LST.getItem('gmg_theme')||'lt')==='dk');  /* v18: الوضع النهاري هو الافتراضي (هوية Navy الفاتحة) والليلي اختياري */
 {let m=document.createElement('button');m.type='button';m.className='mx';m.textContent='✕';m.onclick=closeModal;$('modal').querySelector('.dialog').prepend(m);
- let t=document.createElement('button');t.type='button';t.textContent='🌓';t.title='الوضع الليلي / النهاري';t.onclick=()=>{let d=document.body.classList.toggle('dk');localStorage.setItem('gmg_theme',d?'dk':'lt')};$('homeBtn').before(t)}
+ let t=document.createElement('button');t.type='button';t.textContent='🌓';t.title='الوضع الليلي / النهاري';t.onclick=()=>{let d=document.body.classList.toggle('dk');LST.setItem('gmg_theme',d?'dk':'lt')};$('homeBtn').before(t)}
 typeGreet();pills();
 
 /* ===== لوحة القيادة (Dashboard) — طبقة عرض فقط: تقرأ من نفس بيانات النظام ولا تعدّل أي بيانات ===== */
@@ -1168,12 +1317,12 @@ if(session&&$d('app').classList.contains('show'))render();
 var G=[['🏠','الرئيسية',['D']],['👥','شؤون الموظفين',[1,0,2,5]],['🌴','الحضور والإجازات',[4,7,11,13]],['💰','المالية',[12,8,3,9]],['⚙️','النظام',[6,10,14]]];
 var manual={},nav=document.getElementById('tabs'),busy=false,lastKey='';
 /* ---- صوت ---- */
-var AC=null,snd=localStorage.getItem('gmg_snd')!=='off';
+var AC=null,snd=LST.getItem('gmg_snd')!=='off';
 function tone(f,d,v,t){if(!snd)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type=t||'sine';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f*1.5,n+d);g.gain.setValueAtTime(0.0001,n);g.gain.exponentialRampToValueAtTime(v,n+.01);g.gain.exponentialRampToValueAtTime(0.0001,n+d);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+d+.02)}catch(e){}}
 window.gmgSound={click:function(){tone(520,.07,.035)},nav:function(){tone(380,.12,.04,'triangle')},ok:function(){tone(660,.14,.04)}};
 var hb=document.querySelector('header.top'),sb=document.createElement('button');sb.id='sndBtn';sb.type='button';sb.title='تشغيل / كتم المؤثرات الصوتية';
 function paint(){sb.textContent=snd?'🔊':'🔇';sb.classList.toggle('off',!snd)}paint();
-sb.addEventListener('click',function(e){e.stopPropagation();snd=!snd;localStorage.setItem('gmg_snd',snd?'on':'off');paint();if(snd)window.gmgSound.ok()});
+sb.addEventListener('click',function(e){e.stopPropagation();snd=!snd;LST.setItem('gmg_snd',snd?'on':'off');paint();if(snd)window.gmgSound.ok()});
 var hbtn=document.getElementById('homeBtn');if(hb&&hbtn)hb.insertBefore(sb,hbtn);
 document.addEventListener('click',function(e){var t=e.target.closest('button,.ngh');if(!t||t===sb)return;if(t.classList.contains('tab')||t.classList.contains('ngh'))window.gmgSound.nav();else window.gmgSound.click()},true);
 /* ---- تجميع القائمة ---- */
@@ -1225,7 +1374,7 @@ if(dash){new MutationObserver(enhance).observe(dash,{childList:true});enhance()}
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /*===== v9/v10: LeaveEngine — محرك الإجازات والمأموريات المركزي الوحيد =====
    مصدر الحساب الوحيد: الأيام الفعلية (جدول عمل الموظف + الجمعة راحة ثابتة + العطلات المستبعدة بإعداد)،
    الاستحقاق (6 أشهر، 21/30 في 1 يناير)، سلسلة الأرصدة والترحيل بلا تكرار، حد العارضة 7 بلا ترحيل،
@@ -1305,7 +1454,7 @@ const HELD_MSG='⚠️ الأجر التأميني للموظف غير مسجل 
 /* ---- الاستحقاق ---- */
 const eligFrom=e=>{let h=D2(e.hire);return h?addM(h,6):null};
 let _n6c={raw:null,val:false};
-const need6m=()=>{try{let raw=localStorage.getItem('gmg_hr_v3')||'';if(raw!==_n6c.raw){let s=JSON.parse(raw||'{}')||{},v=(s.leaveSettings||{}).need6m;if(v==null){let lm=(s.leaveMeta||[]).filter(function(x){return x&&x.key==='leaveSettings'})[0];v=lm&&lm.data?lm.data.need6m:0}_n6c={raw:raw,val:!!+v}}return _n6c.val}catch(e){return false}};
+const need6m=()=>{try{let raw=LST.getItem('gmg_hr_v3')||'';if(raw!==_n6c.raw){let s=JSON.parse(raw||'{}')||{},v=(s.leaveSettings||{}).need6m;if(v==null){let lm=(s.leaveMeta||[]).filter(function(x){return x&&x.key==='leaveSettings'})[0];v=lm&&lm.data?lm.data.need6m:0}_n6c={raw:raw,val:!!+v}}return _n6c.val}catch(e){return false}};
 const eligible=(e,on)=>{let f=eligFrom(e);if(!need6m())return{ok:true,from:f,reason:''};if(!f)return{ok:false,from:null,reason:'لا يوجد تاريخ تعيين'};let d=D2(on)||NOW();return{ok:d>=f,from:f,reason:d>=f?'':'يكمل 6 أشهر في '+ISO(f)}};
 /* قواعد الاستحقاق قابلة للضبط من الإعدادات (leaveSettings) مع افتراضات قانون العمل: 21 يومًا، و30 لمن بلغ 50 عامًا أو أكمل 10 سنوات خدمة */
 const setAcc=()=>({acc:21,accS:30,age:50,svc:10,...LVSET()});
@@ -1454,21 +1603,21 @@ function statementHTML(d){return `<!doctype html><html lang="ar" dir="rtl"><head
 ${REP_CSS}</head><body>
 <div class="tools"><button onclick="window.print()">🖨 طباعة</button><button class="g" onclick="window.print()">📄 حفظ PDF (حفظ كـPDF من نافذة الطباعة)</button><button class="g" onclick="lvXls()">📥 Excel</button></div>
 ${sheetHTML(d,rowsOf(d))}
-<script>function lvXls(){let h='\\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>بيان رصيد</x:Name><x:WorksheetOptions><x:DisplayRightToLeft/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body dir="rtl">'+Array.from(document.querySelectorAll('.sheet')).map(s=>s.innerHTML).join('<hr style="page-break-after:always">')+'</body></html>';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h],{type:'application/vnd.ms-excel;charset=utf-8'}));a.download='بيان-رصيد-إجازات-${esc(d.emp.code)}-${d.year}.xls';a.click()}<\/script>
+<script type="text/plain" data-gmgdefer="1">function lvXls(){let h='\\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>بيان رصيد</x:Name><x:WorksheetOptions><x:DisplayRightToLeft/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body dir="rtl">'+Array.from(document.querySelectorAll('.sheet')).map(s=>s.innerHTML).join('<hr style="page-break-after:always">')+'</body></html>';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h],{type:'application/vnd.ms-excel;charset=utf-8'}));a.download='بيان-رصيد-إجازات-${esc(d.emp.code)}-${d.year}.xls';a.click()}<\/script>
 </body></html>`}
 function rowsOf(d){let rc=r=>`<td>${r.days||''}</td><td>${r.type?esc(r.type):''}</td><td>${r.from||''}</td><td>${r.to||''}</td>`,n=Math.max(d.reg.length,d.cas.length,1),rows='';for(let i=0;i<n;i++)rows+='<tr>'+rc(d.reg[i]||{})+rc(d.cas[i]||{})+'</tr>';return rows}
 function statementAllHTML(emps,year){let sheets=emps.map(e=>{let d=statement(e,year);return sheetHTML(d,rowsOf(d))}).join('\n');
  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>بيان رصيد إجازات عن عام ${year} — جميع الموظفين</title>${REP_CSS}</head><body>
 <div class="tools"><button onclick="window.print()">🖨 طباعة</button><button class="g" onclick="window.print()">📄 حفظ PDF</button><button class="g" onclick="lvXls()">📥 Excel</button></div>
 ${sheets}
-<script>function lvXls(){let h='\\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>بيان رصيد</x:Name><x:WorksheetOptions><x:DisplayRightToLeft/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body dir="rtl">'+Array.from(document.querySelectorAll('.sheet')).map(s=>s.innerHTML).join('<hr style="page-break-after:always">')+'</body></html>';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h],{type:'application/vnd.ms-excel;charset=utf-8'}));a.download='بيان-رصيد-إجازات-الكل-${year}.xls';a.click()}<\/script>
+<script type="text/plain" data-gmgdefer="1">function lvXls(){let h='\\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>بيان رصيد</x:Name><x:WorksheetOptions><x:DisplayRightToLeft/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body dir="rtl">'+Array.from(document.querySelectorAll('.sheet')).map(s=>s.innerHTML).join('<hr style="page-break-after:always">')+'</body></html>';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h],{type:'application/vnd.ms-excel;charset=utf-8'}));a.download='بيان-رصيد-إجازات-الكل-${year}.xls';a.click()}<\/script>
 </body></html>`}
 
 function docWrap(title,fname,body){return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${title}</title>
 ${REP_CSS}</head><body>
 <div class="tools"><button onclick="window.print()">🖨 طباعة</button><button class="g" onclick="window.print()">📄 حفظ PDF (حفظ كـPDF من نافذة الطباعة)</button><button class="g" onclick="lvXls()">📥 Excel</button></div>
 ${body}
-<script>function lvXls(){let h='\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>صحيفة</x:Name><x:WorksheetOptions><x:DisplayRightToLeft/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body dir="rtl">'+Array.from(document.querySelectorAll('.sheet')).map(s=>s.innerHTML).join('<hr style="page-break-after:always">')+'</body></html>';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h],{type:'application/vnd.ms-excel;charset=utf-8'}));a.download='${fname}.xls';a.click()}<\/script>
+<script type="text/plain" data-gmgdefer="1">function lvXls(){let h='\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>صحيفة</x:Name><x:WorksheetOptions><x:DisplayRightToLeft/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body dir="rtl">'+Array.from(document.querySelectorAll('.sheet')).map(s=>s.innerHTML).join('<hr style="page-break-after:always">')+'</body></html>';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h],{type:'application/vnd.ms-excel;charset=utf-8'}));a.download='${fname}.xls';a.click()}<\/script>
 </body></html>`}
 
 /* ---- صحيفة الاجازات السنوية (تخطيط ملف المستخدم): ما يُخصم من الرصيد في جهة وما لا يُخصم في جهة ---- */
@@ -1616,7 +1765,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=LeaveEngine;
 try{window.LeaveEngine=LeaveEngine;window.LE=LeaveEngine}catch(e){}
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /*===== v10: وحدة الإجازات والمأموريات — شاشة موحدة، أرصدة، 14 تقريرًا، مؤشرات، اعتماد ومراجعة =====*/
 (function(){
 'use strict';
@@ -1639,10 +1788,10 @@ const lvX=i=>{if(!session)return 0;if(session.admin)return 2;let v=session.lv?se
 function migEmp(e){if(!e.ws||typeof e.ws!=='object')e.ws={...LE.DEF_WS};e.ws=LE.normWs(e.ws);if(!Array.isArray(e.ws_hist)||!e.ws_hist.length)e.ws_hist=[{from:iso(e.hire)||'2000-01-01',ws:{...e.ws}}];e.ws_hist.forEach(h=>h.ws=LE.normWs(h.ws))}
 function migLv(l){l.status=l.status||'معتمدة';if(!Array.isArray(l.hist))l.hist=[];if(l.type)l.type=LeaveEngine.canon?LeaveEngine.canon(l.type):l.type;l.src=l.src||'يدوي'}
 function syncW(){try{window.missions=missions;window.leaveTypes=leaveTypes;window.imports=imports;window.payLock=payLock;window.leaveSettings=leaveSettings;window.leaveAdj=leaveAdj;window.carryReview=carryReview}catch(e){}}
-function migAll(){employees.forEach(migEmp);leaves.forEach(migLv);try{let s=JSON.parse(localStorage.getItem('gmg_hr_v3')||'{}');missions=(s.missions||missions||[]).map(m=>({...m,date:parseDate(m.date),from:parseDate(m.from),to:parseDate(m.to)}));leaveTypes=s.leaveTypes||leaveTypes||[];imports=s.imports||imports||[];payLock=s.payLock||payLock||{};leaveSettings=s.leaveSettings||leaveSettings||{};leaveAdj=s.leaveAdj||leaveAdj||[];carryReview=s.carryReview||carryReview||{}}catch(e){}syncW()}
+function migAll(){employees.forEach(migEmp);leaves.forEach(migLv);try{let s=JSON.parse(LST.getItem('gmg_hr_v3')||'{}');missions=(s.missions||missions||[]).map(m=>({...m,date:parseDate(m.date),from:parseDate(m.from),to:parseDate(m.to)}));leaveTypes=s.leaveTypes||leaveTypes||[];imports=s.imports||imports||[];payLock=s.payLock||payLock||{};leaveSettings=s.leaveSettings||leaveSettings||{};leaveAdj=s.leaveAdj||leaveAdj||[];carryReview=s.carryReview||carryReview||{}}catch(e){}syncW()}
 migAll();
 const _load9=load;load=function(){_load9();migAll()};
-const _sv9=save;save=function(){_sv9();try{let s=JSON.parse(localStorage.getItem('gmg_hr_v3'));s.missions=missions;s.leaveTypes=leaveTypes;s.imports=imports;s.payLock=payLock;s.leaveSettings=leaveSettings;s.leaveAdj=leaveAdj;s.carryReview=carryReview;localStorage.setItem('gmg_hr_v3',JSON.stringify(s))}catch(e){}};
+const _sv9=save;save=function(){_sv9();try{let s=JSON.parse(LST.getItem('gmg_hr_v3'));s.missions=missions;s.leaveTypes=leaveTypes;s.imports=imports;s.payLock=payLock;s.leaveSettings=leaveSettings;s.leaveAdj=leaveAdj;s.carryReview=carryReview;LST.setItem('gmg_hr_v3',JSON.stringify(s))}catch(e){}};
 const _push9=push;push=async function(f){await _push9(f);if(!SRV||!TOK)return;
  let mr=missions.map(x=>({key:x.id,data:x})),ms=JSON.stringify(mr);
  if(f||window.__ms!==ms){try{await api('PUT','/data/missions',{records:mr});window.__ms=ms}catch(x){if(x.status===403)window.__ms=ms;else toast('⚠️ تعذر حفظ المأموريات على الخادم')}}
@@ -1658,9 +1807,9 @@ const _pull9=pull;pull=async function(){await _pull9();if(!SRV||!TOK)return;try{
  missions=(d.missions||[]).map(x=>{let m=x.data;return{...m,date:parseDate(m.date),from:parseDate(m.from),to:parseDate(m.to)}});
  leaveTypes=(d.leaveTypes||[]).map(x=>x.data);
  imports=(d.imports||[]).map(x=>x.data);
- let lm=(d.leaveMeta||[]);payLock=((lm.find(x=>x.key==='payLock')||{}).data)||{};leaveSettings=((lm.find(x=>x.key==='leaveSettings')||{}).data)||(function(){try{var z=JSON.parse(localStorage.getItem('gmg_hr_v3')||'{}').leaveSettings;return (z&&Object.keys(z).length)?z:null}catch(e){return null}})()||{};carryReview=((lm.find(x=>x.key==='carryReview')||{}).data)||carryReview||{};
+ let lm=(d.leaveMeta||[]);payLock=((lm.find(x=>x.key==='payLock')||{}).data)||{};leaveSettings=((lm.find(x=>x.key==='leaveSettings')||{}).data)||(function(){try{var z=JSON.parse(LST.getItem('gmg_hr_v3')||'{}').leaveSettings;return (z&&Object.keys(z).length)?z:null}catch(e){return null}})()||{};carryReview=((lm.find(x=>x.key==='carryReview')||{}).data)||carryReview||{};
  leaveAdj=(d.leaveAdj||[]).map(x=>x.data);
- let s=JSON.parse(localStorage.getItem('gmg_hr_v3')||'{}');s.missions=missions;s.leaveTypes=leaveTypes;s.imports=imports;s.payLock=payLock;s.leaveSettings=leaveSettings;s.leaveAdj=leaveAdj;s.carryReview=carryReview;localStorage.setItem('gmg_hr_v3',JSON.stringify(s))}catch(e){}syncW()};
+ let s=JSON.parse(LST.getItem('gmg_hr_v3')||'{}');s.missions=missions;s.leaveTypes=leaveTypes;s.imports=imports;s.payLock=payLock;s.leaveSettings=leaveSettings;s.leaveAdj=leaveAdj;s.carryReview=carryReview;LST.setItem('gmg_hr_v3',JSON.stringify(s))}catch(e){}syncW()};
 
 let LYR=new Date().getFullYear(),LV4={view:'leaves',kind:'used',mgmt:'',dept:'',emp:'',status:'',balSt:'',from:'',to:'',month:''};
  try{window.LV4YEAR=function(){return LYR};window.LV4STAMP=function(){return STAMP()};window.LV4WHO=function(){return WHO()}}catch(e){}
@@ -1926,8 +2075,13 @@ function tab4(){let y=LYR,can=canEdit(4);
  const lvYrA=a=>{let s=(a&&a.year)?String(a.year):'';return (s&&+s>1900)?s:_yrOf(a&&a.at)};
  const lvYrI=b=>_yrOf(b&&b.at);
  if(LV4.view==='leaves'){let L=leaves.filter(l=>{let e=employeeByCode(l.code);return e&&(typeof inLvScope!=='function'||inLvScope(e))&&(mt(e)||GMG_V32.has([fmt(l.from),fmt(l.to)],search))&&(!filter||l.type===filter)&&(!LV4.mgmt||mgmtOf(e.dept)===LV4.mgmt)&&(!LV4.dept||e.dept===LV4.dept)&&(!LV4.emp||String(e.c)===String(LV4.emp))&&(!LV4.status||l.status===LV4.status)&&(!lvYr(l)||lvYr(l)===String(y))}).sort((a,b)=>b.from-a.from);
+  var _lvK=(search||'')+'|'+(filter||'')+'|'+(LV4.view)+'|'+y;
+  if(window.__lvKey!==_lvK){window.__lvKey=_lvK;window.__lvPage=1}
+  var _lvTot=L.length,_lvPP=100,_lvNP=Math.max(1,Math.ceil(_lvTot/_lvPP)),_lvPg=Math.min(_lvNP,Math.max(1,window.__lvPage||1));window.__lvPage=_lvPg;
+  var _LPAGE=L.slice((_lvPg-1)*_lvPP,_lvPg*_lvPP);
+  window.__lvPager='<div class="toolbar" style="margin:8px 0;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn alt small" data-lvpage="prev" '+(_lvPg<=1?'disabled':'')+'>◀ السابق</button><span class="muted">صفحة '+_lvPg+' من '+_lvNP+' · '+((_lvPg-1)*_lvPP+1)+'-'+Math.min(_lvPg*_lvPP,_lvTot)+' من '+_lvTot+'</span><button class="btn alt small" data-lvpage="next" '+(_lvPg>=_lvNP?'disabled':'')+'>التالي ▶</button></div>';
   heads=['الكود','اسم الموظف','نوع الإجازة','من','إلى','الأيام الفعلية','حالة الأجر','المصدر','النسبة','الحالة','سُجّلت بواسطة','ملاحظات','الإجراءات'];
-  rows=L.map(l=>{let e=employeeByCode(l.code),cn=l.status==='ملغاة';if(cn)RC.push('lvcancel');let ps=l.payst||(LE.isPctType(l.type)?'بنسبة '+(l.pct??(LE.canon(l.type)==='اجازة وضع'?100:'—'))+'%':LE.chargeFactor(l)?'بدون أجر':'مدفوعة');return[l.code,e?esc(e.n):'—',esc(l.type)+(LE.isHalf(l)?' (نصف '+LE.halfPeriod(l)+')':''),fmt(l.from),fmt(l.to),LE.daysOf(l),ps,l.src==='استيراد'?badge('استيراد','warn'):'يدوي',LE.isPctType(l.type)?(l.pct??'—')+'%':'—',stB(l),esc(l.regBy||'—'),esc(l.notes||''),rowActs('lv',l)]});}if(rows.length){const _txt=v=>String(v==null?'':v).replace(/<[^>]*>/g,'').trim();const _blank=(v,i)=>{let t=_txt(v).replace(/%/g,'').trim();return t===''||t==='—'||(i===7&&t==='يدوي')};if(rows.every(r=>_blank(r[8],8))){heads.splice(8,1);rows.forEach(r=>r.splice(8,1))}if(rows.every(r=>_blank(r[7],7))){heads.splice(7,1);rows.forEach(r=>r.splice(7,1))}}
+  rows=_LPAGE.map(l=>{let e=employeeByCode(l.code),cn=l.status==='ملغاة';if(cn)RC.push('lvcancel');let ps=l.payst||(LE.isPctType(l.type)?'بنسبة '+(l.pct??(LE.canon(l.type)==='اجازة وضع'?100:'—'))+'%':LE.chargeFactor(l)?'بدون أجر':'مدفوعة');return[l.code,e?esc(e.n):'—',esc(l.type)+(LE.isHalf(l)?' (نصف '+LE.halfPeriod(l)+')':''),fmt(l.from),fmt(l.to),LE.daysOf(l),ps,l.src==='استيراد'?badge('استيراد','warn'):'يدوي',LE.isPctType(l.type)?(l.pct??'—')+'%':'—',stB(l),esc(l.regBy||'—'),esc(l.notes||''),rowActs('lv',l)]});}if(rows.length){const _txt=v=>String(v==null?'':v).replace(/<[^>]*>/g,'').trim();const _blank=(v,i)=>{let t=_txt(v).replace(/%/g,'').trim();return t===''||t==='—'||(i===7&&t==='يدوي')};if(rows.every(r=>_blank(r[8],8))){heads.splice(8,1);rows.forEach(r=>r.splice(8,1))}if(rows.every(r=>_blank(r[7],7))){heads.splice(7,1);rows.forEach(r=>r.splice(7,1))}}
  else if(LV4.view==='imports'){let I=imports.filter(b=>{let Y=lvYrI(b);return !Y||Y===String(y)}).slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   heads=['الدفعة','الملف','التاريخ','المستخدم','إجمالي الصفوف','المعتمدة','المكررة','موظفون غير موجودين','أخطاء','إجمالي الأيام','الإجراءات'];
   rows=I.map(b=>[b.id,esc(b.file||'—'),new Date(b.at).toLocaleString('ar-EG'),esc(b.by||'—'),b.total,b.ok,b.dup,b.miss,b.err,num(b.totalDays||0),button('تفاصيل','imp-detail:'+b.id,'btn alt small')+(lvX(16)>=2?' '+button('↩️ تراجع','imp-rollback:'+b.id,'btn alt small'):'')]);}
@@ -2057,7 +2211,7 @@ const _render9=render;
 function undash(){['kpis','extra','note'].forEach(id=>{let x=$(id);if(x)x.style.display=''});let tw=document.querySelector('.table-wrap');if(tw)tw.style.display='';let tb=document.querySelector('.toolbar');if(tb)tb.style.display='';let d=$('dash');if(d){d.classList.remove('on');d.innerHTML=''}document.querySelectorAll('[data-dash]').forEach(b=>b.classList.remove('active'));document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',+b.dataset.tab===current))}
 render=function(){if(!session)return _render9();
  if([4,11,12].includes(current))undash();
- if(current===4){let AT=allowedTabs();if(!AT.includes(4)){current=AT[0]??0;return _render9()}$('sectionTitle').textContent=TN(4);$('sectionDesc').textContent='الإجازات والمأموريات: تسجيل موحد، أرصدة، 14 تقريرًا، اعتماد ومراجعة كاملة';tab4();return}
+ if(current===4){let AT=allowedTabs();if(!AT.includes(4)){current=AT[0]??0;return _render9()}$('sectionTitle').textContent=TN(4);$('sectionDesc').textContent='الإجازات والمأموريات: تسجيل موحد، أرصدة، 14 تقريرًا، اعتماد ومراجعة كاملة';tab4();try{if(window.__lvPager&&$('extra'))$('extra').insertAdjacentHTML('beforeend',window.__lvPager)}catch(_e){}return}
  if(current===11){$('sectionTitle').textContent=TN(11)+' — '+PM;$('sectionDesc').textContent='المؤثرات الشهرية وأثر الإجازات والمأموريات التلقائي';tab11v();return}
  if(current===12){$('sectionTitle').textContent=TN(12)+' — '+PM;$('sectionDesc').textContent='الأجور والمرتبات مع خصم الإجازات التلقائي';tab12v();return}
  _render9()};
@@ -2065,7 +2219,7 @@ render=function(){if(!session)return _render9();
 /* ---- تصدير PDF (عبر نافذة طباعة A4 عربية — يختار المستخدم «حفظ كـ PDF» أو طابعة) ---- */
 function exportPDF(){if(!lastT||!lastT.heads||!lastT.heads.length){alert('لا يوجد جدول لعرضه.');return}
  let w=window.open('','_blank');if(!w){alert('المتصفح منع النافذة المنبثقة — اسمح بها وحاول مجددًا.');return}
- w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(TN(current))} — GMG</title><style>@page{size:A4 landscape;margin:10mm}body{font-family:Tajawal,Arial;direction:rtl;color:#172d30}h1{color:#0e3b43;font-size:17px}h2{font-size:12px;color:#647477;font-weight:400}table{width:100%;border-collapse:collapse;font-size:10.5px}th{background:#0e3b43;color:#fff;padding:5px;border:1px solid #0e3b43}td{padding:4px 5px;border:1px solid #ccc}tfoot td{font-weight:800;background:#f0e9d8}</style></head><body><h1>GMG — نظام الموارد البشرية | ${esc(TN(current))}</h1><h2>أُصدر بواسطة ${esc(WHO())} · ${new Date().toLocaleString('ar-EG')}</h2><table><thead><tr>${lastT.heads.map(h=>`<th>${String(h).replace(/<[^>]*>/g,'')}</th>`).join('')}</tr></thead><tbody>${lastT.rows.map(r=>`<tr>${r.map(c=>`<td>${c==='—'||c===undefined||c===null?'':String(c).replace(/<[^>]*>/g,'')}</td>`).join('')}</tr>`).join('')}</tbody>${lastT.foot?`<tfoot><tr>${lastT.foot.map(c=>`<td>${String(c??'').replace(/<[^>]*>/g,'')}</td>`).join('')}</tr></tfoot>`:''}</table><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close()}
+ w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(TN(current))} — GMG</title><style>@page{size:A4 landscape;margin:10mm}body{font-family:Tajawal,Arial;direction:rtl;color:#172d30}h1{color:#0e3b43;font-size:17px}h2{font-size:12px;color:#647477;font-weight:400}table{width:100%;border-collapse:collapse;font-size:10.5px}th{background:#0e3b43;color:#fff;padding:5px;border:1px solid #0e3b43}td{padding:4px 5px;border:1px solid #ccc}tfoot td{font-weight:800;background:#f0e9d8}</style></head><body><h1>GMG — نظام الموارد البشرية | ${esc(TN(current))}</h1><h2>أُصدر بواسطة ${esc(WHO())} · ${new Date().toLocaleString('ar-EG')}</h2><table><thead><tr>${lastT.heads.map(h=>`<th>${String(h).replace(/<[^>]*>/g,'')}</th>`).join('')}</tr></thead><tbody>${lastT.rows.map(r=>`<tr>${r.map(c=>`<td>${c==='—'||c===undefined||c===null?'':String(c).replace(/<[^>]*>/g,'')}</td>`).join('')}</tr>`).join('')}</tbody>${lastT.foot?`<tfoot><tr>${lastT.foot.map(c=>`<td>${String(c??'').replace(/<[^>]*>/g,'')}</td>`).join('')}</tr></tfoot>`:''}</table><script type="text/plain" data-gmgdefer="1">onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close()}
 
 /* ---- الأحداث: أزرار الوحدة + فلاتر العرض ---- */
 document.addEventListener('click',e=>{let b=e.target.closest('[data-lvview]');if(b){LV4.view=b.dataset.lvview;render();return}
@@ -2223,7 +2377,7 @@ document.addEventListener('click',e=>{let t=e.target.closest('[data-action]');if
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — audit.js — سجل التدقيق المركزي (المرحلة 2) =====
    التسجيل من نقطة واحدة: save() يقارن لقطة قبل/بعد ويستخرج الفروق تلقائيًا،
    والأحداث (دخول/خروج/استعادة/نسخ/كلمة مرور) تُسجَّل من أماكنها.
@@ -2233,8 +2387,8 @@ const Audit=(()=>{
  const SCRUB=new Set(['p','password','pw','pw_hash','old','new','token','passwordHash','passwordSalt','passwordIter','passwordAlgo','mustChange']);
  const scrub=v=>{if(Array.isArray(v))return v.map(scrub);if(v&&typeof v==='object'){let o={};for(const k in v)if(!SCRUB.has(k))o[k]=scrub(v[k]);return o}return v};
  const CAP=5000, LSKEY='gmg_audit';
- const localAll=()=>{try{return JSON.parse(localStorage.getItem(LSKEY)||'[]')}catch(e){return[]}};
- const localPush=r=>{let a=localAll();a.push(r);if(a.length>CAP)a=a.slice(a.length-CAP);try{localStorage.setItem(LSKEY,JSON.stringify(a))}catch(e){console.warn('audit: تعذر الحفظ المحلي',e)}};
+ const localAll=()=>{try{return JSON.parse(LST.getItem(LSKEY)||'[]')}catch(e){return[]}};
+ const localPush=r=>{let a=localAll();a.push(r);if(a.length>CAP)a=a.slice(a.length-CAP);try{LST.setItem(LSKEY,JSON.stringify(a))}catch(e){console.warn('audit: تعذر الحفظ المحلي',e)}};
  function log(action,entity,id,before,after){
   try{
    let r={ts:new Date().toISOString(),user:(session&&session.u)||'—',action,entity:entity||'',entity_id:String(id??''),before:scrub(before??null),after:scrub(after??null)};
@@ -2359,7 +2513,7 @@ try{Audit._last=Audit.snap()}catch(e){}
 {const _plA=pull;pull=async function(){let r=await _plA.apply(this,arguments);try{Audit._last=Audit.snap()}catch(e){}return r}}
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — leave-dash.js — لوحة ملخص الإجازات (المرحلة 3) ===== */
 /* عرض جديد «لوحة الملخص» داخل تبويب الإجازات (4): ملخص شهري، رسوم بيانية شهرية وسنوية، الموجودون في إجازة اليوم، المنتظر اعتمادها، واختصارات. لا يمس أي عرض أو حساب قائم. */
 (function(){
@@ -2464,7 +2618,7 @@ window.LVD={agg,today,pending,monthly,yearly,MN};
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — assistant.js — المساعد الصوتي للإجازات (المرحلة 3) ===== */
 /* مساعد استعلامي (صوت + نص) عن الإجازات والأرصدة. صلاحياته = صلاحيات المستخدم: يظهر فقط لمن يملك قسم الإجازات،
    ولا ينفذ أي حذف/تعديل/اعتماد — تلك تتم من الشاشات بعد المراجعة والتأكيد. */
@@ -2618,7 +2772,7 @@ render=function(){_rAS.apply(this,arguments);  /* v18 المحور ٨: المس�
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v17 — leave-perms.js — الصلاحيات المسماة ونطاق الأقسام لعميل الويب ===== */
 'use strict';
 /* مرآة lv2 الخادم: المدير كل شيء؛ perms2 المضبوط يتقدم؛ وإلا توافق مستوى قسم الإجازات (4) */
@@ -2658,7 +2812,7 @@ document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)ret
  else if(a.startsWith('return-lv:')){let l=leaves.find(x=>x.id===a.slice(10));if(l)returnRec(l)}});
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v18 — dash18.js — لوحة المعلومات بحسب الدور + الشريط الجانبي القابل للطي (المحور ٥) =====
    ملاحظة التوصيل: تُضاف في build.sh بعد leave-perms وقبل ess (ess يبقى آخر طبقة).
    «الرئيسية» تبويب افتراضي HOME=-1 يتقدم على render الأصلي؛ بقية التبويبات تعمل كما هي. */
@@ -2695,7 +2849,7 @@ function renderHome(){let m=homeModel();
 }
 /* ٢) الشريط الجانبي: مجموعات المحور ٥ قابلة للطي، تُرشَّح بالصلاحيات */
 const NAV18=[['🏠 الرئيسية',[HOME]],['👥 شؤون العاملين',[1,0,2,3,5]],['🌴 الإجازات',[4,7]],['🕒 الحضور والانصراف',[11]],['💵 المرتبات',[12,13,8,9]],['📊 التقارير والتنبيهات',[6]],['⚙️ إدارة المستخدمين والصلاحيات',[10,14]]];
-let navOpen18={};try{navOpen18=JSON.parse(localStorage.getItem('gmg_nav18')||'{}')}catch(e){navOpen18={}}
+let navOpen18={};try{navOpen18=JSON.parse(LST.getItem('gmg_nav18')||'{}')}catch(e){navOpen18={}}
 function nav18(){let n=$('tabs');if(!n)return;let AT=allowedTabs();
  n.innerHTML=NAV18.map(([g,ids],gi)=>{let vis=ids.filter(i=>AT.includes(i));if(!vis.length)return '';
   let open=navOpen18[gi]!==false;
@@ -2709,13 +2863,13 @@ document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)ret
  if(b.dataset.navgrp!==undefined){let g=b.dataset.navgrp,body=b.parentElement.querySelector('.grpbody'),isOpen=navOpen18[g]!==false;  /* v18 المحور ٧: طي/فتح بحركة ناعمة دون إعادة رسم */
   navOpen18[g]=!isOpen;b.classList.toggle('open',!isOpen);b.querySelector('.grparrow').textContent=isOpen?'▸':'▾';
   if(body){body.style.maxHeight=isOpen?'0':'600px';body.style.opacity=isOpen?'0':'1'}
-  localStorage.setItem('gmg_nav18',JSON.stringify(navOpen18));return}
+  LST.setItem('gmg_nav18',JSON.stringify(navOpen18));return}
  let a=b.dataset.action||'';if(a.startsWith('goto:')){current=+a.slice(5);render()}});
 /* أنماط اللوحة والشريط (تلحق بالهوية القائمة — المحور ٦ يعيد ضبط الألوان لاحقًا) */
 (function(){let st=document.createElement('style');st.textContent='.navgrp{margin:2px 0}.grphead{width:100%;display:flex;justify-content:space-between;align-items:center;font-weight:700}.grpbody{display:flex;flex-direction:column;gap:2px;padding-inline-start:10px}.grparrow{opacity:.7}';document.head.appendChild(st)})();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v18 — motion18.js — الحركات الهادئة (المحور ٧) — بلا مكتبات، CSS + JS خفيف ===== */
 'use strict';
 const REDUCE18=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2730,7 +2884,7 @@ const _pull18=pull;
 pull=async function(){try{if(session&&(typeof isESS!=='function'||!isESS()))skeleton18()}catch(e){}return _pull18()};
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v18 — ess.js — بوابة الاستعلام الذاتي (المحور ٤) =====
    حساب العامل (role2=employee): صفحة مستقلة منطقيًا — كود فقط بلا اسم (الخادم لا يرسل الاسم أصلًا).
    رئيس القسم/المستخدم المرتبط بموظف: نفس الشاشة لاستعلامه الشخصي وتظهر بياناته المسموح بها. */
@@ -2831,7 +2985,7 @@ document.addEventListener('click',ev=>{
 
 </script>
 
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===================== v19: تسوية وزيادة رصيد الإجازات + مراجعة تنبيه الترحيل ===================== */
 /* قيمة خصم أنواع النسبة (وضع/مرضية) للشهر على أساس أجر الاشتراك التأميني مع ترحيل الشهور المغلقة — يستهلكها بند lj في معادلة المرتبات (تُعرَّف في النطاق العام) */
 function lvPctMoney(c,ym){try{let cd=LeaveEngine.payCharge(c,ym);return cd.locked?0:(cd.pctMoney||0)}catch(e){return 0}}
@@ -2999,7 +3153,7 @@ body.v20 #asstFab,body.v20 #asstPanel{display:none!important}
 @media (prefers-reduced-motion:reduce){#bot20Panel.open,.bot20-m,.bot20-av *,.bot20-dots span,#bot20Fab{animation:none!important;transition:none!important}}
 
 </style>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v20 — nav20.js — الرئيسية المستقلة + دوال فتح الشاشات (طبقة تنقل/عرض؛ لا تمس أي حساب أو بيانات أو صلاحيات) =====
    تتقدم على render كآخر طبقة. بوابة العامل (ESS) تمر كما هي بلا أي تغيير. */
 (function(){
@@ -3260,7 +3414,7 @@ const AUTOKEY='gmg_auto20',NKEY='gmg_notif20',AUTO_ID=99;
 const DEF={master:true,alertContracts:true,alertLeaves:true,alertDues:true,alertGaps:true,alertDocs:true,notifyOps:true,suggest:true,autoRefresh:true,refreshMin:2};
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $q=id=>document.getElementById(id);
-let AUTO={...DEF};try{AUTO={...DEF,...JSON.parse(localStorage.getItem(AUTOKEY)||'{}')}}catch(e){}
+let AUTO={...DEF};try{AUTO={...DEF,...JSON.parse(LST.getItem(AUTOKEY)||'{}')}}catch(e){}
 window.GMG_AUTO_ON=k=>k==='master'?!!AUTO.master:!!(AUTO.master&&AUTO[k]);
 window.GMG_AUTO_GET=()=>({...AUTO});
 const ITEMS=[
@@ -3273,10 +3427,10 @@ const ITEMS=[
  ['notifyOps','إنشاء إشعار عند العمليات المهمة','إشعار عام بلا أسماء ولا مبالغ عند إضافة/حذف عامل أو إجازة أو سلفة أو جزاء أو اعتماد/رفض إجازة.'],
  ['suggest','اقتراح الإجراءات التالية','اقتراحات تفتح الشاشة المناسبة فقط ولا تنفذ شيئًا بنفسها.'],
  ['autoRefresh','تحديث إحصائيات الرئيسية تلقائيًا','بعد كل حفظ، وبشكل دوري أثناء وجودك في الرئيسية.']];
-function saveAuto(){try{localStorage.setItem(AUTOKEY,JSON.stringify(AUTO))}catch(e){}}
+function saveAuto(){try{LST.setItem(AUTOKEY,JSON.stringify(AUTO))}catch(e){}}
 /* ---- الإشعارات ---- */
-function nAll(){try{return JSON.parse(localStorage.getItem(NKEY)||'[]')}catch(e){return[]}}
-function nSave(a){try{localStorage.setItem(NKEY,JSON.stringify(a.slice(-200)))}catch(e){}}
+function nAll(){try{return JSON.parse(LST.getItem(NKEY)||'[]')}catch(e){return[]}}
+function nSave(a){try{LST.setItem(NKEY,JSON.stringify(a.slice(-200)))}catch(e){}}
 const KIND_TAB={leave:4,emp:1,loan:8,pen:13};
 window.GMG_NOTIFS=function(){if(!session)return[];let u=session.u,me=n=>(n.by||[]).includes(u);
  return nAll().filter(n=>{let t=KIND_TAB[n.kind];return t===undefined||canTab(t)}).reverse().map(n=>({...n,read:me(n)}))};
@@ -3473,7 +3627,7 @@ let hb=$q('homeBtn');if(hb)hb.addEventListener('click',()=>remove(),true);
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* v24: علم الأعمال الخطرة — يُقرأ من الشاشة الجديدة عشان رصيد الإجازات يبقى رقم واحد في كل الشاشات */
 window.HZMAP=window.HZMAP||{};
 async function loadHazardMap(){
@@ -3486,7 +3640,7 @@ async function loadHazardMap(){
 try{const _pull=window.pull;if(typeof _pull==='function'){window.pull=async function(){const r=await _pull.apply(this,arguments);try{await loadHazardMap()}catch(e){}return r}}}catch(e){}
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v25 — addon-local.js — شاشة الإجازات الجديدة بدون سيرفر =====
    تحويل مباشر لمحرك leave_addon.py ليعمل داخل المتصفح على نفس بيانات النظام.
    لا يغيّر أي قاعدة أو حساب: نفس الدوال ونفس النتائج. التخزين في مفتاح مستقل gmg_addon_v1
@@ -3549,9 +3703,9 @@ const norm=v=>{let s=String(v==null?'':v);try{s=s.replace(/[\u0660-\u0669\u06F0-
 
 /* ---- الحالة المخزنة ---- */
 function fresh(){return{enabled:true,settings:{},profiles:{},requests:[],balances:{},postings:[],audit:[],seq:{req:0,post:0,aud:0}}}
-let ST=(function(){try{let o=JSON.parse(localStorage.getItem(LSKEY)||'null');return o&&typeof o==='object'?o:fresh()}catch(e){return fresh()}})();
+let ST=(function(){try{let o=JSON.parse(LST.getItem(LSKEY)||'null');return o&&typeof o==='object'?o:fresh()}catch(e){return fresh()}})();
 function fix(){if(!ST||typeof ST!=='object')ST=fresh();['settings','profiles','balances','seq'].forEach(k=>{if(!ST[k]||typeof ST[k]!=='object')ST[k]={}});['requests','postings','audit'].forEach(k=>{if(!Array.isArray(ST[k]))ST[k]=[]});if(ST.enabled===undefined)ST.enabled=true;if(!ST.seq.req)ST.seq.req=ST.requests.reduce((m,r)=>Math.max(m,+r.id||0),0);if(!ST.seq.post)ST.seq.post=ST.postings.reduce((m,p)=>Math.max(m,+p.id||0),0);if(!ST.seq.aud)ST.seq.aud=ST.audit.length;return ST}
-function persist(){try{localStorage.setItem(LSKEY,JSON.stringify(ST))}catch(e){alert('تعذر الحفظ في المتصفح: '+(e&&e.message||e))}}
+function persist(){try{LST.setItem(LSKEY,JSON.stringify(ST))}catch(e){alert('تعذر الحفظ في المتصفح: '+(e&&e.message||e))}}
 function setting(k,def){let v=ST.settings[k];if(v===undefined||v===null||v==='')return DEFAULTS[k]!==undefined?DEFAULTS[k]:def;return v}
 function logit(action,rid,detail){ST.audit.push({ts:new Date().toISOString(),user:USER(),action:action,request_id:rid==null?null:rid,detail:detail||null});if(ST.audit.length>2000)ST.audit=ST.audit.slice(-2000)}
 function Err(m){let e=new Error(m);e.addon=true;return e}
@@ -4133,7 +4287,7 @@ function handle(method,path,body){
   if(!ISADMIN())throw Err('التشغيل والإيقاف لمدير النظام فقط');
   let on=!!body.on;
   if(on&&ST.backup_ts===undefined){ST.backup_ts=new Date().toISOString();
-   try{localStorage.setItem(LSKEY+'_backup_'+Date.now(),localStorage.getItem(LSKEY)||'{}')}catch(e){}}
+   try{LST.setItem(LSKEY+'_backup_'+Date.now(),LST.getItem(LSKEY)||'{}')}catch(e){}}
   ST.enabled=on;logit('enable',null,{on:on});persist();
   return R({enabled:on})}
  if(route==='/calc'&&method==='POST')return R(calcLeave({employee_id:body.employee_id,leave_type_id:body.leave_type_id,
@@ -4193,7 +4347,7 @@ return{handle:handle,hazardMap:hazardMap,syncHaz:syncHaz,profiles:profiles,setHa
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v27 — inj-old.js — إصابة العمل داخل شاشة الإجازات القديمة =====
    - النوع نفسه في محرك الإجازات القديم (LE)، فالحساب والرصيد والمؤثرات كلها من مكان واحد.
    - الأدوات اللي كانت في الشاشة الجديدة بقت كارت جوه شاشة الإجازات.
@@ -4333,10 +4487,10 @@ function css(){if($('inj_css'))return;const s=document.createElement('style');s.
 /* ---- الترحيل مرة واحدة من الشاشة الجديدة ---- */
 function migrate(){
  try{
-  if(localStorage.getItem(MK))return;
-  const raw=localStorage.getItem('gmg_addon_v1');
-  if(!raw){localStorage.setItem(MK,'1');return}
-  localStorage.setItem(BK,raw);
+  if(LST.getItem(MK))return;
+  const raw=LST.getItem('gmg_addon_v1');
+  if(!raw){LST.setItem(MK,'1');return}
+  LST.setItem(BK,raw);
   let st={};try{st=JSON.parse(raw)||{}}catch(e){}
   const reqs=Array.isArray(st.requests)?st.requests:[];
   const L=lvs();let added=0,skipped=0;
@@ -4356,7 +4510,7 @@ function migrate(){
    added++;
   });
   /* إصابات كانت مكتوبة في سجل المؤثرات فقط */
-  let mir={};try{mir=JSON.parse(localStorage.getItem('gmg_inj_v1')||'{}')||{}}catch(e){}
+  let mir={};try{mir=JSON.parse(LST.getItem('gmg_inj_v1')||'{}')||{}}catch(e){}
   Object.keys(mir).forEach(k=>{
    const r=mir[k];if(!r||!r.code||!r.from||!r.to)return;
    if(L.find(l=>l&&String(l.code)===String(r.code)&&String(l.type)===T&&iso(l.from)===r.from&&iso(l.to)===r.to)){skipped++;return}
@@ -4368,7 +4522,7 @@ function migrate(){
     hist:[{at:new Date().toISOString(),by:'النظام',act:'ترحيل من الشاشة الجديدة'}]});
    added++;
   });
-  localStorage.setItem(MK,'1');
+  LST.setItem(MK,'1');
   if(added){sv();audit('migrate',T,null,{added:added,skipped:skipped,backup:BK})}
  }catch(e){}
 }
@@ -4401,13 +4555,13 @@ window.INJOLD=API;
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* v27: الشاشة الجديدة اتشالت — إصابة العمل بقت جوه شاشة الإجازات */
 </script>
 
-<script>
+<script type="text/plain" data-gmgdefer="1">
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== v28: شاشة «الصحف» — صحيفة الإجازات الاعتيادية وصحيفة الإجازات المرضية تحت قائمة واحدة =====
    طبقة عرض فقط: لا تغيّر أي حساب أو بيانات أو صلاحيات. الصحيفتان تستخدمان نفس تخطيط وطباعة الصحيفة الحالية. */
 (function(){
@@ -4490,7 +4644,7 @@ window.SHEETS_OPEN=function(kind){if(kind&&KIND(kind)&&KIND(kind).id===kind)ST.k
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== v29: قوائم منسدلة لأزرار شاشة الإجازات (واجهة فقط — لا تغيّر أي إجراء) ===== */
 (function(){
 'use strict';
@@ -4551,7 +4705,7 @@ window.LVDD_CLOSE=closeAll;
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== v34: شاشة «رصيد افتتاحي» — جسر يوصّل أرقامها لحساب الرصيد في كل الشاشات =====
    الأرقام بتتخزن زي ما هي في gmg_addon_v1 (نفس المخزن القديم)، والجسر بيقراها ويضيفها
    على معادلة الرصيد بدون أي تغيير في قواعد الحساب. */
@@ -4559,7 +4713,7 @@ window.LVDD_CLOSE=closeAll;
 'use strict';
 var KEY='gmg_addon_v1',_raw=null,_map=null;
 function baseMap(){
- var s='';try{s=localStorage.getItem(KEY)||''}catch(e){}
+ var s='';try{s=LST.getItem(KEY)||''}catch(e){}
  if(s===_raw&&_map)return _map;
  var o={};
  try{var st=JSON.parse(s||'{}')||{},b=st.balances||{};
@@ -4670,7 +4824,7 @@ if(window.INJOLD)window.INJOLD.opening=open;else window.OPENBAL_OPEN=open;
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== v37: استيراد البيانات الحقيقية — المرحلة 1 (العاملين / العقود) =====
    كل شاشة ليها قايمة «استيراد ▾» فيها: قالب Excel فاضي، رفع ملف، تراجع عن آخر استيراد.
    الاستيراد اختياري تمامًا: مفيش ملف مطلوب، وكل شاشة شغالة لوحدها.
@@ -5149,8 +5303,8 @@ else if(d.k==='loan'){
  toast('✅ '+d.title+': اتضاف '+batch.created.length+' · اتحدّث '+batch.updated.length+(batch.contracts.length?' · عقود '+batch.contracts.length:''));
 }
 function grossAmt(e){return (+e.bas||0)+(+e.al||0)+(+e.ex||0)}
-function IMP1_batches(){try{var o=JSON.parse(localStorage.getItem(IMP1_LS)||'[]');return Array.isArray(o)?o:[]}catch(e){return[]}}
-function IMP1_saveBatches(a){try{localStorage.setItem(IMP1_LS,JSON.stringify(a))}catch(e){alert('تعذر حفظ بيانات التراجع: '+(e&&e.message||e))}}
+function IMP1_batches(){try{var o=JSON.parse(LST.getItem(IMP1_LS)||'[]');return Array.isArray(o)?o:[]}catch(e){return[]}}
+function IMP1_saveBatches(a){try{LST.setItem(IMP1_LS,JSON.stringify(a))}catch(e){alert('تعذر حفظ بيانات التراجع: '+(e&&e.message||e))}}
 /* ---------- 6) التراجع ---------- */
 function IMP1_undo(k){
  var d=IMP1_defs(k),st=IMP1_batches();
@@ -5281,7 +5435,7 @@ function IMP1_dlerr(){
 try{window.IMP1={open:IMP1_open,check:IMP1_check,prev:IMP1_prev,apply:IMP1_apply,undo:IMP1_undo,demo:IMP1_demo,demodel:IMP1_demodel,tpl:IMP1_tpl,batches:IMP1_batches,ctx:function(){return IMP1_CTX},defs:IMP1_defs}}catch(e){}
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== V16: نسخة احتياطية كاملة + استعادة بمعاينة وتأكيد =====
    قراءة/كتابة مباشرة للمفاتيح كما هي (نص خام) — لا تغيير في أي حساب أو قاعدة.
    V35 (المرحلة 1): ظرف جديد فيه schemaVersion/appVersion/exportedAt/keysCount/data/checksum،
@@ -5319,13 +5473,13 @@ function label(k){return LABELS[k]||k}
 /* نسخ مؤقتة أو قديمة: بتفضل في المتصفح، بس مش بتتصدّر */
 function isSafety(k){return k.indexOf('gmg_pre_restore_')===0||k.indexOf('gmg_addon_v1_backup_')===0}
 function skipKey(k){return !k||isSafety(k)||k.indexOf('__bk2')===0||k.indexOf('__gmg_')===0}
-function discovered(){var a=[],i,k;try{for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(k)a.push(k)}}catch(e){}return a}
+function discovered(){var a=[],i,k;try{for(i=0;i<LST.length;i++){k=LST.key(i);if(k)a.push(k)}}catch(e){}return a}
 function allKeys(){
  var a=[],seen={},i,k;
  var d=discovered();
  for(i=0;i<d.length;i++){k=d[i];if(skipKey(k)||k.indexOf('gmg_')!==0)continue;seen[k]=1;a.push(k)}
  KEYREG.forEach(function(x){if(!seen[x]){seen[x]=1;a.push(x)}});
- return a.filter(function(x){return localStorage.getItem(x)!==null}).sort();
+ return a.filter(function(x){return LST.getItem(x)!==null}).sort();
 }
 function excludedKeys(){return discovered().filter(function(k){return k&&isSafety(k)}).sort()}
 function unknownKeys(){var a=discovered().filter(function(k){return k&&k.indexOf('gmg_')===0&&!skipKey(k)&&KEYREG.indexOf(k)<0});return a.sort()}
@@ -5358,7 +5512,7 @@ function keyStats(k,raw){
 }
 function counts(keys){
  var out={keys:keys.length,total:0,items:[]};
- keys.forEach(function(k){var s=keyStats(k,localStorage.getItem(k));out.total+=s.n;out.items.push({k:k,label:label(k),n:s.n,rows:s.rows,size:sizeOf(localStorage.getItem(k)),kind:s.kind})});
+ keys.forEach(function(k){var s=keyStats(k,LST.getItem(k));out.total+=s.n;out.items.push({k:k,label:label(k),n:s.n,rows:s.rows,size:sizeOf(LST.getItem(k)),kind:s.kind})});
  return out;
 }
 /* ---------- SHA-256 (Web Crypto، وبديل داخلي لو المتصفح مش بيوفره) ---------- */
@@ -5418,7 +5572,7 @@ async function sha256(str){
 function stamp(){var d=new Date(),p=function(x){return String(x).padStart(2,'0')};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())}
 async function build(){
  var keys=allKeys(),data={};
- keys.forEach(function(k){data[k]=localStorage.getItem(k)});
+ keys.forEach(function(k){data[k]=LST.getItem(k)});
  var cs=await sha256(JSON.stringify(data));
  return {schemaVersion:SCHEMA,appVersion:APPVER,exportedAt:new Date().toISOString(),keysCount:keys.length,data:data,checksum:cs};
 }
@@ -5438,7 +5592,7 @@ async function save(){
  try{
   var dump=await build();
   dl('hr-backup-'+stamp()+'.json',JSON.stringify(dump,null,1));
-  try{localStorage.setItem('gmg_bk_last',new Date().toISOString())}catch(e){}
+  try{LST.setItem('gmg_bk_last',new Date().toISOString())}catch(e){}
   var tot=0;Object.keys(dump.data).forEach(function(k){tot+=keyStats(k,dump.data[k]).n});
   audit('backup',{ver:APPVER,keys:dump.keysCount,records:tot});
   if(typeof toast==='function')toast('✅ اتنزلت النسخة: '+dump.keysCount+' مفتاح · '+tot+' سجل');
@@ -5489,7 +5643,7 @@ async function preview(dump){
  for(i=0;i<chk.keys.length;i++){
   var k=chk.keys[i];
   var s=keyStats(k,dump.data[k]);
-  var now=localStorage.getItem(k)==null?null:keyStats(k,localStorage.getItem(k)).n;
+  var now=LST.getItem(k)==null?null:keyStats(k,LST.getItem(k)).n;
   tot+=s.n;if(now!=null)totNow+=now;
   var detail=s.rows.map(function(r){return esc(r[0])+': '+r[1]}).join(' · ');
   rows+='<tr><td style="border:1px solid #e6dfd1;padding:6px;word-break:break-all">'+esc(label(k))+'<div style="font-size:11.5px;color:#6b7791" dir="ltr">'+esc(k)+'</div></td>'
@@ -5530,9 +5684,9 @@ async function apply(dump){
   if(!chk.ok){alert('⛔ الـchecksum مش مطابق — الاستعادة اتلغت.');return}
   /* نسخة أمان من الوضع الحالي: ملف يتنزّل + نسخة داخلية */
   try{var cur=await build();dl('hr-backup-before-restore-'+stamp()+'.json',JSON.stringify(cur,null,1))}catch(e){}
-  try{localStorage.setItem('gmg_pre_restore_'+Date.now(),JSON.stringify(dump.data))}catch(e){}
+  try{LST.setItem('gmg_pre_restore_'+Date.now(),JSON.stringify(dump.data))}catch(e){}
   var n=0;
-  Object.keys(dump.data).forEach(function(k){var v=dump.data[k];if(v==null)localStorage.removeItem(k);else{localStorage.setItem(k,v);n++}});
+  Object.keys(dump.data).forEach(function(k){var v=dump.data[k];if(v==null)LST.removeItem(k);else{LST.setItem(k,v);n++}});
   audit('restore',{keys:n,ver:dump.appVersion||'—'});
   closeOv();
   alert('✅ اتعملت الاستعادة ('+n+' مفتاح). الصفحة هتعيد التحميل دلوقتي.');
@@ -5546,7 +5700,7 @@ async function compare(dump){
  var chk=await checkFile(dump);
  var keys=chk.keys,diff=[],same=0,i;
  for(i=0;i<keys.length;i++){
-  var k=keys[i],now=localStorage.getItem(k);
+  var k=keys[i],now=LST.getItem(k);
   if(now==null){diff.push([k,'مش موجود عندك دلوقتي']);continue}
   if(now===dump.data[k]){same++;continue}
   var a=keyStats(k,dump.data[k]).n,b=keyStats(k,now).n;
@@ -5554,7 +5708,7 @@ async function compare(dump){
  }
  var onlyNow=allKeys().filter(function(k){return keys.indexOf(k)<0});
  return {ok:chk.ok&&diff.length===0,checksumOk:chk.ok,keys:keys,same:same,diff:diff,onlyNow:onlyNow,
-  empFile:empCount(dump),empNow:empCount({data:{'gmg_hr_v3':localStorage.getItem('gmg_hr_v3')}})};
+  empFile:empCount(dump),empNow:empCount({data:{'gmg_hr_v3':LST.getItem('gmg_hr_v3')}})};
 }
 async function verifyUI(){
  if(!isMgr()){alert('⛔ التحقق من النسخة لمدير النظام بس.');return}
@@ -5590,11 +5744,11 @@ document.addEventListener('click',function(e){
  if(a==='bk2-verify'){e.preventDefault();e.stopPropagation();verifyUI();return}
 },true);
 window.BK2={build:build,save:save,preview:preview,apply:apply,verify:verifyUI,compare:compare,pick:pick,counts:counts,
- ver:APPVER,schema:SCHEMA,keys:allKeys,excluded:excludedKeys,unknown:unknownKeys,stats:function(k){return keyStats(k,localStorage.getItem(k))},sha256:sha256};
+ ver:APPVER,schema:SCHEMA,keys:allKeys,excluded:excludedKeys,unknown:unknownKeys,stats:function(k){return keyStats(k,LST.getItem(k))},sha256:sha256};
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== V17: إدارة الحذف — سلة محذوفات + تدقيق + حذف بيانات الديمو =====
    طبقة إدارة فقط: مفيش أي تغيير في أي معادلة أو قاعدة حساب.
    كل حذف: معاينة → تأكيد → سلة محذوفات (30 يوم) → سطر في سجل التدقيق. */
@@ -5616,19 +5770,19 @@ function draw(){try{render()}catch(e){}}
 function PMnow(){try{return PM}catch(e){return ''}}
 function lockM(){
  try{if(window.payLock&&typeof window.payLock==='object')return window.payLock}catch(e){}
- try{return (JSON.parse(localStorage.getItem('gmg_hr_v3')||'{}').payLock)||{}}catch(e){return {}}
+ try{return (JSON.parse(LST.getItem('gmg_hr_v3')||'{}').payLock)||{}}catch(e){return {}}
 }
 
 /* ---------- سلة المحذوفات ---------- */
 function tRead(){
- var a=[];try{a=JSON.parse(localStorage.getItem(TRASH)||'[]')}catch(e){a=[]}
+ var a=[];try{a=JSON.parse(LST.getItem(TRASH)||'[]')}catch(e){a=[]}
  if(!Array.isArray(a))a=[];
  var cut=Date.now()-TDAYS*86400000;
  return a.filter(function(x){return x&&x.at&&new Date(x.at).getTime()>cut});
 }
 function tBudget(){
  var used=0;
- try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k===TRASH)continue;used+=(k.length+String(localStorage.getItem(k)||'').length)}}catch(e){used=0}
+ try{for(var i=0;i<LST.length;i++){var k=LST.key(i);if(k===TRASH)continue;used+=(k.length+String(LST.getItem(k)||'').length)}}catch(e){used=0}
  var cap=Math.floor(used*0.25);
  if(cap<120000)cap=120000;
  if(cap>MAXB)cap=MAXB;
@@ -5639,11 +5793,11 @@ function tWrite(a){
  var s=JSON.stringify(a),cap=tBudget();
  while(s.length>cap&&a.length>1){a.shift();s=JSON.stringify(a)}
  for(var tries=0;tries<40;tries++){
-  try{localStorage.setItem(TRASH,s);return true}
+  try{LST.setItem(TRASH,s);return true}
   catch(e){ if(a.length<=1)break; a.shift(); s=JSON.stringify(a); }
  }
  alert('⚠️ مساحة المتصفح قربت تخلص. سلة المحذوفات شالت أقدم سجلاتها عشان تفضّي مكان. لو الحفظ فشل برضه، السجل اللي اتحذف دلوقتي مش هيرجع من السلة — نزّل نسخة احتياطية كاملة من شاشة المستخدمين.');
- try{localStorage.setItem(TRASH,'[]')}catch(e){}
+ try{LST.setItem(TRASH,'[]')}catch(e){}
  return false;
 }
 function tPush(kind,label,rec,deps,batch){
@@ -5651,7 +5805,7 @@ function tPush(kind,label,rec,deps,batch){
  a.push({tid:'TR'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:nowISO(),by:who(),kind:kind,label:label,rec:rec,deps:deps||null,batch:batch||null});
  return tWrite(a);
 }
-function tSize(){try{return (localStorage.getItem(TRASH)||'').length}catch(e){return 0}}
+function tSize(){try{return (LST.getItem(TRASH)||'').length}catch(e){return 0}}
 
 /* ---------- أنواع السجلات ---------- */
 function KINDS(){
@@ -5735,11 +5889,11 @@ function empDeps(code){
  d.docs=(e&&e.docs)||[];d.ctrs=(e&&e.contracts)||[];
  return d;
 }
-function openBalMap(){try{var st=JSON.parse(localStorage.getItem('gmg_addon_v1')||'{}')||{};return st.balances||{}}catch(e){return {}}}
+function openBalMap(){try{var st=JSON.parse(LST.getItem('gmg_addon_v1')||'{}')||{};return st.balances||{}}catch(e){return {}}}
 function setBal(key,rec){
- try{var st=JSON.parse(localStorage.getItem('gmg_addon_v1')||'{}')||{};st.balances=st.balances||{};
+ try{var st=JSON.parse(LST.getItem('gmg_addon_v1')||'{}')||{};st.balances=st.balances||{};
   if(rec==null)delete st.balances[key];else st.balances[key]=rec;
-  localStorage.setItem('gmg_addon_v1',JSON.stringify(st));
+  LST.setItem('gmg_addon_v1',JSON.stringify(st));
   if(window.OPENBALREFRESH)window.OPENBALREFRESH();
   return true}catch(e){return false}
 }
@@ -6057,7 +6211,7 @@ function trashUI(){
  o.querySelector('#mgno').addEventListener('click',closeOv);
  o.querySelector('#mgempty').addEventListener('click',function(){
   if(!confirm('تفريغ السلة نهائيًا؟ السجلات دي مش هينفع ترجع تاني.'))return;
-  try{localStorage.setItem(TRASH,'[]')}catch(e){};closeOv();toastM('🗑 السلة اتفضّت');
+  try{LST.setItem(TRASH,'[]')}catch(e){};closeOv();toastM('🗑 السلة اتفضّت');
  });
  o.querySelectorAll('[data-mgrestore]').forEach(function(b){
   b.addEventListener('click',function(){restoreOne(b.getAttribute('data-mgrestore'))});
@@ -6174,7 +6328,7 @@ window.MG={mgr:mgr,delOne:delOne,delEmp:delEmp,delField:delField,demoUI:demoUI,d
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== V18: استيراد إجازات مجمّعة (شهري، بدون تواريخ) =====
    نفس مسار باقي الاستيراد: قالب → رفع → ربط أعمدة → فحص → معاينة وتأكيد → سجل تدقيق → تراجع.
    مفيش أي تغيير في الحساب: كل حركة بتتحفظ بعدد أيامها زي ما هو في الملف عن طريق perMonth،
@@ -6232,7 +6386,7 @@ function monthLabel(it){
 }
 function lock(){
  try{if(window.payLock&&typeof window.payLock==='object')return window.payLock}catch(e){}
- try{return (JSON.parse(localStorage.getItem('gmg_hr_v3')||'{}').payLock)||{}}catch(e){return {}}
+ try{return (JSON.parse(LST.getItem('gmg_hr_v3')||'{}').payLock)||{}}catch(e){return {}}
 }
 function monthsOf(l){
  var o={};try{o=(window.LE&&LE.lvMonths)?(LE.lvMonths(l)||{}):{}}catch(e){o={}}
@@ -6251,8 +6405,8 @@ function monthsOf(l){
 }
 function who(){try{return (session&&(session.u||session.user))||'—'}catch(e){return '—'}}
 function stamp(){var d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes())}
-function batches(){try{var o=JSON.parse(localStorage.getItem(LS)||'[]');return Array.isArray(o)?o:[]}catch(e){return[]}}
-function saveBatches(a){try{localStorage.setItem(LS,JSON.stringify(a))}catch(e){alert('تعذر حفظ بيانات التراجع: '+(e&&e.message||e))}}
+function batches(){try{var o=JSON.parse(LST.getItem(LS)||'[]');return Array.isArray(o)?o:[]}catch(e){return[]}}
+function saveBatches(a){try{LST.setItem(LS,JSON.stringify(a))}catch(e){alert('تعذر حفظ بيانات التراجع: '+(e&&e.message||e))}}
 
 /* ---------- القالب ---------- */
 function tpl(){
@@ -6519,7 +6673,7 @@ window.LVMI={open:open,map:mapStep,check:check,prev:prev,apply:apply,undo:undo,t
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== V20: تحذير خصم مزدوج — «مرضي 100%» اليدوي + حركة «إصابة عمل» في نفس الشهر =====
    تحذير فقط: مفيش منع حفظ، ومفيش أي تغيير في أي رقم أو حساب. */
 (function(){
@@ -6609,7 +6763,7 @@ window.S100W={list:list,build:build,mark:mark,daysInMonth:daysInMonth};
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== V22: شاشة «مراجعة قبل الاستيراد» جوه البرنامج — قراءة فقط =====
    بتقرا الأرقام من الشاشات نفسها (الذاكرة) وقت الفتح، مش من المتخزن،
    فأي تعديل لسه متحفظش بيظهر فورًا. مفيش حفظ ولا تعديل ولا حذف ولا أي رقم بيتغير. */
@@ -6642,7 +6796,7 @@ function annualOf(e,year){try{return LE.annual(e,year).days}catch(x){return null
 function lvY(l){try{return LE.lvYears(l)||{}}catch(e){return {}}}
 function lvM(l){try{return LE.lvMonths(l)||{}}catch(e){return {}}}
 function daysOf(l){try{return LE.daysOf(l)}catch(e){return +l.days||0}}
-function audLines(){try{var a=JSON.parse(localStorage.getItem('gmg_audit')||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function audLines(){try{var a=JSON.parse(LST.getItem('gmg_audit')||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
 function audDate(code,year,AUDL){
  var best=null,i,r,a,id,aft,okCode,okYear;
  for(i=0;i<AUDL.length;i++){r=AUDL[i]||{};a=String(r.action||'');
@@ -6836,7 +6990,7 @@ document.addEventListener('click',function(e){
 
 </script>
 <style id="v26ui">.lvic{display:inline-flex;align-items:center;justify-content:center;vertical-align:-0.18em;margin:0 2px}.lvic svg{width:1.05em;height:1.05em;display:block}</style>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== V26: أيقونات SVG مدمجة بدل الإيموجي في شاشة الإجازات (واجهة فقط) ===== */
 (function(){
  if(window.__v26)return; window.__v26=1;
@@ -6905,7 +7059,7 @@ document.addEventListener('click',function(e){
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== V28: حفظ إعدادات الاستحقاق محليًا + معاينة المتأثرين قبل الحفظ (بقرار المستخدم) ===== */
 (function(){
  if(window.__v28)return; window.__v28=1;
@@ -6927,10 +7081,10 @@ document.addEventListener('click',function(e){
  }
  function emps(){try{if(typeof employees!=='undefined'&&employees)return employees}catch(e){}return (window.employees||[])}
  function curLS(){try{return (typeof leaveSettings!=='undefined'&&leaveSettings&&Object.keys(leaveSettings).length)?leaveSettings:((window.leaveSettings&&Object.keys(window.leaveSettings).length)?window.leaveSettings:null)}catch(e){return null}}
- function persistLS(){try{var ls=curLS();if(!ls)return;var raw=localStorage.getItem('gmg_hr_v3');if(!raw)return;var d=JSON.parse(raw)||{};d.leaveSettings=ls;localStorage.setItem('gmg_hr_v3',JSON.stringify(d))}catch(e){}}
+ function persistLS(){try{var ls=curLS();if(!ls)return;var raw=LST.getItem('gmg_hr_v3');if(!raw)return;var d=JSON.parse(raw)||{};d.leaveSettings=ls;LST.setItem('gmg_hr_v3',JSON.stringify(d))}catch(e){}}
  window.ACC_PERSIST=persistLS;
  try{var _sv28=window.save;if(typeof _sv28==='function'){window.save=function(){var r=_sv28.apply(this,arguments);persistLS();return r}}}catch(e){}
- setTimeout(function(){try{var st=JSON.parse(localStorage.getItem('gmg_hr_v3')||'{}').leaveSettings;if(st&&Object.keys(st).length&&(!curLS())){leaveSettings=st;window.leaveSettings=st}}catch(e){}},600);
+ setTimeout(function(){try{var st=JSON.parse(LST.getItem('gmg_hr_v3')||'{}').leaveSettings;if(st&&Object.keys(st).length&&(!curLS())){leaveSettings=st;window.leaveSettings=st}}catch(e){}},600);
  window.ACC_PREVIEW=function(cand){
   var y=yrNow(),S0=curSet(),S1={acc:+cand.acc,accS:+cand.accS,age:+cand.age,svc:+cand.svc};
   var rows=[],nUp=0,nDn=0,sUp=0,sDn=0,skipped=0;
@@ -6998,7 +7152,7 @@ document.addEventListener('click',function(e){
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== V32 — طبقة عرض: ترتيب الأكواد رقميًا + بحث موحّد + قايمة الأسماء الملزوقة =====
    مفيش أي حساب أو بيانات مخزنة بتتغير هنا. الترتيب والبحث على نسخة العرض بس،
    والتصدير والطباعة بيقروا نفس الصفوف المعروضة زي ما كان. */
@@ -7166,7 +7320,7 @@ window.GMG_V32={nrm:nrm,digits:digits,has:has,matchEmp:matchEmp,sortRows:sortRow
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== V34 — فحص جودة البيانات (قراءة فقط) =====
    تقرير على البيانات المحلية: الموبايل، الأكواد، الأقسام، الإدارات.
    V34: تقسيم كل رقم إلى «على رأس العمل» و«منتهي الخدمة»، وتنبيه تشابه أسماء الأقسام
@@ -7389,7 +7543,7 @@ window.GMG_DQ={scanMobiles:scanMobiles,scanCodes:scanCodes,scanDepts:scanDepts,s
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 (function(){
 'use strict';
 /* ================= V35-C (المرحلة 1): تذكير النسخة الاحتياطية =================
@@ -7399,7 +7553,7 @@ var DAYS=7, KEY='gmg_bk_last', SKIP='gmg_bkdue_skip';
 function p2(n){return String(n).padStart(2,'0')}
 function ymd(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
 function info(){
- var last=null;try{last=localStorage.getItem(KEY)}catch(e){}
+ var last=null;try{last=LST.getItem(KEY)}catch(e){}
  if(!last)return {due:true,never:true};
  var d=new Date(last);
  if(isNaN(d.getTime()))return {due:true,never:true};
@@ -7431,7 +7585,7 @@ try{var _sa=showApp;showApp=function(){_sa.apply(this,arguments);onShow()}}catch
 window.GMG_DUE=render;
 })();
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 (function(){
 'use strict';
 /* ================= V35.2 — المرحلة 2: تشفير كلمات المرور =================
@@ -7474,7 +7628,7 @@ function credFrom(o){
  return null;
 }
 function userCred(u){return credFrom(u)}
-function adminObj(){var raw=null;try{raw=localStorage.getItem('gmg_adminp')}catch(e){}if(!raw)return null;var o=null;try{o=JSON.parse(raw)}catch(e){}if(o&&typeof o==='object')return o;return {u:(typeof ADMIN!=='undefined'?ADMIN.u:'GmG'),p:String(raw)}}
+function adminObj(){var raw=null;try{raw=LST.getItem('gmg_adminp')}catch(e){}if(!raw)return null;var o=null;try{o=JSON.parse(raw)}catch(e){}if(o&&typeof o==='object')return o;return {u:(typeof ADMIN!=='undefined'?ADMIN.u:'GmG'),p:String(raw)}}
 function adminCred(){return credFrom(adminObj())}
 async function verify(pw,c){
  if(!c)return false;
@@ -7502,7 +7656,7 @@ async function migrateAdmin(){
   var h=await make(c.plain);if(!h)return 'failed';
   var o={u:(typeof ADMIN!=='undefined'?ADMIN.u:'GmG')};putHash(o,h);o.mustChange=1;
   var s=JSON.stringify(o);
-  localStorage.setItem('gmg_adminp',s);
+  LST.setItem('gmg_adminp',s);
   if(typeof ADMIN!=='undefined')ADMIN.p=s;
   audit('password_change','ADMIN');
   return 'migrated';
@@ -7527,7 +7681,7 @@ var ready=(async function(){
  var rep={at:new Date().toISOString(),crypto:available(),admin:'skipped',failed:[]};
  if(!rep.crypto){rep.failed.push('Web Crypto مش متاح — الترحيل اتوقف، والدخول زي ما هو');warn(rep.failed[0]);return rep}
  try{rep.admin=await migrateAdmin()}catch(e){rep.failed.push('المدير: '+(e&&e.message||e))}
- try{localStorage.setItem('gmg_authv1',JSON.stringify({at:rep.at,iter:ITER,algo:ALGO,admin:rep.admin,failed:rep.failed.length}))}catch(e){}
+ try{LST.setItem('gmg_authv1',JSON.stringify({at:rep.at,iter:ITER,algo:ALGO,admin:rep.admin,failed:rep.failed.length}))}catch(e){}
  return rep;
 })();
 /* ---------- الدخول ---------- */
@@ -7555,7 +7709,7 @@ async function setPassword(pw,who){
  var h=await make(pw);if(!h)return null;
  if(who&&who.kind==='admin'){
   var o={u:(typeof ADMIN!=='undefined'?ADMIN.u:'GmG')};putHash(o,h);
-  var s=JSON.stringify(o);localStorage.setItem('gmg_adminp',s);
+  var s=JSON.stringify(o);LST.setItem('gmg_adminp',s);
   if(typeof ADMIN!=='undefined')ADMIN.p=s;
   return true;
  }
@@ -7619,7 +7773,7 @@ function bootstrapUI(){
    if(!h){msg.textContent='⚠️ المتصفح ده مش بيدعم التشفير المطلوب. افتح الملف في Chrome أو Edge.';return}
    var rec={u:n};putHash(rec,h);
    var s=JSON.stringify(rec);
-   localStorage.setItem('gmg_adminp',s);
+   LST.setItem('gmg_adminp',s);
    if(typeof ADMIN!=='undefined'){ADMIN.u=n;ADMIN.p=s}
    audit('user_create','ADMIN');
    closeOv('bootov');
@@ -7726,7 +7880,7 @@ window.GMGAuth={make:make,verify:verify,login:login,setPassword:setPassword,rese
  recover:async function(pw){var r=await setPassword(pw,{kind:'admin'});if(!r)throw new Error('التشفير مش متاح');return 'تم تعيين كلمة مرور المدير'}};
 })();
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ================= V35.3 — شاشات مراجعة (قراءة فقط) =================
    ثلاث شاشات: «راجع قبل اعتماد المرتب» · «حالة البيانات» · «معاينة المسار (مثال)».
    كلها قراءة فقط: مفيش أي حفظ ولا تعديل في البيانات، ومفيش أي تغيير في المعادلات.
@@ -7917,12 +8071,12 @@ function health(){
  row({l:'جزاءات في المؤثرات لسه ما اتسجلتش',n:notPen.length,sev:notPen.length?'warn':'ok',tab:13,ex:notPen.slice(0,5).map(function(x){return esc(x)}).join(' · '),why:'سجل الجزاء الرسمي ناقص'});
  /* النسخة والأمان: التصدير حاجة، والتحقق حاجة تانية — البرنامج مش بيسجل نتيجة التحقق */
  var lastBk='',bkDays=null;
- try{lastBk=localStorage.getItem('gmg_bk_last')||''}catch(e){}
+ try{lastBk=LST.getItem('gmg_bk_last')||''}catch(e){}
  if(lastBk){var d0=new Date(lastBk);if(!isNaN(d0)){bkDays=Math.floor((Date.now()-d0.getTime())/86400000);lastBk=d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0')+'-'+String(d0.getDate()).padStart(2,'0')+' '+String(d0.getHours()).padStart(2,'0')+':'+String(d0.getMinutes()).padStart(2,'0')}}
  var plain=0;try{plain=(typeof GMGAuth!=='undefined'&&GMGAuth.plainCount)?+GMGAuth.plainCount()||0:0}catch(e){}
- var safes=0,safeSz=0;try{for(var i=0;i<localStorage.length;i++){var kk=localStorage.key(i);if(kk&&kk.indexOf('gmg_pre_restore_')===0){safes++;safeSz+=(localStorage.getItem(kk)||'').length}}}catch(e){}
- var bytes=0,keys=0;try{for(var j=0;j<localStorage.length;j++){var k2=localStorage.key(j),v2=localStorage.getItem(k2)||'';keys++;bytes+=2*(k2.length+v2.length)}}catch(e){}
- var trash=0;try{var t0=JSON.parse(localStorage.getItem('gmg_trash_v1')||'[]');trash=Array.isArray(t0)?t0.length:0}catch(e){}
+ var safes=0,safeSz=0;try{for(var i=0;i<LST.length;i++){var kk=LST.key(i);if(kk&&kk.indexOf('gmg_pre_restore_')===0){safes++;safeSz+=(LST.getItem(kk)||'').length}}}catch(e){}
+ var bytes=0,keys=0;try{for(var j=0;j<LST.length;j++){var k2=LST.key(j),v2=LST.getItem(k2)||'';keys++;bytes+=2*(k2.length+v2.length)}}catch(e){}
+ var trash=0;try{var t0=JSON.parse(LST.getItem('gmg_trash_v1')||'[]');trash=Array.isArray(t0)?t0.length:0}catch(e){}
  row({l:'آخر نسخة احتياطية اتصدّرت',n:bkDays===null?null:bkDays,unit:bkDays===null?'':'يوم',sev:bkDays===null?'bad':(bkDays>7?'bad':(bkDays>3?'warn':'ok')),tab:10,ex:lastBk||'مفيش نسخة مسجّلة خالص',why:'النسخة هي شبكة الأمان الوحيدة — من غيرها أي غلط مش راجع'});
  row({l:'آخر نسخة اتأكد إنها مطابقة',n:null,unit:'',sev:'info',tab:10,ex:'غير معروف — لم يتم التحقق',why:'البرنامج مش بيسجل نتيجة زرار «تحقق من النسخة»، فالشاشة مش بتدّعي إن فيه نسخة متحقق منها. استخدم الزرار في شاشة المستخدمين.'});
  row({l:'حسابات بكلمة سر نص صريح',n:plain,sev:plain?'bad':'ok',tab:10,ex:plain?plain+' حساب لسه ما اتحولش':'كل كلمات السر مشفّرة',why:'الملف مش المفروض يطلع وفيه كلمة سر نص صريح'});
@@ -8095,8 +8249,8 @@ var SKEY='gmg_cloud_sess', SYNC_KEYS={gmg_hr_v3:1,gmg_users:1,gmg_org:1,gmg_addo
 var C={sess:null,profile:null,on:false,gateOpen:false,timer:0,pushing:false,queued:false,suppress:false,snap:{},ver:{},prog:null,lastPush:0,lastErr:'',status:''};
 window.GMGCLOUD=C;C.cfg=CFG;C.rest=rest;C.rpc=function(p,b){return rest('POST','rpc/'+p,b||{})};C.getSess=getSess;C.SKEY=SKEY;
 
-function gj(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
-function setSess(s){C.sess=s;try{if(s)localStorage.setItem(SKEY,JSON.stringify(s));else localStorage.removeItem(SKEY)}catch(e){}}
+function gj(k,d){try{var v=LST.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function setSess(s){C.sess=s;try{if(s)LST.setItem(SKEY,JSON.stringify(s));else LST.removeItem(SKEY)}catch(e){}}
 function getSess(){var s=gj(SKEY,null);return (s&&s.access_token)?s:null}
 function adopt(d){var u=(d&&d.user)||{};setSess({access_token:d.access_token,refresh_token:d.refresh_token,expires_at:Date.now()+((d.expires_in||3600)*1000),uid:u.id||'',email:u.email||''});return C.sess}
 function fail(m,st){var e=new Error(m);e.status=st||0;return e}
@@ -8129,7 +8283,7 @@ var ALL_TABLES=['employees','contracts','leaves','loans','holidays','pensions','
 async function loadAccess(){try{C.access=await rest('POST','rpc/my_access',{})}catch(e){C.access=null}return C.access}
 function writeTables(){return (C.access&&Array.isArray(C.access.write_tables))?C.access.write_tables:ALL_TABLES}
 function empRelation(){return (!C.access||C.access.sees_money)?'employees':'employees_public'}
-function wipeLocal(){['gmg_hr_v3','gmg_users','gmg_org','gmg_addon_v1','gmg_audit'].forEach(function(k){try{localStorage.removeItem(k)}catch(e){}})}
+function wipeLocal(){['gmg_hr_v3','gmg_users','gmg_org','gmg_addon_v1','gmg_audit'].forEach(function(k){try{LST.removeItem(k)}catch(e){}})}
 
 /* ---------- تحويل بيانات النظام إلى صفوف الجداول ---------- */
 function dstr(v){return (typeof v==='string'&&/^\d{4}-\d{2}-\d{2}/.test(v))?v.slice(0,10):null}
@@ -8140,12 +8294,12 @@ var KEYCOL={employees:'id',leaves:'id',loans:'id',holidays:'id',pensions:'id',mi
 function build(){
   var S=gj('gmg_hr_v3',{})||{},T={},pres={};
   ['employees','leaves','loans','holidays','pensions','missions','contracts','insurance_settings','payroll','efficiency','app_settings','org_units','audit_log','app_users'].forEach(function(t){T[t]={}});
-  var hasData=!!localStorage.getItem('gmg_hr_v3');
+  var hasData=!!LST.getItem('gmg_hr_v3');
   ['employees','leaves','loans','holidays','pensions','missions','contracts','insurance_settings','payroll','efficiency'].forEach(function(t){pres[t]=hasData});
   pres.app_settings=hasData;
-  pres.app_users=localStorage.getItem('gmg_users')!==null;
-  pres.org_units=localStorage.getItem('gmg_org')!==null;
-  pres.audit_log=localStorage.getItem('gmg_audit')!==null;
+  pres.app_users=LST.getItem('gmg_users')!==null;
+  pres.org_units=LST.getItem('gmg_org')!==null;
+  pres.audit_log=LST.getItem('gmg_audit')!==null;
   function add(t,k,row){if(k===undefined||k===null||k==='')return;if(!T[t])T[t]={};T[t][String(k)]=row}
   (S.employees||[]).forEach(function(e){
     if(!e||e.c===undefined||e.c===null||e.c==='')return;
@@ -8312,19 +8466,19 @@ function applyServerLocal(t,row,srv){
     }else if(t==='efficiency'){
       S.eff=S.eff||{};(S.eff[srv.month]=S.eff[srv.month]||{})[srv.employee_code]=srv.data;
     }else if(t==='app_settings'){
-      if(srv.key==='addon'){try{localStorage.setItem('gmg_addon_v1',JSON.stringify(srv.value))}catch(e){}}
+      if(srv.key==='addon'){try{LST.setItem('gmg_addon_v1',JSON.stringify(srv.value))}catch(e){}}
       else S[srv.key]=srv.value;
     }else if(t==='org_units'){
       var org=gj('gmg_org',[])||[];var done=false;
       for(var j=0;j<org.length;j++){if(String(org[j].mgmt)===String(srv.name||srv.id)){org[j]={mgmt:srv.name||srv.id,depts:srv.depts||[]};done=true;break}}
       if(!done)org.push({mgmt:srv.name||srv.id,depts:srv.depts||[]});
-      localStorage.setItem('gmg_org',JSON.stringify(org));
+      LST.setItem('gmg_org',JSON.stringify(org));
     }else if(t==='app_users'){
       var us=gj('gmg_users',[])||[];var du=false;
       for(var m=0;m<us.length;m++){if(String(us[m].u)===String(srv.username||srv.id)){us[m].role=srv.role;us[m].active=srv.active!==false;us[m].full_name=srv.full_name||'';us[m].job_title=srv.job_title||'';us[m].perms=srv.perms||{};us[m].tabs=srv.tabs||[];du=true;break}}
-      localStorage.setItem('gmg_users',JSON.stringify(us));
+      LST.setItem('gmg_users',JSON.stringify(us));
     }
-    localStorage.setItem('gmg_hr_v3',JSON.stringify(S));
+    LST.setItem('gmg_hr_v3',JSON.stringify(S));
   }catch(e){}
   finally{C.suppress=false}
   try{if(typeof load==='function')load()}catch(e){}
@@ -8414,11 +8568,47 @@ async function fetchTable(t,pageSize,onPage){
   }
   return out;
 }
+/* v56: شهر واحد بس من المرتبات/المؤثرات وقت الدخول، والباقي عند الطلب */
+var _monthsLoaded={};
+async function fetchMonth(t,ym){
+  var out=[],page=1000,last=null,guard=0;
+  while(true){
+    if(guard++>60)break;
+    var q=t+'?select=*&month=eq.'+encodeURIComponent(ym)+'&order=employee_code.asc&limit='+page;
+    if(last)q+='&employee_code=gt.'+encodeURIComponent(last);
+    var chunk=await rest('GET',q);
+    if(!Array.isArray(chunk))chunk=[];
+    for(var i=0;i<chunk.length;i++)out.push(chunk[i]);
+    if(chunk.length<page)break;
+    last=chunk[chunk.length-1].employee_code;
+  }
+  _monthsLoaded[t+'|'+ym]=true;
+  return out;
+}
+async function ensureMonth(ym){
+  if(!C.on||!ym)return false;
+  if(_monthsLoaded['payroll|'+ym]&&_monthsLoaded['efficiency|'+ym])return true;
+  try{
+    var rows=await fetchMonth('payroll',ym);
+    var effs=await fetchMonth('efficiency',ym);
+    var S=gj('gmg_hr_v3',{})||{};
+    var pay=S.pay||{},eff=S.eff||{};
+    pay[ym]={};rows.forEach(function(r){pay[ym][r.employee_code]=r.data});
+    eff[ym]={};effs.forEach(function(r){eff[ym][r.employee_code]=r.data});
+    S.pay=pay;S.eff=eff;
+    C.suppress=true;
+    try{LST.setItem('gmg_hr_v3',JSON.stringify(S))}catch(e){}
+    finally{C.suppress=false}
+    try{if(typeof load==='function')load()}catch(e){}
+    return true;
+  }catch(e){C.lastErr=e.message||String(e);return false}
+}
 async function pullAll(){
   var names=[empRelation(),'leaves','loans','holidays','pensions','missions','insurance_settings','payroll','efficiency','app_settings','org_units','app_users','audit_log'];
   var prog={done:0,total:names.length,rows:0};C.prog=prog;chip();
   var res=await Promise.all(names.map(function(n){
-    return fetchTable(n,1000).then(function(rows){prog.done++;prog.rows+=rows.length;chip();return rows})
+    var job=(n==='payroll'||n==='efficiency')?fetchMonth(n,PM):fetchTable(n,1000);
+    return job.then(function(rows){prog.done++;prog.rows+=rows.length;chip();return rows})
       .catch(function(e){prog.done++;chip();return []});
   }));
   C.prog=null;chip();
@@ -8432,19 +8622,21 @@ async function pullAll(){
   S.pens=D.pensions.map(function(r){return rowM(r,{code:'employee_code',reason:'reason',date:'date',days:'days',src:'source',month:'month'})});
   S.missions=D.missions.map(function(r){return rowM(r,{code:'employee_code',date:'date',from:'from_date',to:'to_date',hours:'hours',place:'place',reason:'reason',status:'status'})});
   S.insSettings=D.insurance_settings.map(function(r){return rowM(r,{type:'type',effective_from:'effective_from',worker_pct:'worker_pct',employer_pct:'employer_pct',min_wage:'min_wage',max_wage:'max_wage',exempt_cap_pct:'exempt_cap_pct'})});
-  var pay={},eff={};
+  var _prevS=gj('gmg_hr_v3',{})||{};
+  var pay=_prevS.pay||{},eff=_prevS.eff||{};
+  pay[PM]={};eff[PM]={};
   D.payroll.forEach(function(r){(pay[r.month]=pay[r.month]||{})[r.employee_code]=r.data});
   D.efficiency.forEach(function(r){(eff[r.month]=eff[r.month]||{})[r.employee_code]=r.data});
   S.pay=pay;S.eff=eff;
-  D.app_settings.forEach(function(r){var k=r.key,v=r.value;if(k==='addon'){try{localStorage.setItem('gmg_addon_v1',JSON.stringify(v))}catch(e){}}
+  D.app_settings.forEach(function(r){var k=r.key,v=r.value;if(k==='addon'){try{LST.setItem('gmg_addon_v1',JSON.stringify(v))}catch(e){}}
     else if(k==='leaveSettings')S.leaveSettings=v;else if(k==='payLock')S.payLock=v;else if(k==='carryReview')S.carryReview=v;
     else if(k==='leaveTypes')S.leaveTypes=v;else if(k==='imports')S.imports=v;else if(k==='leaveAdj')S.leaveAdj=v;else if(k==='rates')S.rates=v;else if(k==='orgTree')S.orgTree=v;});
   C.suppress=true;
   try{
-    localStorage.setItem('gmg_hr_v3',JSON.stringify(S));
-    if(D.org_units.length)localStorage.setItem('gmg_org',JSON.stringify(D.org_units.map(function(r){return {mgmt:r.name||r.id,depts:r.depts||[]}})));
-    if(D.app_users.length)localStorage.setItem('gmg_users',JSON.stringify(D.app_users.map(function(r){return {id:r.id,uid:r.user_id,u:r.username||r.email,email:r.email,lv:r.perms||{},tabs:r.tabs||[],active:r.active!==false,emp:r.emp_code||'',dept:r.dept||'',manager:r.manager||'',head:!!r.head,perms2:r.perms2||{},rights:r.rights||{},full_name:r.full_name||'',job_title:r.job_title||'',mgmt:r.mgmt||'',dept2:r.dept2||[],role2:r.role2||'',role:r.role||'user',prot:!!r.protected,p:''}})));try{window.dispatchEvent(new Event('gmg:users-synced'))}catch(e){}
-    if(D.audit_log.length)localStorage.setItem('gmg_audit',JSON.stringify(D.audit_log.map(function(r){return r.data||{ts:r.ts,who:r.actor,act:r.action}})));
+    LST.setItem('gmg_hr_v3',JSON.stringify(S));
+    if(D.org_units.length)LST.setItem('gmg_org',JSON.stringify(D.org_units.map(function(r){return {mgmt:r.name||r.id,depts:r.depts||[]}})));
+    if(D.app_users.length)LST.setItem('gmg_users',JSON.stringify(D.app_users.map(function(r){return {id:r.id,uid:r.user_id,u:r.username||r.email,email:r.email,lv:r.perms||{},tabs:r.tabs||[],active:r.active!==false,emp:r.emp_code||'',dept:r.dept||'',manager:r.manager||'',head:!!r.head,perms2:r.perms2||{},rights:r.rights||{},full_name:r.full_name||'',job_title:r.job_title||'',mgmt:r.mgmt||'',dept2:r.dept2||[],role2:r.role2||'',role:r.role||'user',prot:!!r.protected,p:''}})));try{window.dispatchEvent(new Event('gmg:users-synced'))}catch(e){}
+    if(D.audit_log.length)LST.setItem('gmg_audit',JSON.stringify(D.audit_log.map(function(r){return r.data||{ts:r.ts,who:r.actor,act:r.action}})));
   }finally{C.suppress=false}
   try{if(window.GMGORG&&GMGORG.reload)GMGORG.reload()}catch(e){}
   try{if(typeof load==='function')load()}catch(e){}
@@ -8583,15 +8775,15 @@ function enterApp(){
   injectUI();
 }
 async function boot2(){
-  var localRaw=localStorage.getItem('gmg_hr_v3'),localN=((gj('gmg_hr_v3',{})||{}).employees||[]).length;
-  var dirty=localStorage.getItem('gmg_cloud_dirty')==='1';
+  var localRaw=LST.getItem('gmg_hr_v3'),localN=((gj('gmg_hr_v3',{})||{}).employees||[]).length;
+  var dirty=LST.getItem('gmg_cloud_dirty')==='1';
   var res=await pullAll();
   if(dirty&&localRaw){
-    if(confirm('فيه تغييرات على الجهاز لسه ما اترفعتش للسحابة. تحب أرفعها قبل ما أكمّل؟')){localStorage.setItem('gmg_hr_v3',localRaw);try{load()}catch(e){};await push(true)}
+    if(confirm('فيه تغييرات على الجهاز لسه ما اترفعتش للسحابة. تحب أرفعها قبل ما أكمّل؟')){LST.setItem('gmg_hr_v3',localRaw);try{load()}catch(e){};await push(true)}
   }else if(res.employees===0&&localN>0&&localRaw){
-    if(confirm('السحابة لسه فاضية. تحب أرفع بيانات الجهاز ('+localN+' موظف) عليها دلوقتي؟')){localStorage.setItem('gmg_hr_v3',localRaw);try{load()}catch(e){};await push(true)}
+    if(confirm('السحابة لسه فاضية. تحب أرفع بيانات الجهاز ('+localN+' موظف) عليها دلوقتي؟')){LST.setItem('gmg_hr_v3',localRaw);try{load()}catch(e){};await push(true)}
   }
-  localStorage.removeItem('gmg_cloud_dirty');
+  LST.removeItem('gmg_cloud_dirty');
   enterApp();
 }
 function schedule(ms){
@@ -8601,8 +8793,8 @@ function schedule(ms){
 }
 
 /* ---------- الربط ---------- */
-var _set=localStorage.setItem.bind(localStorage);
-localStorage.setItem=function(k,v){_set(k,v);if(!C.suppress&&SYNC_KEYS[k]&&C.on){try{_set('gmg_cloud_dirty','1')}catch(e){};schedule(1200)}};
+var _set=LST.setItem.bind(localStorage);
+LST.setItem=function(k,v){_set(k,v);if(!C.suppress&&SYNC_KEYS[k]&&C.on){try{_set('gmg_cloud_dirty','1')}catch(e){};schedule(1200)}};
 window.addEventListener('online',function(){if(C.on)schedule(400)});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&C.on&&!C.pushing)push(false)});
 
@@ -8613,7 +8805,7 @@ setInterval(function(){
     if(s==='blocked'){C.on=false;C.profile=null;C.access=null;try{wipeLocal()}catch(e){};setSess(null);showGate('تم إيقاف هذا الحساب بواسطة مدير النظام.');}
   }).catch(function(){});
 },45000);
-C.push=push;C.pull=pullAll;C.fetchAll=fetchTable;C.keyOf=keyOf;C.signIn=signIn;C.signUp=signUp;C.signOut=function(){setSess(null);location.reload()};
+C.push=push;C.pull=pullAll;C.fetchAll=fetchTable;C.ensureMonth=ensureMonth;C.fetchMonth=fetchMonth;C.keyOf=keyOf;C.signIn=signIn;C.signUp=signUp;C.signOut=function(){setSess(null);location.reload()};
 C.gate=showGate;C.enter=enterApp;C.status_line=function(){return {on:C.on,lastPush:C.lastPush,lastErr:C.lastErr}};
 
 /* ---------- تسجيل الخروج من داخل النظام يرجع لصفحة الدخول السحابية ---------- */
@@ -8672,9 +8864,9 @@ var SECT={'إدارة الإنتاج':'القطاع الفني','إدارة ال
 'إدارة المخازن':'القطاع التجاري','إدارة الجودة':'قطاع الجودة','إدارة المالية':'القطاع المالي'};
 var ORDER=['القطاع الفني','القطاع الإداري','القطاع التجاري','قطاع الجودة','القطاع المالي'];
 var uid=function(p){return p+Date.now().toString(36)+Math.floor(Math.random()*900+100)};
-var O=window.GMGORG={tree:null,tab:-1,view:(function(){try{return localStorage.getItem('gmg_orgview')||'chart'}catch(e){return 'chart'}})(),collapsed:{},sector:'',zoom:(window.innerWidth<700?'fit':'100')};
+var O=window.GMGORG={tree:null,tab:-1,view:(function(){try{return LST.getItem('gmg_orgview')||'chart'}catch(e){return 'chart'}})(),collapsed:{},sector:'',zoom:(window.innerWidth<700?'fit':'100')};
 
-function snap(){try{return JSON.parse(localStorage.getItem('gmg_hr_v3')||'{}')||{}}catch(e){return{}}}
+function snap(){try{return JSON.parse(LST.getItem('gmg_hr_v3')||'{}')||{}}catch(e){return{}}}
 function loadTree(){var s=snap();if(s.orgTree&&Array.isArray(s.orgTree.sectors)){O.tree=s.orgTree;return O.tree}return null}
 function headOfDept(d){
   var cand=employees.filter(function(e){return e.dept===d&&/رئيس|مدير|مشرف|نائب|مسئول/.test(String(e.job||''))});
@@ -8714,7 +8906,7 @@ function derive(){
     return {mgmt:s.name,depts:depts};
   }):[];
   try{orgStruct=st}catch(e){}
-  try{localStorage.setItem('gmg_org',JSON.stringify(st))}catch(e){}
+  try{LST.setItem('gmg_org',JSON.stringify(st))}catch(e){}
 }
 function apply(){
   if(!O.tree)return 0;
@@ -8736,7 +8928,7 @@ function apply(){
 function saveOrg(){
   derive();apply();
   var s=snap();s.orgTree=O.tree;
-  try{localStorage.setItem('gmg_hr_v3',JSON.stringify(s))}catch(e){}
+  try{LST.setItem('gmg_hr_v3',JSON.stringify(s))}catch(e){}
   try{save()}catch(e){}
   try{render()}catch(e){}
 }
@@ -8961,7 +9153,7 @@ function chartHTML(){
 }
 function paint(){
   if(!O.tree)loadTree();
-  if(!O.tree||!O.tree.sectors||!O.tree.sectors.length){seed();derive();apply();try{var _s=snap();_s.orgTree=O.tree;localStorage.setItem('gmg_hr_v3',JSON.stringify(_s));save()}catch(e){}}
+  if(!O.tree||!O.tree.sectors||!O.tree.sectors.length){seed();derive();apply();try{var _s=snap();_s.orgTree=O.tree;LST.setItem('gmg_hr_v3',JSON.stringify(_s));save()}catch(e){}}
   else{derive();apply()}
   var rows='',nS=0,nM=0,nD=0,nJ=0,placed=0;
   var head=function(h){return h&&h.name?esc(h.name):'<span class="muted">—</span>'};
@@ -9039,7 +9231,7 @@ document.addEventListener('click',function(ev){
   else if(a.indexOf('org-zoom:')===0){O.zoom=a.slice(9);paint()}
   else if(a==='org-expand'){O.collapsed={};paint()}
   else if(a==='org-collapse'){O.collapsed={};O.tree.sectors.forEach(function(s){O.collapsed[s.id]=1;s.mgmts.forEach(function(m){O.collapsed[m.id]=1;m.depts.forEach(function(d){O.collapsed[d.id]=1})})});paint()}
-  else if(a.indexOf('org-view:')===0){O.view=a.slice(9);try{localStorage.setItem('gmg_orgview',O.view)}catch(e){};render()}
+  else if(a.indexOf('org-view:')===0){O.view=a.slice(9);try{LST.setItem('gmg_orgview',O.view)}catch(e){};render()}
   else if(a==='org-reseed'){if(confirm('إعادة بناء الشجرة من أقسام ووظائف الموظفين؟ الشجرة الحالية هتتستبدل.')){seed();saveOrg();toast('✅ اتعملت الشجرة من بيانات الموظفين')}}
   else if(a.indexOf('org-add:')===0){var p=a.split(':');var lv=p[1],pid=p[2];var f=find(lv==='mgmt'?'sector':lv==='dept'?'mgmt':'dept',pid);if(f)formFor(lv,null,f.node)}
   else if(a.indexOf('org-edit:')===0){var q=a.split(':');var g=find(q[1],q[2]);if(g)formFor(q[1],g.node,g.parent)}
@@ -9081,7 +9273,7 @@ window.GMGORG.paint=paint;window.GMGORG.reload=function(){O.tree=null;return loa
 })();
 
 </script>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* v35.9 — الطلبات والاعتمادات (إجازات / مأموريات / طلبات تعديل) */
 window.REQ=(function(){
   var esc=function(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})};
@@ -9200,7 +9392,7 @@ var P2OF={employees:'emp_edit',payroll:'pay_edit',settings:'settings_manage',org
 function cfg(){try{return GMGCLOUD.cfg}catch(e){return{}}}
 function sess(){try{return GMGCLOUD.getSess()}catch(e){return null}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function emps(){try{var S=JSON.parse(localStorage.getItem('gmg_hr_v3')||'{}');return (S.employees||[]).filter(function(e){return e&&e.c&&!e.out}).sort(function(a,b){return String(a.n||'').localeCompare(String(b.n||''),'ar')})}catch(e){return[]}}
+function emps(){try{var S=JSON.parse(LST.getItem('gmg_hr_v3')||'{}');return (S.employees||[]).filter(function(e){return e&&e.c&&!e.out}).sort(function(a,b){return String(a.n||'').localeCompare(String(b.n||''),'ar')})}catch(e){return[]}}
 
 function call(body){
   return new Promise(function(res,rej){
@@ -9293,7 +9485,7 @@ function open(){
 }
 
 function toggle(u){
-  var S=[];try{S=JSON.parse(localStorage.getItem('gmg_users')||'[]')}catch(e){}
+  var S=[];try{S=JSON.parse(LST.getItem('gmg_users')||'[]')}catch(e){}
   var rec=null;S.forEach(function(x){if(x&&x.u===u)rec=x});
   var disable=!(rec&&rec.active===false);
   if(!confirm(disable?('إيقاف حساب «'+u+'»؟\n\nمش هيقدر يقرأ ولا يكتب أي حاجة — من أول طلب بعد كده، من غير ما يعمل خروج.'):('تشغيل حساب «'+u+'»؟\n\nهيرجع يشتغل بصلاحياته.')))return;
@@ -9306,8 +9498,8 @@ function toggle(u){
 function del(u){
   if(!confirm('حذف حساب «'+u+'» نهائيًا؟\nهيتشال من الدخول ومن قائمة المستخدمين.'))return;
   if(!sess()){
-    var S=[];try{S=JSON.parse(localStorage.getItem('gmg_users')||'[]')}catch(e){}
-    S=S.filter(function(x){return x.u!==u});localStorage.setItem('gmg_users',JSON.stringify(S));location.reload();return;
+    var S=[];try{S=JSON.parse(LST.getItem('gmg_users')||'[]')}catch(e){}
+    S=S.filter(function(x){return x.u!==u});LST.setItem('gmg_users',JSON.stringify(S));location.reload();return;
   }
   call({action:'delete',id:u}).then(function(){alert('✅ اتحذف الحساب.');location.reload()}).catch(function(e){alert('تعذر الحذف: '+e.message)});
 }
@@ -9317,7 +9509,7 @@ window.GMGLOGIN={open:open,toggle:toggle,del:del,call:call};
 </script>
 
 
-<!-- ===== GMG V37 build e5f6a7 ===== -->
+<!-- ===== GMG V56 build: IndexedDB + payroll-on-demand + leaves paging ===== -->
 <style>
 /* ===== GMG V37 — لوحة القيادة المليانة ===== */
 body.scr-home #bkdue{display:none!important}
@@ -9710,7 +9902,7 @@ body.dk .chip{background:#191919;color:#ececec;border-color:#333}
 body.dk .chip.active{background:#26324f;color:#cfe0ff;border-color:#3b6df0}
 
 </style>
-<script>
+<script type="text/plain" data-gmgdefer="1">
 /* ===== GMG V37 — لوحة القيادة المليانة (نفس شكل المعتمد، بيانات حقيقية) ===== */
 (function(){
 'use strict';
@@ -10681,7 +10873,7 @@ function syncStruct(){
       });
       st.push({mgmt:s.name,depts:depts});
     });
-    if(st.length){try{orgStruct=st}catch(e){};try{localStorage.setItem('gmg_org',JSON.stringify(st))}catch(e){}}
+    if(st.length){try{orgStruct=st}catch(e){};try{LST.setItem('gmg_org',JSON.stringify(st))}catch(e){}}
   }catch(e){}
 }
 
