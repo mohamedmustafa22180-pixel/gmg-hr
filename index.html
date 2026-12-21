@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.1e';window.GMGBUILD='v601e';</script>
+<script>window.GMGVER='V60.1r';window.GMGBUILD='v601r';</script>
 <script id="gmgstore">
 /* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
 (function(){
@@ -1178,7 +1178,7 @@ function NEWACT(c){return c===11?button('＋ إضافة مؤثرات','eff-add',
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'@media print{@page{size:A4 landscape;margin:8mm}table{font-size:9px}th,td{padding:3px 5px!important}body.pm .app,body.pm .landing{display:none!important}body.pm #modal{display:block!important;position:static!important;background:#fff!important}body.pm .formactions{display:none}}'}));
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.grp){HG[b.dataset.grp]=HG[b.dataset.grp]===false;render();return}let a=b.dataset.action||'';
  if(a==='imp-eff'||a==='imp-pay'){IMP=a;$('xf').click()}else if(a==='to-pay')toPayroll();else if(a==='eff-add')effForm();else if(a.startsWith('eff-edit:'))effForm(a.slice(9));else if(a.startsWith('pay-edit:'))payForm(a.slice(9));else if(a.startsWith('payslip:'))slip(a.slice(8));else if(a.startsWith('pay-hide:')){HR.add(a.slice(9));render()}else if(a==='pay-showall'){HR.clear();render()}else if(a==='pen-add')penForm();else if(a.startsWith('pen-edit:'))penForm(pens.find(x=>x.id===a.slice(9)));else if(a.startsWith('pen-del:')){if(confirm('حذف الجزاء؟')){pens=pens.filter(x=>x.id!==a.slice(8));save();render()}}else if(a==='pen-imp'){let n=importPens();toast('✅ تم استيراد '+n+' جزاء من المؤثرات');render()}else if(a==='pw')passForm()});
-function render(){if(!session)return;let AT=allowedTabs();if(!AT.includes(current))current=AT[0]??0;const NT=notices();let foot=null;let title=TN(current);$('sectionTitle').textContent=title;$('sectionDesc').textContent=['متابعة تواريخ العقود وحالتها','إضافة وتعديل ملفات الموظفين الجدد والحاليين','متابعة حالة المستندات وأسمائها','إدارة المؤمن عليهم المرتبطين بملفات الموظفين','إضافة وتعديل وحذف الإجازات وإصدار التقارير','أرشيف المنتهية خدمتهم وأسباب الإنهاء وحالة تأميناتهم','كل التنبيهات من جميع الأقسام في مكان واحد','الإجازات الرسمية للمصنع أو الأقسام أو الأفراد','متابعة السلف وأقساطها الشهرية وألوان حالتها','بيانات الحسابات البنكية وصافي المرتبات للتحويل','إدارة المستخدمين وربطهم بالموظفين والأقسام ومنح الصلاحيات'][current]||DESC2[current];let actions='';if(current===1)actions=button('＋ إضافة موظف جديد','add-employee','btn')+IMP1_BTN('emp')+button('🔍 أسماء ملزوقة (عرض فقط)','glued-names','btn alt')+button('🔎 فحص جودة البيانات (قراءة فقط)','dq-check','btn alt');if(current===0)actions=IMP1_BTN('ctr');if(current===3)actions=button('＋ إضافة مؤمن عليه','add-insured','btn')+button('⚙️ إعدادات التأمينات','rates','btn gold')+IMP1_BTN('ins');if(current===7)actions=button('＋ إضافة إجازة رسمية','add-hol','btn');if(current===8)actions=button('＋ إضافة سلفة','add-loan','btn')+IMP1_BTN('loan');if(current===5)actions+=IMP1_BTN('term');if(current===7)actions+=IMP1_BTN('hol');if(current===9)actions+=IMP1_BTN('bank');actions+=button('🖨 طباعة','print','btn alt');if(current===4)actions=button('＋ إضافة إجازة جديدة','add-leave','btn')+button('تقرير إجازات موظف','leave-report','btn gold');if(current===2)actions=button('إدارة مستندات موظف','docs-select','btn')+IMP1_BTN('doc');if(current===10){actions=(session&&session.admin?button('🔑 حساب دخول جديد','add-login','btn gold'):'')+button('＋ إضافة مستخدم','add-user','btn');if(SRV&&session?.srv&&(session.admin||typeof hasPerm2==='function'&&hasPerm2('dept_manage')))actions+=button('🏛 الإدارات والأقسام','org-manage','btn gold');}if(current>10)actions=NEWACT(current);$('mainActions').innerHTML=actions+(current===10?'':button('📥 تصدير Excel','export','btn gold'));
+function render(){if(!session)return;let AT=allowedTabs();if(current!==-1&&!AT.includes(current))current=AT[0]??0;const NT=notices();let foot=null;let title=TN(current);$('sectionTitle').textContent=title;$('sectionDesc').textContent=['متابعة تواريخ العقود وحالتها','إضافة وتعديل ملفات الموظفين الجدد والحاليين','متابعة حالة المستندات وأسمائها','إدارة المؤمن عليهم المرتبطين بملفات الموظفين','إضافة وتعديل وحذف الإجازات وإصدار التقارير','أرشيف المنتهية خدمتهم وأسباب الإنهاء وحالة تأميناتهم','كل التنبيهات من جميع الأقسام في مكان واحد','الإجازات الرسمية للمصنع أو الأقسام أو الأفراد','متابعة السلف وأقساطها الشهرية وألوان حالتها','بيانات الحسابات البنكية وصافي المرتبات للتحويل','إدارة المستخدمين وربطهم بالموظفين والأقسام ومنح الصلاحيات'][current]||DESC2[current];let actions='';if(current===1)actions=button('＋ إضافة موظف جديد','add-employee','btn')+IMP1_BTN('emp')+button('🔍 أسماء ملزوقة (عرض فقط)','glued-names','btn alt')+button('🔎 فحص جودة البيانات (قراءة فقط)','dq-check','btn alt');if(current===0)actions=IMP1_BTN('ctr');if(current===3)actions=button('＋ إضافة مؤمن عليه','add-insured','btn')+button('⚙️ إعدادات التأمينات','rates','btn gold')+IMP1_BTN('ins');if(current===7)actions=button('＋ إضافة إجازة رسمية','add-hol','btn');if(current===8)actions=button('＋ إضافة سلفة','add-loan','btn')+IMP1_BTN('loan');if(current===5)actions+=IMP1_BTN('term');if(current===7)actions+=IMP1_BTN('hol');if(current===9)actions+=IMP1_BTN('bank');actions+=button('🖨 طباعة','print','btn alt');if(current===4)actions=button('＋ إضافة إجازة جديدة','add-leave','btn')+button('تقرير إجازات موظف','leave-report','btn gold');if(current===2)actions=button('إدارة مستندات موظف','docs-select','btn')+IMP1_BTN('doc');if(current===10){actions=(session&&session.admin?button('🔑 حساب دخول جديد','add-login','btn gold'):'')+button('＋ إضافة مستخدم','add-user','btn');if(SRV&&session?.srv&&(session.admin||typeof hasPerm2==='function'&&hasPerm2('dept_manage')))actions+=button('🏛 الإدارات والأقسام','org-manage','btn gold');}if(current>10)actions=NEWACT(current);$('mainActions').innerHTML=actions+(current===10?'':button('📥 تصدير Excel','export','btn gold'));
 $('tabs').innerHTML=tabs.map((t,i)=>AT.includes(i)?`<button class="tab ${i===current?'active':''}" data-tab="${i}">${TAB_EMO[i]} ${TN(i)}${i===6&&NT.length?`<span class="dot">${NT.length}</span>`:''}</button>`:'').join('');let rows=[],heads=[],chips=[];RC=[];const matched=(e)=>!search||GMG_V32.matchEmp(e,search);
 if(current===0){let L=employees.filter(matched).filter(e=>!filter||statusKey(e)===filter||e.cd===filter);heads=['الكود','الاسم','نوع العقد','بداية العقد','نهاية / التجديد','المتبقي بالأيام','عدد العقود','الحالة','إجراء'];rows=L.map(e=>{let s=status(e);return [e.c,e.n,e.cd,fmt(e.cst),fmt(e.cen),e.cen?days(e.cen,today):'—',contractsOf(e).length,badge(s[0],s[1]),button('📑 العقود والتجديدات','contracts:'+e.c,'btn small')+' '+button('تعديل','edit-employee:'+e.c,'btn alt small')]});kpis([['إجمالي الموظفين',employees.length],['عقود سارية',employees.filter(e=>statusKey(e)==='ساري').length],['تنتهي خلال 30 يومًا',employees.filter(e=>statusKey(e)==='ينتهي قريبًا').length],['عقود منتهية',employees.filter(e=>statusKey(e)==='منتهي').length]]);$('note').textContent='يمكن تعديل نوع العقد وتواريخه من زر تعديل بيانات الموظف. التواريخ تُعرض بصيغة يوم/شهر/سنة.';}
 if(current===1){let L=employees.filter(matched).filter(e=>!filter||(filter==='مستمر'?!e.out:!!e.out));heads=['الكود','الاسم','الوظيفة','القسم','القطاع','تاريخ التعيين','الأساسي','البدلات','الإجمالي','حالة الخدمة','إجراء'];rows=L.map(e=>[e.c,e.n,e.job,e.dept,e.sec,fmt(e.hire),num(e.bas),num((+e.al||0)+(+e.ex||0)),num((+e.bas||0)+(+e.al||0)+(+e.ex||0)),e.out?badge('غير مستمر'+(e.xr?' — '+e.xr:''),'bad'):badge('مستمر','ok'),button('تعديل','edit-employee:'+e.c,'btn alt small')]);let payroll=employees.reduce((s,e)=>s+(+e.bas||0)+(+e.al||0)+(+e.ex||0),0);kpis([['عدد الموظفين',employees.length],['إجمالي الأجور الشهرية',num(payroll)],['متوسط الأجر',num(payroll/(employees.length||1))],['عدد الأقسام',new Set(employees.map(e=>e.dept)).size]]);$('note').textContent='إضافة موظف جديد تنشئ ملف الموظف فقط، ولا تنشئ له إجازة تلقائيًا. تُضاف الإجازات لاحقًا من قسم الإجازات.';}
@@ -3242,6 +3242,8 @@ async function openModule(m,opts){opts=opts||{};
 /* دوال الفتح المستقلة المسماة */
 MODS.forEach(m=>{window[m.fn]=function(opts){return openModule(m,opts)}});
 window.GMG_NAV={MODS,GROUPS,openModule,openById:(id,o)=>MBY[id]?openModule(MBY[id],o):Promise.resolve(false),canOpen,modOfTab,registerModule(m){MODS.push(m);MBY[m.id]=m;window[m.fn]=function(o){return openModule(m,o)}},clearStage};
+/* V60.1f: الهيكل الوظيفي بقى شاشة لها تبويب خاص بها، مش بياخد مكان الرئيسية */
+try{window.GMG_NAV.registerModule({id:'org',tab:16,virtual:true,can:function(){try{return !!(typeof session!=='undefined'&&session&&(session.admin||(typeof hasPerm2==='function'&&hasPerm2('dept_manage'))))}catch(e){return false}},fn:'openOrgModule',name:'الهيكل الوظيفي',ic:'🏛',desc:'قطاع ← إدارة ← قسم ← موظف',kw:'الهيكل|الشجرة|org'})}catch(e){}
 /* V57: كشف درج الشاشات عشان زر «الشاشات» في الهيدر يفتحه من أي شاشة (وكان بيبقى ميت على الرئيسية) */
 try{var _om=openMenu;window.openMenu=function(){_om();try{var _d=document.querySelector('#modDrawer');if(_d)_d.removeAttribute('data-cur')}catch(e){}};window.closeMenu=closeMenu;window.ensureChrome=ensureChrome;window.GMG_NAV.openMenu=window.openMenu;window.GMG_NAV.closeMenu=closeMenu;window.GMG_NAV.ensureChrome=ensureChrome;}catch(e){}
 /* V57b: مفيش إنشاء مبكر للشريط — الشريط الفاضي على الرئيسية كان هيبان ككارت فاضي */
@@ -8812,7 +8814,7 @@ function enterApp(){
   try{if(window.ADMIN&&session.admin)ADMIN.u=session.u}catch(e){}
   hideGate();killBoot();
   try{var L=el('landing');if(L)L.style.display='none'}catch(e){}
-  try{if(typeof showApp==='function')showApp()}catch(e){console.warn(e)}
+  try{if(typeof showApp==='function'){try{current=-1}catch(e){}showApp()}}catch(e){console.warn(e)}
   try{render()}catch(e){}
   injectUI();
 }
@@ -8842,6 +8844,7 @@ function restorePreserved(i){
 async function boot2(){
   var localRaw=LST.getItem('gmg_hr_v3'),localN=((gj('gmg_hr_v3',{})||{}).employees||[]).length;
   var dirty=LST.getItem('gmg_cloud_dirty')==='1';
+  C.opening=true;
   if(dirty&&localRaw)preserveLocal(localRaw,localN);
   var res=await pullAll();
   if(res&&res.employees===0&&localN>0&&localRaw){
@@ -8850,12 +8853,17 @@ async function boot2(){
     try{C.lastErr='السحابة رجعت فاضية — بيانات الجهاز زي ما هي'}catch(e){}
   }
   try{LST.removeItem('gmg_cloud_dirty')}catch(e){}
+  /* V60.1f: بعد ما خدنا نسخة السحابة مفيش أي تعارض مستني قراره */
+  try{C.status='';C.lastErr='';chip()}catch(e){}
+  C.opening=false;
   enterApp();
   try{if(window.renderPres)window.renderPres()}catch(e){}
+  /* V60.1j: طبقة الشاشات بتتركب بعد الإقلاع، فبنعيد الرسم على الرئيسية بعد ما كل حاجة جاهزة */
+  setTimeout(function(){try{if(typeof session!=='undefined'&&session){current=-1;render()}}catch(e){}},700);
 }
 try{document.addEventListener('click',function(ev){var b=ev.target&&ev.target.closest?ev.target.closest('#setBtn'):null;if(!b)return;setTimeout(function(){try{if(window.renderPres)window.renderPres()}catch(e){}},60)},true)}catch(e){}
 function schedule(ms){
-  if(!C.on)return;
+  if(!C.on||C.opening)return;
   clearTimeout(C.timer);
   C.timer=setTimeout(function(){push(false)},ms||1200);
 }
@@ -9670,6 +9678,36 @@ body.scr-home .footer{display:none!important}
 #d37 .d37-strip .sp{flex:1}
 #d37 .d37-empty{color:#8a9a9e;font-size:12.5px;text-align:center;padding:18px 8px}
 @media(max-width:1180px){#d37{flex-direction:column;height:auto}#d37 .d37-side{width:auto;flex:0 0 auto;flex-direction:row;flex-wrap:wrap}#d37 .d37-row2,#d37 .d37-row3{grid-template-columns:1fr}}
+/* V60.1m: على الموبايل الشاشة الأولى هي لوحة التحكم، والقائمة من زر «الشاشات» */
+@media(max-width:700px){#d37 .d37-side{display:none}#d37 .d37-main{width:100%}header.top h2{font-size:15px;white-space:nowrap}header.top small{display:none}}
+/* V60.1o: تنسيق الموبايل — كارت في كل سطر، الدونات مربع، صفوف القرار فوق بعض */
+@media(max-width:480px){
+  #d37{padding-bottom:8px}
+  #d37 .d37-k4{grid-template-columns:1fr 1fr;gap:8px}
+  #d37 .d37-k{padding:8px 10px}
+  #d37 .d37-k .t{font-size:11px;white-space:normal;line-height:1.35}
+  #d37 .d37-k .v{font-size:19px}
+  #d37 .d37-k .m{white-space:normal;line-height:1.35}
+  #d37 .d37-row2,#d37 .d37-row3{grid-template-columns:1fr}
+  #d37 .d37-donut{flex-direction:column;align-items:center;gap:10px}
+  #d37 .d37-donut .d37-dsvg{width:132px;height:132px;flex:0 0 auto}
+  #d37 .d37-dlegend{width:100%}
+  #d37 .d37-dr{flex-wrap:wrap;row-gap:6px;padding:8px 2px;align-items:flex-start}
+  #d37 .d37-dr .n{order:1}
+  #d37 .d37-dr .tx{order:2;flex:1 1 100%;min-width:0}
+  #d37 .d37-dr .tx small{white-space:normal;overflow:visible;text-overflow:clip}
+  #d37 .d37-dr .go{order:3;flex:0 0 100%;margin-top:4px;text-align:center}
+  #d37{height:auto;min-height:0;overflow:visible;padding-bottom:132px}
+  #d37 .d37-main{gap:10px}
+  #d37 .d37-row2,#d37 .d37-row3{display:block;height:auto;overflow:visible;flex:none}
+  #d37 .d37-row2>*+*,#d37 .d37-row3>*+*{margin-top:10px}
+  #d37 .d37-card{height:auto;overflow:visible;flex:none}
+  #d37 .d37-cbody{overflow:visible;height:auto;min-height:0}
+  #d37 .d37-donut{min-height:0;height:auto}
+  #d37 .d37-donut .d37-dsvg{width:132px;height:132px;min-height:132px;max-height:none}
+  #d37 .d37-strip{flex-wrap:wrap;line-height:1.6;margin-bottom:58px}
+  #d37 .d37-afoot{margin-bottom:52px}
+}
 
 /* ===== GMG V37 — طلبات الوظائف ===== */
 #jr37{display:block;width:100%}
@@ -9947,6 +9985,13 @@ body.dk #d37 .d37-sr b,body.dk #d37 .d37-sr span,body.dk #d37 .d37-sfoot b{color
 body.dk #d37 .d37-sfoot small{color:#c8d1d6 !important}
 body.dk #d37 .d37-dlegend .nm,body.dk #d37 .d37-dlegend .v,body.dk #d37 .d37-dlegend .n,body.dk #d37 .d37-dlegend b,body.dk #d37 .d37-dlegend span{color:#e3e9ec !important}
 body.dk #d37 .d37-dr small{color:#c8d1d6 !important}
+body.dk #d37 .d37-dr .tx small{color:#c8d1d6 !important}
+body.dk #d37 .d37-dr .tx b{color:#ececec !important}
+body.dk #d37 .d37-sr .nm{color:#e6ecee !important}
+body.dk #d37 .d37-sr .pc{color:#aebcc2 !important}
+body.dk #d37 .d37-sfoot small{color:#aebcc2 !important}
+body.dk #d37 .d37-dfoot{color:#aebcc2 !important;border-top-color:#2f3438 !important}
+body.dk #d37 .d37-afoot .lnk{color:#7fd0de !important}
 body.dk #d37 .d37-k .t,body.dk #d37 .d37-k .m{color:#c1cace !important}
 body.dk .dialog input,body.dk .dialog select,body.dk .dialog textarea,body.dk .formfield input,body.dk .formfield select,body.dk .formfield textarea{border-color:#5a6570 !important;background:#161616 !important;color:#ececec !important}
 body.dk .dialog .formfield label{color:#c1cace !important}
@@ -10108,18 +10153,21 @@ function sectors(d){
   var mx=d.secs.length?d.secs[0].n:0;
   var avg=Math.round(tot/(d.secs.length||1));
   var rows=d.secs.map(function(s){
-    return '<div class="d37-sr"><span class="nm">'+E(s.name)+'</span><span class="bw"><i style="width:'+(s.n/(mx||1)*100)+'%"></i></span><b>'+N(s.n)+'</b><span class="pc">'+P(s.n,tot)+'%</span></div>';
+    return '<div class="d37-sr" style="display:flex;flex-direction:row;align-items:center;gap:8px;width:100%"><span class="nm" style="flex:0 0 110px;width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start">'+E(s.name)+'</span><span class="bw" style="flex:1 1 auto;min-width:40px;height:9px;border-radius:6px;background:#f3efe2;overflow:hidden"><i style="display:block;height:100%;background:linear-gradient(90deg,#0e6b7a,#1c8a9c);border-radius:6px;width:'+(s.n/(mx||1)*100)+'%"></i></span><b style="flex:0 0 28px;min-width:28px;text-align:end">'+N(s.n)+'</b><span class="pc" style="flex:0 0 40px;min-width:40px;text-align:end">'+P(s.n,tot)+'%</span></div>';
   }).join('');
+  rows='<div style="display:flex;flex-direction:column;gap:4px;width:100%">'+rows+'</div>';
   return rows+'<div class="d37-sfoot"><div><small>أكبر قطاع</small><b>'+(d.secs.length?E(d.secs[0].name):'—')+' · '+N(mx)+'</b></div><div><small>متوسط القطاع</small><b>'+N(avg)+'</b></div><div><small>الإجمالي</small><b>'+N(tot)+'</b></div></div>';
 }
 
+var ACTN={create:'إضافة',update:'تعديل',delete:'حذف',import:'استيراد',login:'دخول',login_failed:'دخول فاشل',logout:'خروج',restore:'استعادة',backup:'نسخة احتياطية',permissions_change:'تغيير صلاحيات',password_change:'تغيير كلمة مرور',approve:'اعتماد',reject:'رفض',org_change:'ربط تنظيمي',user_create:'إنشاء مستخدم',user_edit:'تعديل مستخدم',user_delete:'حذف مستخدم',balance_adjust:'تسوية رصيد'};
+function actLabel(a){var k=String(a||'').toLowerCase();return ACTN[k]||(a?String(a):'حركة')}
 function activity(rows){
   if(rows===null)return '<div class="d37-empty">لا توجد صلاحية لعرض سجل الحركة</div>';
   if(!rows.length)return '<div class="d37-empty">لا حركة مسجّلة بعد</div>';
   var h=rows.map(function(r){
     var col=/حذف|رفض/.test(r.action||'')?'#c0392b':/اعتماد|قبول/.test(r.action||'')?'#1c7a4a':'#0e6b7a';
     var who=r.actor||'';var d=r.ts?new Date(r.ts):null;
-    return '<div class="d37-ar"><span class="dt" style="background:'+col+'"></span><div class="tx"><b>'+E(r.action||'حركة')+'</b><small>'+E(who)+(d?' · '+fmtT(d):'')+'</small></div></div>';
+    return '<div class="d37-ar"><span class="dt" style="background:'+col+'"></span><div class="tx"><b>'+E(actLabel(r.action))+'</b><small>'+E(who)+(d?' · '+fmtT(d):'')+'</small></div></div>';
   }).join('');
   return h+'<div class="d37-afoot"><button type="button" class="lnk" data-d37go="audit">عرض السجل الكامل ←</button></div>';
 }
@@ -10163,7 +10211,7 @@ function paint(){
       +'<section class="d37-card"><h3>توزيع العاملين على القطاعات</h3><div class="d37-cbody">'+sectors(d)+'</div></section>'
       +'<section class="d37-card"><h3>آخر الحركة</h3><div class="d37-cbody">'+activity(ACT===undefined?[]:ACT)+'</div></section>'
       +'</div>';
-    h+='<div class="d37-strip"><span class="dot"></span> البيانات محدّثة · آخر مزامنة '+fmtT(new Date())+' <span class="sep">·</span> موظف '+N(d.act.length)+' <span class="sep">·</span> عقد '+N((employees||[]).reduce(function(s,e){return s+((e.contracts||[]).length||1)},0))+' <span class="sep">·</span> طلبات وظائف '+(pendingJobs?N(pendingJobs.total):'0')+' <span class="sp"></span> GMG HR · '+E((typeof APPVER!=='undefined')?APPVER:'')+'</div>';
+    h+='<div class="d37-strip"><span class="dot"></span> البيانات محدّثة · آخر مزامنة '+fmtT(new Date())+' <span class="sep">·</span> نشط '+N(d.act.length)+' <span class="sep">·</span> إجمالي '+N((employees||[]).length)+' <span class="sep">·</span> عقد '+N((employees||[]).reduce(function(s,e){return s+((e.contracts||[]).length||1)},0))+' <span class="sep">·</span> طلبات وظائف '+(pendingJobs?N(pendingJobs.total):'0')+' <span class="sp"></span> GMG HR · '+E((typeof APPVER!=='undefined')?APPVER:'')+'</div>';
     h+='</div>';
     host.style.display='';
     host.innerHTML=h;
