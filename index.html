@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.7';window.GMGBUILD='v60g';</script>
+<script>window.GMGVER='V60.8';window.GMGBUILD='v60h';</script>
 <script id="gmgstore">
 /* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
 (function(){
@@ -8704,7 +8704,7 @@ function chip(){
     var top=document.querySelector('header.top');
     if(top){n=document.createElement('span');n.id='syncNote';n.className='syncnote';var nb=el('navBack');if(nb&&nb.parentNode===top)top.insertBefore(n,nb.nextSibling);else top.appendChild(n)}
   }
-  if(n){n.textContent=showNote?('☁️ السحابة: '+st.txt):'';n.className='syncnote '+(st.tone==='bad'?'bad':'off');n.style.display=showNote?'inline-flex':'none'}
+  if(n){n.textContent=showNote?('☁️ السحابة: '+st.txt+(st.tone==='bad'&&C.lastErr?(' — '+String(C.lastErr).slice(0,140)):'')):'';n.className='syncnote '+(st.tone==='bad'?'bad':'off');n.style.display=showNote?'inline-flex':'none'}
 }
 try{window.chip=chip;window.cgState=cgState}catch(e){}
 function panel(){
@@ -8827,43 +8827,28 @@ function loadNote(on){
     setTimeout(tick,250);
   })();
 }
-function lockEdit(on){
-  try{
-    var a=el('app');if(!a)return;
-    if(on){a.style.pointerEvents='none';clearTimeout(window.__lockT);window.__lockT=setTimeout(function(){lockEdit(false)},12000)}
-    else{a.style.pointerEvents='';clearTimeout(window.__lockT)}
-  }catch(e){}
-}
 async function loadData(hadCache){
   loadNote(true);
-  if(hadCache)lockEdit(true);
   if(!hadCache){try{var _m=el('cg-msg');if(_m)_m.textContent='جاري تحميل البيانات...'}catch(e){}}
   var res=null;
   try{res=await pullAll()}
   catch(e){C.lastErr=(e&&(e.message||String(e)))||'تعذر تحميل البيانات'}
-  try{if(typeof render==='function')render()}catch(e){}
+  /* V60.8: بعد ما البيانات توصل بنروح للرئيسية بالمسار بتاع التطبيق نفسه */
+  try{if(window.GMG_NAV&&GMG_NAV.openById)await GMG_NAV.openById('home');else if(typeof render==='function')render()}catch(e){try{if(typeof render==='function')render()}catch(e2){}}
   try{chip()}catch(e){}
-  lockEdit(false);
   loadNote(false);
   if(!hadCache)enterApp();
   return res;
 }
 async function boot2(res){
   var localRaw=LST.getItem('gmg_hr_v3'),localN=((gj('gmg_hr_v3',{})||{}).employees||[]).length;
-  var dirty=LST.getItem('gmg_cloud_dirty')==='1';
-  var editAt=LST.getItem('gmg_edit_at');
-  /* V60.7: نسخة جهاز قديمة مش تعارض. بنسأل بس لو فيه تعديل حقيقي من المستخدم لسه ما اترفعش */
-  if(dirty&&editAt&&localRaw){
-    var _d1=String(editAt),_d2='';
-    try{_d1=new Date(editAt).toLocaleString('ar-EG',{hour12:false})}catch(e){}
-    try{_d2=new Date().toLocaleString('ar-EG',{hour12:false})}catch(e){}
-    if(confirm('فيه تعديلات انت عملتها على الجهاز يوم '+_d1+' ولسه ما اترفعتش للسحابة، والنسخة السحابية اللي قدامي دلوقتي ('+_d2+') مختلفة عنها. تحب أرفع تعديلات الجهاز وأستبدل السحابة بيها؟')){LST.setItem('gmg_hr_v3',localRaw);try{load()}catch(e){};await push(true)}
-  }else if(dirty&&localRaw){
-    try{LST.removeItem('gmg_edit_at')}catch(e){}
-  }else if(res&&res.employees===0&&localN>0&&localRaw){
-    if(confirm('السحابة لسه فاضية. تحب أرفع بيانات الجهاز ('+localN+' موظف) عليها دلوقتي؟')){LST.setItem('gmg_hr_v3',localRaw);try{load()}catch(e){};await push(true)}
+  /* V60.8: مفيش أي سؤال عند الفتح — السحابة هي المرجع. الحالة الوحيدة اللي بنحمي فيها الجهاز: لو السحابة رجعت فاضية */
+  if(res&&res.employees===0&&localN>0&&localRaw){
+    try{C.suppress=true;LST.setItem('gmg_hr_v3',localRaw);load()}catch(e){}
+    finally{C.suppress=false}
+    try{C.lastErr='السحابة رجعت فاضية — بيانات الجهاز ('+localN+' موظف) زي ما هي، ومفيش حاجة اترفعت'}catch(e){}
   }
-  LST.removeItem('gmg_cloud_dirty');
+  try{LST.removeItem('gmg_cloud_dirty');LST.removeItem('gmg_edit_at')}catch(e){}
 }
 function schedule(ms){
   if(!C.on)return;
