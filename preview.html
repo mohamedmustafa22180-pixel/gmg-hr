@@ -2,9 +2,9 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.1z';window.GMGBUILD='v601z';</script>
-<script id="pvwshim">
-/* ===== V60.1x — عزل تخزين نسخة المعاينة (preview) عن نسخة الإنتاج ===== */
+<script>window.GMGVER='V60.2a';window.GMGBUILD='v602a';</script>
+<script id="pvwshim2">
+/* ===== V60.2a — عزل تخزين المعاينة + نسخ أولي لمرة واحدة ===== */
 (function(){
 'use strict';
 var isPreview=/\/preview\.html$/i.test(location.pathname);
@@ -12,29 +12,68 @@ if(!isPreview){
   try{console.error('[GMG] preview storage shim loaded outside preview.html — INACTIVE. It must never be shipped in production.')}catch(e){}
   return;
 }
-var PFX='pvw_', DBNAME='gmg_db_pvw', SRC='gmg_db', ST={idb:0,ls:0,err:''};
-try{
-  var IO=IDBFactory.prototype, _open=IO.open, _del=IO.deleteDatabase;
-  IO.open=function(name){return _open.call(this,String(name)===SRC?DBNAME:name)};
-  if(_del)IO.deleteDatabase=function(name){return _del.call(this,String(name)===SRC?DBNAME:name)};
-  ST.idb=1;
-}catch(e){ST.err+='idb:'+e.message+';'}
-try{
-  var SP=window.Storage.prototype, LS=window.localStorage;
-  var _g=SP.getItem,_s=SP.setItem,_r=SP.removeItem,_k=SP.key,_c=SP.clear;
-  var isLS=function(t){return t===LS};
-  var pre=function(x){return PFX+String(x)};
-  var rawLen=function(t){var n=0;while(_k.call(t,n)!=null)n++;return n};
-  var pkeys=function(t){var o=[],n=rawLen(t);for(var i=0;i<n;i++){var kk=_k.call(t,i);if(kk&&kk.indexOf(PFX)===0)o.push(kk)}return o};
-  SP.getItem=function(x){return isLS(this)?_g.call(this,pre(x)):_g.call(this,x)};
-  SP.setItem=function(x,v){return isLS(this)?_s.call(this,pre(x),v):_s.call(this,x,v)};
-  SP.removeItem=function(x){return isLS(this)?_r.call(this,pre(x)):_r.call(this,x)};
-  SP.key=function(i){if(!isLS(this))return _k.call(this,i);var ks=pkeys(this);return i<ks.length?ks[i].slice(PFX.length):null};
-  SP.clear=function(){if(!isLS(this))return _c.call(this);var t=this;pkeys(t).forEach(function(kk){_r.call(t,kk)})};
-  try{Object.defineProperty(SP,'length',{get:function(){return isLS(this)?pkeys(this).length:rawLen(this)},configurable:true})}catch(e){ST.err+='len:'+e.message+';'}
-  ST.ls=1;
-}catch(e){ST.err+='ls:'+e.message+';'}
-try{window.__GMG_PREVIEW_STORAGE__={prefix:PFX,db:DBNAME,path:location.pathname,idb:ST.idb,ls:ST.ls,err:ST.err}}catch(e){}
+var PFX='pvw_', DBNAME='gmg_db_pvw', SRC='gmg_db', SEEDKEY='pvw_gmg_preview_seed';
+var SP=window.Storage.prototype, LS=window.localStorage;
+var _g=SP.getItem,_s=SP.setItem,_r=SP.removeItem,_k=SP.key,_c=SP.clear;
+var rawGet=function(k){return _g.call(LS,k)};
+var rawSet=function(k,v){return _s.call(LS,k,v)};
+var rawLen=function(){var n=0;while(_k.call(LS,n)!=null)n++;return n};
+var rawKeys=function(){var o=[],n=rawLen();for(var i=0;i<n;i++){var kk=_k.call(LS,i);if(kk!=null)o.push(kk)}return o};
+var IO=window.IDBFactory.prototype, ORIG_OPEN=IO.open, ORIG_DEL=IO.deleteDatabase;
+function openDb(name,ver){return new Promise(function(res,rej){var r=ORIG_OPEN.call(indexedDB,name,ver||1);r.onupgradeneeded=function(){try{r.result.createObjectStore('kv')}catch(e){}};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error||new Error('idb'))}})};
+function readAll(db){return new Promise(function(res,rej){try{var o={},t=db.transaction('kv','readonly'),st=t.objectStore('kv'),cur=st.openCursor();cur.onsuccess=function(){var c=cur.result;if(!c)return res(o);o[c.key]=c.value;c.continue()};t.onerror=function(){rej(t.error)}}catch(e){rej(e)}})};
+function writeAll(db,data){return new Promise(function(res,rej){try{var t=db.transaction('kv','readwrite'),st=t.objectStore('kv');Object.keys(data).forEach(function(k){st.put(data[k],k)});t.oncomplete=function(){res(1)};t.onerror=function(){rej(t.error)};t.onabort=function(){rej(t.error)}}catch(e){rej(e)}})};
+function cover(txt){var d=document.createElement('div');d.id='pvwSeedCover';d.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#0b2b30;color:#e4c98f;display:flex;align-items:center;justify-content:center;font:600 16px Tajawal,Arial;direction:rtl';d.textContent=txt;document.body?document.body.appendChild(d):document.documentElement.appendChild(d);return d}
+async function seed(){
+  if(rawGet(SEEDKEY)==='done')return false;
+  var keys=rawKeys();
+  /* نسيب مساحة المعاينة لو فيها بيانات حقيقية، مش مجرد مفاتيح تشغيل تلقائية */
+  var DATAKEYS=[PFX+'gmg_users',PFX+'gmg_hr_v3',PFX+'gmg_org'];
+  var hasPvw=keys.some(function(k){return DATAKEYS.indexOf(k)>=0});
+  var liveData={},pvwHas=false;
+  try{var ldb=await openDb(SRC,1);liveData=await readAll(ldb);ldb.close()}catch(e){}
+  try{var pdb=await openDb(DBNAME,1);var pd=await readAll(pdb);pvwHas=Object.keys(pd).length>0;pdb.close()}catch(e){}
+  if(hasPvw||pvwHas){rawSet(SEEDKEY,'done');return false}
+  keys.forEach(function(k){if(k.indexOf(PFX)!==0)rawSet(PFX+k,rawGet(k))});
+  try{var t=await openDb(DBNAME,1);await writeAll(t,liveData);t.close()}catch(e){}
+  rawSet(SEEDKEY,'done');
+  try{window.__GMG_SEEDED={keys:keys.length,idb:Object.keys(liveData).length}}catch(e){}
+  return true;
+}
+var seeding=false;
+function boot(){
+  if(rawGet(SEEDKEY)==='done')return install();
+  if(seeding)return;seeding=true;
+  var cov=cover('جاري تجهيز نسخة المعاينة على هذا الجهاز…');
+  seed().then(function(did){
+    if(did){location.reload();return}
+    try{if(cov&&cov.parentNode)cov.parentNode.removeChild(cov)}catch(e){}
+    install();
+  }).catch(function(e){
+    try{if(cov&&cov.parentNode)cov.parentNode.removeChild(cov)}catch(x){}
+    try{rawSet(SEEDKEY,'done')}catch(x){}
+    install();
+  });
+}
+function install(){
+  try{
+    IO.open=function(name){return ORIG_OPEN.call(this,String(name)===SRC?DBNAME:name)};
+    if(ORIG_DEL)IO.deleteDatabase=function(name){return ORIG_DEL.call(this,String(name)===SRC?DBNAME:name)};
+  }catch(e){}
+  try{
+    var isLS=function(t){return t===LS};
+    var pre=function(x){return PFX+String(x)};
+    var pkeys=function(t){var o=[],n=0;while(_k.call(t,n)!=null){var kk=_k.call(t,n);if(kk&&kk.indexOf(PFX)===0)o.push(kk);n++}return o};
+    SP.getItem=function(x){return isLS(this)?_g.call(this,pre(x)):_g.call(this,x)};
+    SP.setItem=function(x,v){return isLS(this)?_s.call(this,pre(x),v):_s.call(this,x,v)};
+    SP.removeItem=function(x){return isLS(this)?_r.call(this,pre(x)):_r.call(this,x)};
+    SP.key=function(i){if(!isLS(this))return _k.call(this,i);var ks=pkeys(this);return i<ks.length?ks[i].slice(PFX.length):null};
+    SP.clear=function(){if(!isLS(this))return _c.call(this);var t=this;pkeys(t).forEach(function(kk){_r.call(t,kk)})};
+    try{Object.defineProperty(SP,'length',{get:function(){return isLS(this)?pkeys(this).length:(function(){var n=0;while(_k.call(LS,n)!=null)n++;return n})()},configurable:true})}catch(e){}
+  }catch(e){}
+  try{window.__GMG_PREVIEW_STORAGE__={prefix:PFX,db:DBNAME,path:location.pathname,seedKey:SEEDKEY,seeded:(rawGet(SEEDKEY)==='done')}}catch(e){}
+}
+boot();
 })();
 
 </script>
