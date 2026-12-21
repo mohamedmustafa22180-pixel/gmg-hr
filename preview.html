@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.1i';window.GMGBUILD='v601i';</script>
+<script>window.GMGVER='V60.1j';window.GMGBUILD='v601j';</script>
 <script id="gmgstore">
 /* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
 (function(){
@@ -8858,6 +8858,8 @@ async function boot2(){
   C.opening=false;
   enterApp();
   try{if(window.renderPres)window.renderPres()}catch(e){}
+  /* V60.1j: طبقة الشاشات بتتركب بعد الإقلاع، فبنعيد الرسم على الرئيسية بعد ما كل حاجة جاهزة */
+  setTimeout(function(){try{if(typeof session!=='undefined'&&session){current=HOMEID;render()}}catch(e){}},700);
 }
 try{document.addEventListener('click',function(ev){var b=ev.target&&ev.target.closest?ev.target.closest('#setBtn'):null;if(!b)return;setTimeout(function(){try{if(window.renderPres)window.renderPres()}catch(e){}},60)},true)}catch(e){}
 function schedule(ms){
