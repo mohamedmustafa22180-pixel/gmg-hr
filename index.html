@@ -8634,7 +8634,7 @@ async function pullAll(){
   C.prog=null;chip();
   var D={};names.forEach(function(n,i){D[n]=res[i]||[]});
   D.audit_log=[];
-  try{D.audit_log=(await rest('GET','audit_log?select=*&order=ts.desc&limit=1500'))||[]}catch(e){D.audit_log=[]}
+  try{D.audit_log=(await rest('GET','audit_log?select=id,ts,actor,action&order=ts.desc&limit=200'))||[]}catch(e){D.audit_log=[]}
   names.forEach(function(n,i){var vt=(n==='employees_public')?'employees':n,m={};D[n].forEach(function(r){m[keyOf(vt,r)]=r.version});C.ver[vt]=m});
   var S=gj('gmg_hr_v3',{})||{};
   S.employees=(D.employees||D.employees_public||[]).map(rowEmp);
