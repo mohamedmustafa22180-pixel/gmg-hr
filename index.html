@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
+<script>window.GMGVER='V60';window.GMGBUILD='b70c41';</script>
 <script id="gmgstore">
 /* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
 (function(){
@@ -491,11 +492,11 @@ body.dk .sk18{background:#26303e}
 /* drawer-rtl-fix: في RTL قاعدة html[dir=rtl] كانت أقوى من #modDrawer.open فالقائمة تفتح خارج الشاشة */
 html[dir=rtl] #modDrawer.open{transform:none;visibility:visible}
 </style>
-<!-- GMG V59 drawer-fix e9f0a1 -->
-</head><body data-gmg-build="e9f0a1">
+<!-- GMG V60 signout-wipe b70c41 -->
+</head><body data-gmg-build="b70c41">
 <section class="landing" id="landing"><div class="welcome" id="card"><svg class="logo" viewBox="0 0 120 120" role="img" aria-label="GMG"><rect class="a m1" x="4" y="4" width="112" height="112" rx="34" fill="#0E3B43" stroke="#C8A15A" stroke-width="4"/><circle class="a rip" cx="60" cy="60" r="28" fill="none" stroke="#C8A15A" stroke-width="2"/><g class="breathe"><circle class="a m2" cx="60" cy="60" r="28" fill="none" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round" stroke-dasharray="132 44"/><line class="a m3" x1="62" y1="60" x2="88" y2="60" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round"/></g><g class="orb"><circle class="a m4" cx="60" cy="20" r="6" fill="#C8A15A"/></g></svg><div class="brand"><span class="l l1">G</span><span class="l l2">M</span><span class="l l3">G</span></div><h1 class="a2">إدارة الموارد البشرية</h1><div class="sub a3"><span id="typed"></span><i class="caret"></i></div><div class="pills a4" id="pills"></div><form class="login a5" id="loginForm" autocomplete="off"><input id="lu" placeholder="👤 اسم المستخدم"><input id="lp" type="password" placeholder="🔒 كلمة المرور"><div class="lerr" id="lerr"></div><button class="enter" id="enterHR" type="submit">تسجيل الدخول <span class="ar">←</span></button></form><div class="signature a6">مع تحيات <b>Mohamed Mustafa Helmy</b></div></div></section>
 <div class="app" id="app"><header class="top"><svg class="logo" viewBox="0 0 120 120" aria-label="GMG"><rect x="4" y="4" width="112" height="112" rx="34" fill="#0E3B43" stroke="#C8A15A" stroke-width="4"/><circle cx="60" cy="60" r="28" fill="none" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round" stroke-dasharray="132 44"/><line x1="62" y1="60" x2="88" y2="60" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round"/><circle cx="60" cy="20" r="6" fill="#C8A15A"/></svg><div><h2>GMG | الموارد البشرية</h2><small>لوحة التحكم وإدارة بيانات العاملين · إعداد: Mohamed Mustafa Helmy · <b>النسخة V37.0</b></small></div><span class="spacer"></span><span class="who" id="who"></span><button id="homeBtn">🚪 تسجيل الخروج</button></header>
-<main class="shell"><div class="hero"><div><h1 id="sectionTitle">لوحة التحكم</h1><p id="sectionDesc">إدارة ومتابعة بيانات الموارد البشرية</p></div><div class="actions" id="mainActions"></div></div><nav class="tabs" id="tabs"></nav><div class="kpis" id="kpis"></div><div id="extra"></div><div class="toolbar"><input class="field" id="search" type="search" placeholder="ابحث بالكود أو الاسم أو الرقم أو التاريخ"><div class="chips" id="chips"></div></div><div class="table-wrap"><table id="table"></table></div><p class="note" id="note"></p><div class="footer">GMG HR Management System · V56.0 · Mohamed Mustafa Helmy</div></main></div>
+<main class="shell"><div class="hero"><div><h1 id="sectionTitle">لوحة التحكم</h1><p id="sectionDesc">إدارة ومتابعة بيانات الموارد البشرية</p></div><div class="actions" id="mainActions"></div></div><nav class="tabs" id="tabs"></nav><div class="kpis" id="kpis"></div><div id="extra"></div><div class="toolbar"><input class="field" id="search" type="search" placeholder="ابحث بالكود أو الاسم أو الرقم أو التاريخ"><div class="chips" id="chips"></div></div><div class="table-wrap"><table id="table"></table></div><p class="note" id="note"></p><div class="footer">GMG HR Management System · <span id="verFoot">V60</span> · Mohamed Mustafa Helmy</div></main></div>
 <div class="modal" id="modal"><div class="dialog"><h3 id="modalTitle"></h3><form id="editor"><div class="formgrid" id="formFields"></div><div class="formactions"><button class="btn" type="submit">حفظ البيانات</button><button class="btn alt" type="button" id="cancelModal">إلغاء</button></div></form></div></div>
 <script type="text/plain" data-gmgdefer="1">
 /* ===== GMG-HR v16 — insurance.js — التأمينات: محرك الاحتساب والإعدادات والواجهة ===== */
@@ -5441,7 +5442,7 @@ try{window.IMP1={open:IMP1_open,check:IMP1_check,prev:IMP1_prev,apply:IMP1_apply
    استرجاع لمدير النظام بس بتحقق من الـchecksum، وزر «تحقق من النسخة». */
 (function(){
 'use strict';
-var SCHEMA=1, APPVER='V37.0', FMT=2, KEYNAME='__gmg_backup';
+var SCHEMA=1, APPVER=(window.GMGVER||'V60'), FMT=2, KEYNAME='__gmg_backup';
 var LABELS={
  gmg_hr_v3:'بيانات النظام الأساسية',
  gmg_addon_v1:'الأرصدة الافتتاحية والمخزن القديم',
@@ -7865,7 +7866,8 @@ try{var _rd=render;render=function(){var r=_rd.apply(this,arguments);try{usersUI
 try{
  var d=document.createElement('div');
  d.style.cssText='position:fixed;bottom:8px;left:12px;font-size:11px;opacity:.55;direction:ltr;font-family:monospace';
- d.textContent='V37.0';
+ d.textContent=(window.GMGVER||'')+(window.GMGBUILD?' · '+window.GMGBUILD:'');
+ var _vf=document.getElementById('verFoot');if(_vf)_vf.textContent=(window.GMGVER||'')+(window.GMGBUILD?' · build '+window.GMGBUILD:'');
  document.body.appendChild(d);
  /* V44b: الشارة تظهر على شاشة الدخول بس — بعد الدخول بتختفي عشان ما تزحمش زر «الطلبات» */
  var _badgeUpd=function(){var a=document.querySelector('.app');var shown=!!(a&&a.classList.contains('show'));d.style.display=shown?'none':'block'};
@@ -7905,7 +7907,7 @@ function open(title,html){
  closeOv();
  var d=document.createElement('div');d.id=OVID;d.className='grv-ov';
  d.innerHTML='<div class="grv-panel" role="dialog" aria-modal="true">'
-  +'<div class="grv-head"><h3>'+title+'</h3><span class="grv-ver">V37.0 · قراءة فقط</span>'
+  +'<div class="grv-head"><h3>'+title+'</h3><span class="grv-ver">'+window.GMGVER+' · قراءة فقط</span>'
   +'<button type="button" class="grv-x" data-action="grv-close" aria-label="إغلاق">×</button></div>'
   +'<div class="grv-body" id="grvBody">'+html+'</div></div>';
  document.body.appendChild(d);
@@ -8234,7 +8236,7 @@ var css=''
 +'@media print{body.grvp>*{display:none!important}body.grvp #grvOV{position:static!important;display:block!important;background:#fff!important;padding:0!important}body.grvp .grv-panel{max-height:none!important;box-shadow:none!important;border:0!important;width:100%!important}body.grvp .grv-x{display:none!important}body.grvp .grv-body{overflow:visible!important}}';
 try{var st=document.createElement('style');st.id='grvCss';st.textContent=css;document.head.appendChild(st)}catch(e){}
 
-window.GMGRev={review:function(){return review('all')},health:health,flow:flow,version:'V37.0'};
+window.GMGRev={review:function(){return review('all')},health:health,flow:flow,version:(window.GMGVER||'V60')};
 })();
 
 </script>
@@ -8281,7 +8283,27 @@ var ALL_TABLES=['employees','contracts','leaves','loans','holidays','pensions','
 async function loadAccess(){try{C.access=await rest('POST','rpc/my_access',{})}catch(e){C.access=null}return C.access}
 function writeTables(){return (C.access&&Array.isArray(C.access.write_tables))?C.access.write_tables:ALL_TABLES}
 function empRelation(){return (!C.access||C.access.sees_money)?'employees':'employees_public'}
-function wipeLocal(){['gmg_hr_v3','gmg_users','gmg_org','gmg_addon_v1','gmg_audit'].forEach(function(k){try{LST.removeItem(k)}catch(e){}})}
+async function wipeLocal(){
+  var keep={gmg_theme:1,gmg_lg:1,gmg_snd:1,gmg_nav18:1},saved={};
+  try{Object.keys(keep).forEach(function(k){var v=LST.getItem(k);if(v!==null)saved[k]=v})}catch(e){}
+  try{for(var i=LST.length-1;i>=0;i--){var k=LST.key(i);if(k!=null){try{LST.removeItem(k)}catch(e){}}}}catch(e){}
+  try{for(var j=localStorage.length-1;j>=0;j--){var lk=localStorage.key(j);if(lk!=null&&lk.indexOf('gmg_')===0){try{localStorage.removeItem(lk)}catch(e){}}}}catch(e){}
+  try{sessionStorage.clear()}catch(e){}
+  try{if(window.caches&&caches.keys){var ks=await caches.keys();for(var n=0;n<ks.length;n++){await caches.delete(ks[n])}}}catch(e){}
+  try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){var rs=await navigator.serviceWorker.getRegistrations();for(var m=0;m<rs.length;m++){await rs[m].unregister()}}}catch(e){}
+  await new Promise(function(done){
+    var fin=false,go=function(){if(!fin){fin=true;done()}};
+    try{
+      var rq=indexedDB.open('gmg_db');
+      rq.onsuccess=function(){var db=rq.result;
+        try{var t=db.transaction('kv','readwrite');t.objectStore('kv').clear();
+          t.oncomplete=function(){db.close();go()};t.onerror=function(){db.close();go()};t.onabort=function(){db.close();go()};}
+        catch(e){db.close();go()}};
+      rq.onerror=go;rq.onblocked=go;setTimeout(go,2500);
+    }catch(e){go()}
+  });
+  try{Object.keys(saved).forEach(function(k){try{LST.setItem(k,saved[k])}catch(e){}})}catch(e){}
+}
 
 /* ---------- تحويل بيانات النظام إلى صفوف الجداول ---------- */
 function dstr(v){return (typeof v==='string'&&/^\d{4}-\d{2}-\d{2}/.test(v))?v.slice(0,10):null}
@@ -8686,7 +8708,7 @@ function panel(){
   p.style.display='block';
   el('cgp-close').onclick=function(){p.style.display='none'};
   el('cgp-sync').onclick=function(){el('cgp-sync').textContent='...';push(true).then(function(){panel()})};
-  el('cgp-out').onclick=function(){if(confirm('تسجيل الخروج من السحابة؟ هيتم مسح نسخة بيانات الموظفين من الجهاز.')){wipeLocal();setSess(null);location.reload()}};
+  el('cgp-out').onclick=function(){if(confirm('تسجيل الخروج من السحابة؟ هيتم مسح نسخة بيانات الموظفين من الجهاز.')){setSess(null);wipeLocal().then(function(){location.reload()})}};
 }
 function injectUI(){
   if(!el('cgstyle')){
@@ -8800,10 +8822,10 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 setInterval(function(){
   if(!C.on)return;
   rest('POST','rpc/my_state',{}).then(function(s){
-    if(s==='blocked'){C.on=false;C.profile=null;C.access=null;try{wipeLocal()}catch(e){};setSess(null);showGate('تم إيقاف هذا الحساب بواسطة مدير النظام.');}
+    if(s==='blocked'){C.on=false;C.profile=null;C.access=null;setSess(null);wipeLocal().then(function(){location.reload()});}
   }).catch(function(){});
 },45000);
-C.push=push;C.pull=pullAll;C.fetchAll=fetchTable;C.ensureMonth=ensureMonth;C.fetchMonth=fetchMonth;C.keyOf=keyOf;C.signIn=signIn;C.signUp=signUp;C.signOut=function(){setSess(null);location.reload()};
+C.push=push;C.pull=pullAll;C.fetchAll=fetchTable;C.ensureMonth=ensureMonth;C.fetchMonth=fetchMonth;C.keyOf=keyOf;C.signIn=signIn;C.signUp=signUp;C.signOut=function(){setSess(null);return wipeLocal().then(function(){location.reload()})};
 C.gate=showGate;C.enter=enterApp;C.status_line=function(){return {on:C.on,lastPush:C.lastPush,lastErr:C.lastErr}};
 
 /* ---------- تسجيل الخروج من داخل النظام يرجع لصفحة الدخول السحابية ---------- */
@@ -8814,8 +8836,8 @@ document.addEventListener('click',function(ev){
     try{ if(!C.on&&!getSess())return;
       var L=el('landing');if(L)L.style.display='none';
       try{if(typeof session!=='undefined')session=null}catch(e){}
-      wipeLocal();setSess(null);C.on=false;C.profile=null;C.access=null;C.snap={};
-      showGate('اتفضل سجّل دخولك تاني.');
+      setSess(null);C.on=false;C.profile=null;C.access=null;C.snap={};
+      wipeLocal().then(function(){location.reload()});
     }catch(e){}
   },120);
 },true);
