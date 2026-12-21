@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.2b';window.GMGBUILD='v602b';</script>
+<script>window.GMGVER='V60.2c';window.GMGBUILD='v602c';</script>
 <script id="pvwshim2">
 /* ===== V60.2a — عزل تخزين المعاينة + نسخ أولي لمرة واحدة ===== */
 (function(){
@@ -12634,6 +12634,28 @@ var _apRender=window.render;
 window.render=function(){var r=_apRender.apply(this,arguments);try{paint()}catch(e){}return r};
 window.__AP={tab:function(){return cur()},sort:function(){return AP.sort},dom:sortDom,vis:visible};
 setTimeout(function(){try{css();paint()}catch(e){}},800);
+})();
+
+/* ===== V60.2c — حماية شاشة الدخول ===== */
+/* ===== V60.2c — على المعاينة: إخفاء نموذج الدخول المحلي لما مفيش مستخدمين محليين ===== */
+(function(){
+'use strict';
+if(!/\/preview\.html$/i.test(location.pathname)){
+  try{console.error('[GMG] preview card guard loaded outside preview.html — INACTIVE.')}catch(e){}
+  return;
+}
+function n(){try{return (typeof users!=='undefined'&&users)?users.length:-1}catch(e){return -1}}
+function card(){return document.querySelector('.login')||document.getElementById('loginCard')}
+function apply(){
+  var c=card();if(!c)return;
+  var k=n();
+  if(k===0){if(c.style.display!=='none')c.style.display='none'}
+  else if(k>0){if(c.style.display==='none')c.style.display=''}
+}
+var _r=window.render;
+window.render=function(){var x=_r.apply(this,arguments);try{apply()}catch(e){}return x};
+setInterval(apply,800);
+try{apply()}catch(e){}
 })();
 
 </script>
