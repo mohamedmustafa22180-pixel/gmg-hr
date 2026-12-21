@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.3';window.GMGBUILD='v60c';</script>
+<script>window.GMGVER='V60.4';window.GMGBUILD='v60d';</script>
 <script id="gmgstore">
 /* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
 (function(){
@@ -11553,7 +11553,7 @@ setInterval(function(){try{render()}catch(e){}},700);
       var C=window.GMGCLOUD; if(!C||!C.rest){busy=false;return}
       C.rest("GET","audit_log?select=id,ts,actor,action&order=ts.desc&limit=300").then(function(rows){
         merge(rows||[]);loaded=true;busy=false;
-        try{if(typeof renderAudit==="function"&&typeof current!=="undefined"&&current===14)renderAudit()}catch(e){}
+        try{if(typeof render==="function"&&typeof current!=="undefined"&&current===14)render()}catch(e){}
       }).catch(function(){busy=false});
     }catch(e){busy=false}
   }
@@ -11564,7 +11564,8 @@ setInterval(function(){try{render()}catch(e){}},700);
     var w=function(){var r=orig.apply(this,arguments);setTimeout(load,60);return r};
     w.__v603=1;window.renderAudit=w;
   }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(wrap,300)});else setTimeout(wrap,300);
+  function start(){setInterval(function(){try{if(typeof current!=="undefined"&&current===14)load()}catch(e){}},1500)}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
 </script>
 </body></html>
