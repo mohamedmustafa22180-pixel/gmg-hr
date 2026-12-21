@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.2a';window.GMGBUILD='v602a';</script>
+<script>window.GMGVER='V60.2b';window.GMGBUILD='v602b';</script>
 <script id="pvwshim2">
 /* ===== V60.2a — عزل تخزين المعاينة + نسخ أولي لمرة واحدة ===== */
 (function(){
@@ -34,7 +34,9 @@ async function seed(){
   try{var ldb=await openDb(SRC,1);liveData=await readAll(ldb);ldb.close()}catch(e){}
   try{var pdb=await openDb(DBNAME,1);var pd=await readAll(pdb);pvwHas=Object.keys(pd).length>0;pdb.close()}catch(e){}
   if(hasPvw||pvwHas){rawSet(SEEDKEY,'done');return false}
-  keys.forEach(function(k){if(k.indexOf(PFX)!==0)rawSet(PFX+k,rawGet(k))});
+  var SKIP=['gmg_cloud_sess','gmg_cloud_dirty','gmg_preserved_v1'];
+  keys.forEach(function(k){if(k.indexOf(PFX)!==0&&SKIP.indexOf(k)<0)rawSet(PFX+k,rawGet(k))});
+  Object.keys(liveData).forEach(function(k){if(SKIP.indexOf(k)>=0)delete liveData[k]});
   try{var t=await openDb(DBNAME,1);await writeAll(t,liveData);t.close()}catch(e){}
   rawSet(SEEDKEY,'done');
   try{window.__GMG_SEEDED={keys:keys.length,idb:Object.keys(liveData).length}}catch(e){}
@@ -70,6 +72,17 @@ function install(){
     SP.key=function(i){if(!isLS(this))return _k.call(this,i);var ks=pkeys(this);return i<ks.length?ks[i].slice(PFX.length):null};
     SP.clear=function(){if(!isLS(this))return _c.call(this);var t=this;pkeys(t).forEach(function(kk){_r.call(t,kk)})};
     try{Object.defineProperty(SP,'length',{get:function(){return isLS(this)?pkeys(this).length:(function(){var n=0;while(_k.call(LS,n)!=null)n++;return n})()},configurable:true})}catch(e){}
+  }catch(e){}
+  try{_r.call(LS,PFX+'gmg_cloud_sess');_r.call(LS,PFX+'gmg_cloud_dirty')}catch(e){}
+  try{
+    setInterval(function(){
+      try{
+        var g=document.getElementById('cggate');
+        if(!g)return;
+        var n=(typeof users!=='undefined'&&users)?users.length:0;
+        if(n>0&&g.style.display!=='none'){g.style.display='none'}
+      }catch(e){}
+    },700);
   }catch(e){}
   try{window.__GMG_PREVIEW_STORAGE__={prefix:PFX,db:DBNAME,path:location.pathname,seedKey:SEEDKEY,seeded:(rawGet(SEEDKEY)==='done')}}catch(e){}
 }
