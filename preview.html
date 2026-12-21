@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.1u';window.GMGBUILD='v601u';</script>
+<script>window.GMGVER='V60.1v';window.GMGBUILD='v601v';</script>
 <script id="gmgstore">
 /* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
 (function(){
@@ -11859,6 +11859,10 @@ function css(){
    'table.lg-t{border-collapse:collapse;width:100%;font-size:12px;min-width:720px}',
    'table.lg-t th,table.lg-t td{border:1px solid #d1d5db;padding:5px 7px;text-align:center;white-space:nowrap}',
    'table.lg-t thead th{background:#f3f4f6;font-weight:700;color:#111827;position:sticky;top:0;z-index:2}',
+   'table.lg-t thead tr:first-child th{background:#e5e7eb;border-bottom:2px solid #9ca3af}',
+   'table.lg-t thead tr:first-child th[colspan]{background:#dbeafe;color:#1e3a8a}',
+   'body.night table.lg-t thead tr:first-child th{background:#1f2937;border-bottom-color:#4b5563}',
+   'body.night table.lg-t thead tr:first-child th[colspan]{background:#1e3a8a;color:#dbeafe}',
    'table.lg-t tbody tr.lg-ed{cursor:pointer}',
    'table.lg-t tbody tr.lg-ed:hover td{background:#f0fdfa}',
    'table.lg-t tr.lg-grp td{background:#ecfeff;font-weight:800;text-align:right;color:#155e75}',
@@ -12008,10 +12012,10 @@ var EMPFILL={
  wage:{code:'c',name:'n',basic:'bas'},
  pen:{code:'c',name:'n',base:'bas'},
  dis:{code:'c',name:'n',job:'job',hired:'hire'},
- con:{code:'c',name:'n',dob:'dob',card_no:'nid'},
- res:{code:'c',name:'n'},
+ con:{code:'c',file:'c',name:'n',dob:'dob',card_no:'nid'},
+ res:{code:'c',file:'c',name:'n'},
  for:{code:'c',name_ar:'n'},
- emp:{code:'c',name:'n',job:'job',hired:'hire',ins:'no',dob:'dob',cardno:'nid'}
+ emp:{code:'c',file:'c',name:'n',job:'job',hired:'hire',ins:'no',dob:'dob',cardno:'nid'}
 };
 function empByCode(code){
   var c=String(code||'').trim();if(!c)return null;
@@ -12058,7 +12062,7 @@ function formOpen(id,row){
         if(!inp){miss.push(rk+' (لا يوجد حقل بهذا الاسم)');continue}
         if(!ek){miss.push(rk);continue}
         if(e[ek]==null||e[ek]===''){miss.push(rk);continue}
-        inp.value=(rk==='dob'||rk==='hired')?d10(e[ek]):e[ek];
+        inp.value=(rk==='dob'||rk==='hired'||DATEF[rk])?iso2d(d10(e[ek])):e[ek];
       }
       if(miss.length)hint.textContent+=' — حقول بلا مصدر في ملف الموظف: '+miss.join('، ');
     }else{hint.textContent=codeIn.value.trim()?'لا يوجد موظف بهذا الكود':'اكتب الكود وسيتم جلب بيانات الموظف تلقائيًا';hint.className='lg-emp'+(codeIn.value.trim()?' bad':'')}
