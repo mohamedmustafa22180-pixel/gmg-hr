@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.1n';window.GMGBUILD='v601n';</script>
+<script>window.GMGVER='V60.1r';window.GMGBUILD='v601r';</script>
 <script id="gmgstore">
 /* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
 (function(){
@@ -9680,6 +9680,34 @@ body.scr-home .footer{display:none!important}
 @media(max-width:1180px){#d37{flex-direction:column;height:auto}#d37 .d37-side{width:auto;flex:0 0 auto;flex-direction:row;flex-wrap:wrap}#d37 .d37-row2,#d37 .d37-row3{grid-template-columns:1fr}}
 /* V60.1m: على الموبايل الشاشة الأولى هي لوحة التحكم، والقائمة من زر «الشاشات» */
 @media(max-width:700px){#d37 .d37-side{display:none}#d37 .d37-main{width:100%}header.top h2{font-size:15px;white-space:nowrap}header.top small{display:none}}
+/* V60.1o: تنسيق الموبايل — كارت في كل سطر، الدونات مربع، صفوف القرار فوق بعض */
+@media(max-width:480px){
+  #d37{padding-bottom:8px}
+  #d37 .d37-k4{grid-template-columns:1fr 1fr;gap:8px}
+  #d37 .d37-k{padding:8px 10px}
+  #d37 .d37-k .t{font-size:11px;white-space:normal;line-height:1.35}
+  #d37 .d37-k .v{font-size:19px}
+  #d37 .d37-k .m{white-space:normal;line-height:1.35}
+  #d37 .d37-row2,#d37 .d37-row3{grid-template-columns:1fr}
+  #d37 .d37-donut{flex-direction:column;align-items:center;gap:10px}
+  #d37 .d37-donut .d37-dsvg{width:132px;height:132px;flex:0 0 auto}
+  #d37 .d37-dlegend{width:100%}
+  #d37 .d37-dr{flex-wrap:wrap;row-gap:6px;padding:8px 2px;align-items:flex-start}
+  #d37 .d37-dr .n{order:1}
+  #d37 .d37-dr .tx{order:2;flex:1 1 100%;min-width:0}
+  #d37 .d37-dr .tx small{white-space:normal;overflow:visible;text-overflow:clip}
+  #d37 .d37-dr .go{order:3;flex:0 0 100%;margin-top:4px;text-align:center}
+  #d37{height:auto;min-height:0;overflow:visible;padding-bottom:132px}
+  #d37 .d37-main{gap:10px}
+  #d37 .d37-row2,#d37 .d37-row3{display:block;height:auto;overflow:visible;flex:none}
+  #d37 .d37-row2>*+*,#d37 .d37-row3>*+*{margin-top:10px}
+  #d37 .d37-card{height:auto;overflow:visible;flex:none}
+  #d37 .d37-cbody{overflow:visible;height:auto;min-height:0}
+  #d37 .d37-donut{min-height:0;height:auto}
+  #d37 .d37-donut .d37-dsvg{width:132px;height:132px;min-height:132px;max-height:none}
+  #d37 .d37-strip{flex-wrap:wrap;line-height:1.6;margin-bottom:58px}
+  #d37 .d37-afoot{margin-bottom:52px}
+}
 
 /* ===== GMG V37 — طلبات الوظائف ===== */
 #jr37{display:block;width:100%}
