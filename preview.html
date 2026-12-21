@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.3g';window.GMGBUILD='v603g';</script>
+<script>window.GMGVER='V60.3h';window.GMGBUILD='v603h2';</script>
 <script id="pvwshim2">
 /* ===== V60.2a — عزل تخزين المعاينة + نسخ أولي لمرة واحدة ===== */
 (function(){
@@ -11919,6 +11919,7 @@ function rowsFor(id){
     if(st){for(var k2 in st)row[k2]=st[k2]}
     row.code=String(e.c);
     if(id==='wage')row.basic=wageVal(e);
+    if(id==='dis'&&!row.age){var ag=ageOf(e);if(ag!==null)row.age=Math.floor(ag)}
     row._id=st?st._id:'pop:'+e.c;
     row.__pop=!st;
     return row;
@@ -12003,8 +12004,14 @@ function rowHTML(lv,r,i,id){
   var act='<td class="lg-act"><button type="button" class="lg-mini" data-lg="edit:'+E(r._id||'')+'">✏ تعديل</button><button type="button" class="lg-mini d" data-lg="del:'+E(r._id||'')+'">🗑 حذف</button></td>';
   return '<tr data-id="'+E(r._id||'')+'">'+act+tds+'</tr>';
 }
+function colsFor(id){
+  if(id!=='wage')return COLS[id]||[];
+  var lbl=(ST.wtype==='ins')?'الأجر التأميني':(ST.wtype==='gi')?'الأجر الشامل التأميني (محسوب)':'الأجر الشامل';
+  var mp=function(list){return (list||[]).map(function(c){if(c.sub)return {t:c.t,sub:mp(c.sub)};return (c.k==='basic')?{k:'basic',t:lbl}:c})};
+  return mp(COLS[id]);
+}
 function tableHTML(id){
-  var cols=COLS[id]||[],rows=rowsFor(id),hr=headerRows(cols),lv=leaves(cols,[]),head=hr.map(function(r,i){return '<tr>'+(i===0?'<th rowspan="'+hr.length+'" class="lg-acth">إجراء</th>':'')+r+'</tr>'}).join(''),body='';
+  var cols=colsFor(id),rows=rowsFor(id),hr=headerRows(cols),lv=leaves(cols,[]),head=hr.map(function(r,i){return '<tr>'+(i===0?'<th rowspan="'+hr.length+'" class="lg-acth">إجراء</th>':'')+r+'</tr>'}).join(''),body='';
   if(id==='con'){
     var g={},order=[];
     rows.forEach(function(r){var y=yr(r.dob)||'بدون سنة ميلاد';if(!g[y]){g[y]=[];order.push(y)}g[y].push(r)});
@@ -12216,7 +12223,7 @@ var EMPFILL={
  dis:{code:'c',name:'n',job:'job',hired:'hire'},
  con:{code:'c',file:'c',name:'n',dob:'dob',card_no:'nid'},
  res:{code:'c',file:'c',name:'n'},
- for:{code:'c',name_ar:'n'},
+ for:{code:'c',name_ar:'n',nat:'nat',dob:'dob',job:'job',wage:'bas'},
  emp:{code:'c',file:'c',name:'n',job:'job',hired:'hire',ins:'no',dob:'dob',cardno:'nid'}
 };
 function empByCode(code){
