@@ -2,7 +2,42 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.1x';window.GMGBUILD='v601x';</script>
+<script>window.GMGVER='V60.1y';window.GMGBUILD='v601y';</script>
+<script id="pvwshim">
+/* ===== V60.1x — عزل تخزين نسخة المعاينة (preview) عن نسخة الإنتاج ===== */
+(function(){
+'use strict';
+var isPreview=/\/preview\.html$/i.test(location.pathname);
+if(!isPreview){
+  try{console.error('[GMG] preview storage shim loaded outside preview.html — INACTIVE. It must never be shipped in production.')}catch(e){}
+  return;
+}
+var PFX='pvw_', DBNAME='gmg_db_pvw', SRC='gmg_db', ST={idb:0,ls:0,err:''};
+try{
+  var IO=IDBFactory.prototype, _open=IO.open, _del=IO.deleteDatabase;
+  IO.open=function(name){return _open.call(this,String(name)===SRC?DBNAME:name)};
+  if(_del)IO.deleteDatabase=function(name){return _del.call(this,String(name)===SRC?DBNAME:name)};
+  ST.idb=1;
+}catch(e){ST.err+='idb:'+e.message+';'}
+try{
+  var SP=window.Storage.prototype, LS=window.localStorage;
+  var _g=SP.getItem,_s=SP.setItem,_r=SP.removeItem,_k=SP.key,_c=SP.clear;
+  var isLS=function(t){return t===LS};
+  var pre=function(x){return PFX+String(x)};
+  var rawLen=function(t){var n=0;while(_k.call(t,n)!=null)n++;return n};
+  var pkeys=function(t){var o=[],n=rawLen(t);for(var i=0;i<n;i++){var kk=_k.call(t,i);if(kk&&kk.indexOf(PFX)===0)o.push(kk)}return o};
+  SP.getItem=function(x){return isLS(this)?_g.call(this,pre(x)):_g.call(this,x)};
+  SP.setItem=function(x,v){return isLS(this)?_s.call(this,pre(x),v):_s.call(this,x,v)};
+  SP.removeItem=function(x){return isLS(this)?_r.call(this,pre(x)):_r.call(this,x)};
+  SP.key=function(i){if(!isLS(this))return _k.call(this,i);var ks=pkeys(this);return i<ks.length?ks[i].slice(PFX.length):null};
+  SP.clear=function(){if(!isLS(this))return _c.call(this);var t=this;pkeys(t).forEach(function(kk){_r.call(t,kk)})};
+  try{Object.defineProperty(SP,'length',{get:function(){return isLS(this)?pkeys(this).length:rawLen(this)},configurable:true})}catch(e){ST.err+='len:'+e.message+';'}
+  ST.ls=1;
+}catch(e){ST.err+='ls:'+e.message+';'}
+try{window.__GMG_PREVIEW_STORAGE__={prefix:PFX,db:DBNAME,path:location.pathname,idb:ST.idb,ls:ST.ls,err:ST.err}}catch(e){}
+})();
+
+</script>
 <script id="pvwshim">
 /* ===== V60.1x — عزل تخزين نسخة المعاينة (preview) عن نسخة الإنتاج ===== */
 (function(){
@@ -12582,6 +12617,53 @@ var _apRender=window.render;
 window.render=function(){var r=_apRender.apply(this,arguments);try{paint()}catch(e){}return r};
 window.__AP={tab:function(){return cur()},sort:function(){return AP.sort},dom:sortDom,vis:visible};
 setTimeout(function(){try{css();paint()}catch(e){}},800);
+})();
+
+/* ===== V60.1y — حماية شاشة الدخول ===== */
+/* ===== V60.1y — لا رجّة على شاشة دخول بلا مستخدمين محليين ===== */
+(function(){
+'use strict';
+var isPreview=/\/preview\.html$/i.test(location.pathname);
+if(!isPreview){
+  try{console.error('[GMG] preview login guard loaded outside preview.html — INACTIVE.')}catch(e){}
+  return;
+}
+var NOTEID='apLoginNote';
+function usersCount(){try{return (typeof users!=='undefined'&&users)?users.length:-1}catch(e){return -1}}
+function gateUp(){return !!document.getElementById('cggate')}
+function card(){return document.querySelector('.login')||document.getElementById('loginCard')}
+function apply(){
+  var n=usersCount();var c=card();if(!c)return;
+  var dead=(n===0);
+  if(dead){
+    c.style.display='none';
+    var lerr=document.getElementById('lerr');if(lerr)lerr.textContent='';
+    if(!document.getElementById(NOTEID)){
+      var p=document.createElement('p');p.id=NOTEID;
+      p.style.cssText='text-align:center;color:#e4c98f;font-size:14px;margin:10px 0';
+      p.textContent='سجّل الدخول من شاشة السحابة بالبريد الإلكتروني وكلمة المرور.';
+      c.parentNode.insertBefore(p,c.nextSibling);
+    }
+  }else{
+    c.style.display='';
+    var note=document.getElementById(NOTEID);if(note&&note.parentNode)note.parentNode.removeChild(note);
+  }
+}
+/* منع أي إرسال للنموذج المحلي ما دام مفيش مستخدمين محليين */
+document.addEventListener('submit',function(e){
+  if(e.target&&e.target.id==='loginForm'&&usersCount()===0){e.preventDefault();e.stopImmediatePropagation();apply()}
+},true);
+/* Enter داخل حقول السحابة يشتغل كزر الدخول */
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter')return;
+  var t=e.target;if(!t||(t.id!=='cg-email'&&t.id!=='cg-pass'))return;
+  var b=document.getElementById('cg-in');
+  if(b&&!b.disabled){e.preventDefault();b.click()}
+},true);
+var _r=window.render;
+window.render=function(){var x=_r.apply(this,arguments);try{apply()}catch(e){}return x};
+setInterval(apply,1200);
+try{apply()}catch(e){}
 })();
 
 </script>
