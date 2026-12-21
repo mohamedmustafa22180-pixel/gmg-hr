@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.1s';window.GMGBUILD='v601s';</script>
+<script>window.GMGVER='V60.1t';window.GMGBUILD='v601t';</script>
 <script id="gmgstore">
 /* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
 (function(){
@@ -3207,6 +3207,7 @@ function clearStage(){
  let t=$q('table');if(t)t.innerHTML='';
  let ma=$q('mainActions');if(ma)ma.innerHTML='';
  let d=$q('dash');if(d){d.classList.remove('on');d.innerHTML=''}
+ let o38=$q('org38');if(o38){o38.style.display='none';o38.innerHTML=''}
  let tb=document.querySelector('.toolbar');if(tb)tb.style.display='';let tw=document.querySelector('.table-wrap');if(tw)tw.style.display='';
  let s=$q('search');if(s)s.value='';
  try{search='';filter=''}catch(e){}
@@ -11619,7 +11620,7 @@ if(d)new MutationObserver(function(){try{render()}catch(e){}}).observe(d,{childL
 setInterval(function(){try{render()}catch(e){}},700);
 })();
 
-/* ===== V60.1s — السجلات القانونية ===== */
+/* ===== V60.1t — السجلات القانونية ===== */
 /* ===== V60.1s — السجلات القانونية ===== */
 (function(){
 'use strict';
@@ -11980,7 +11981,7 @@ var EMPFILL={
  dis:{code:'c',name:'n',job:'job',hired:'hire'},
  con:{code:'c',name:'n',dob:'dob',card_no:'nid'},
  res:{code:'c',name:'n'},
- for:{code:'c',name:'n_ar'},
+ for:{code:'c',name_ar:'n'},
  emp:{code:'c',name:'n',job:'job',hired:'hire',ins:'no',dob:'dob',cardno:'nid'}
 };
 function empByCode(code){
@@ -12021,10 +12022,15 @@ function formOpen(id,row){
     var e=empByCode(codeIn.value);
     var hint=ov.querySelector('#lgEmp');
     if(e){hint.textContent='✓ '+empHint(e);hint.className='lg-emp ok';
+      var miss=[];
       for(var rk in fill){var ek=fill[rk];if(rk==='code')continue;
         var inp=ov.querySelector('input[data-k="'+rk+'"]');
-        if(inp&&ek&&e[ek]!=null&&e[ek]!=='')inp.value=(rk==='dob'||rk==='hired')?d10(e[ek]):e[ek];
+        if(!inp){miss.push(rk+' (لا يوجد حقل بهذا الاسم)');continue}
+        if(!ek){miss.push(rk);continue}
+        if(e[ek]==null||e[ek]===''){miss.push(rk);continue}
+        inp.value=(rk==='dob'||rk==='hired')?d10(e[ek]):e[ek];
       }
+      if(miss.length)hint.textContent+=' — حقول بلا مصدر في ملف الموظف: '+miss.join('، ');
     }else{hint.textContent=codeIn.value.trim()?'لا يوجد موظف بهذا الكود':'اكتب الكود وسيتم جلب بيانات الموظف تلقائيًا';hint.className='lg-emp'+(codeIn.value.trim()?' bad':'')}
   };
   codeIn.addEventListener('input',apply);
@@ -12167,8 +12173,20 @@ document.addEventListener('click',function(e){
 /* ---- الربط: تبويب + تسجيل الشاشة + الدرج ---- */
 var LTAB=-1;
 try{
-  if(typeof tabs!=='undefined'&&tabs.indexOf('السجلات القانونية')<0){tabs.push('السجلات القانونية');if(typeof TAB_EMO!=='undefined')TAB_EMO.push('⚖️')}
-  LTAB=(typeof tabs!=='undefined')?tabs.indexOf('السجلات القانونية'):-1;
+  if(typeof tabs!=='undefined'){
+    var idx=tabs.indexOf('السجلات القانونية');
+    if(idx<0){
+      var used={};
+      if(window.GMG_NAV&&GMG_NAV.MODS)GMG_NAV.MODS.forEach(function(m){if(m.id!=='legal'&&m.tab>=0)used[m.tab]=1});
+      var t=tabs.length;
+      while(used[t])t++;
+      while(tabs.length<t)tabs.push('—');
+      tabs[t]='السجلات القانونية';
+      try{if(typeof TAB_EMO!=='undefined')TAB_EMO[t]='⚖️'}catch(e){}
+      idx=t;
+    }
+    LTAB=idx;
+  }
 }catch(e){}
 try{
   if(window.GMG_NAV&&typeof GMG_NAV.registerModule==='function'&&!(GMG_NAV.MODS||[]).some(function(m){return m.id==='legal'})){
