@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.1';window.GMGBUILD='b70c41-hotfix';</script>
+<script>window.GMGVER='V60.3';window.GMGBUILD='v60c';</script>
 <script id="gmgstore">
 /* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
 (function(){
@@ -8634,7 +8634,7 @@ async function pullAll(){
   C.prog=null;chip();
   var D={};names.forEach(function(n,i){D[n]=res[i]||[]});
   D.audit_log=[];
-  try{D.audit_log=(await rest('GET','audit_log?select=id,ts,actor,action&order=ts.desc&limit=200'))||[]}catch(e){D.audit_log=[]}
+  /* V60.3: سجل التدقيق مش بيتحمّل وقت الدخول خالص — بيتحمّل أول ما تفتح شاشته */
   names.forEach(function(n,i){var vt=(n==='employees_public')?'employees':n,m={};D[n].forEach(function(r){m[keyOf(vt,r)]=r.version});C.ver[vt]=m});
   var S=gj('gmg_hr_v3',{})||{};
   S.employees=(D.employees||D.employees_public||[]).map(rowEmp);
@@ -11529,5 +11529,42 @@ if(d)new MutationObserver(function(){try{render()}catch(e){}}).observe(d,{childL
 setInterval(function(){try{render()}catch(e){}},700);
 })();
 
+</script>
+<script>
+/* V60.3: تحميل سجل التدقيق عند فتح شاشته بس — وقت الدخول صفر طلبات */
+(function(){
+  var loaded=false,busy=false;
+  function merge(rows){
+    try{
+      var C=window.GMGCLOUD; var cur=[]; try{cur=JSON.parse(LST.getItem("gmg_audit")||"[]")||[]}catch(e){}
+      var seen={},out=[];
+      function k(x){return String((x&&x.ts)||"")+"|"+String((x&&(x.act||x.action))||"")}
+      (rows||[]).forEach(function(r){var x={ts:r.ts,who:r.actor,act:r.action,action:r.action};var kk=k(x);if(seen[kk])return;seen[kk]=1;out.push(x)});
+      cur.forEach(function(x){var kk=k(x);if(seen[kk])return;seen[kk]=1;out.push(x)});
+      out.sort(function(a,b){return String(b.ts||"")<String(a.ts||"")?-1:1});
+      if(out.length>5000)out=out.slice(0,5000);
+      if(C)C.suppress=true;
+      try{LST.setItem("gmg_audit",JSON.stringify(out))}finally{if(C)C.suppress=false}
+    }catch(e){}
+  }
+  function load(){
+    if(loaded||busy)return;busy=true;
+    try{
+      var C=window.GMGCLOUD; if(!C||!C.rest){busy=false;return}
+      C.rest("GET","audit_log?select=id,ts,actor,action&order=ts.desc&limit=300").then(function(rows){
+        merge(rows||[]);loaded=true;busy=false;
+        try{if(typeof renderAudit==="function"&&typeof current!=="undefined"&&current===14)renderAudit()}catch(e){}
+      }).catch(function(){busy=false});
+    }catch(e){busy=false}
+  }
+  function wrap(){
+    if(typeof window.renderAudit!=="function"){setTimeout(wrap,400);return}
+    if(window.renderAudit.__v603)return;
+    var orig=window.renderAudit;
+    var w=function(){var r=orig.apply(this,arguments);setTimeout(load,60);return r};
+    w.__v603=1;window.renderAudit=w;
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(wrap,300)});else setTimeout(wrap,300);
+})();
 </script>
 </body></html>
