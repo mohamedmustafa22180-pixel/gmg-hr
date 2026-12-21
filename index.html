@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.6';window.GMGBUILD='v60f';</script>
+<script>window.GMGVER='V60.7';window.GMGBUILD='v60g';</script>
 <script id="gmgstore">
 /* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
 (function(){
@@ -8556,7 +8556,7 @@ async function push(force){
       C.snap[tbl]=next;
     }
     if(conf.length){C.status='conflict';chip();await resolveConflicts(conf)}
-    C.lastPush=Date.now();C.lastErr='';C.status=C.status==='conflict'?'ok':'ok';
+    C.lastPush=Date.now();C.lastErr='';C.status=C.status==='conflict'?'ok':'ok';try{LST.removeItem('gmg_edit_at');LST.removeItem('gmg_cloud_dirty')}catch(e){}
   }catch(e){C.lastErr=e.message||String(e);C.status='err'}
   finally{C.pushing=false;chip();if(C.queued){C.queued=false;schedule(800)}}
 }
@@ -8851,8 +8851,15 @@ async function loadData(hadCache){
 async function boot2(res){
   var localRaw=LST.getItem('gmg_hr_v3'),localN=((gj('gmg_hr_v3',{})||{}).employees||[]).length;
   var dirty=LST.getItem('gmg_cloud_dirty')==='1';
-  if(dirty&&localRaw){
-    if(confirm('فيه تغييرات على الجهاز لسه ما اترفعتش للسحابة. تحب أرفعها قبل ما أكمّل؟')){LST.setItem('gmg_hr_v3',localRaw);try{load()}catch(e){};await push(true)}
+  var editAt=LST.getItem('gmg_edit_at');
+  /* V60.7: نسخة جهاز قديمة مش تعارض. بنسأل بس لو فيه تعديل حقيقي من المستخدم لسه ما اترفعش */
+  if(dirty&&editAt&&localRaw){
+    var _d1=String(editAt),_d2='';
+    try{_d1=new Date(editAt).toLocaleString('ar-EG',{hour12:false})}catch(e){}
+    try{_d2=new Date().toLocaleString('ar-EG',{hour12:false})}catch(e){}
+    if(confirm('فيه تعديلات انت عملتها على الجهاز يوم '+_d1+' ولسه ما اترفعتش للسحابة، والنسخة السحابية اللي قدامي دلوقتي ('+_d2+') مختلفة عنها. تحب أرفع تعديلات الجهاز وأستبدل السحابة بيها؟')){LST.setItem('gmg_hr_v3',localRaw);try{load()}catch(e){};await push(true)}
+  }else if(dirty&&localRaw){
+    try{LST.removeItem('gmg_edit_at')}catch(e){}
   }else if(res&&res.employees===0&&localN>0&&localRaw){
     if(confirm('السحابة لسه فاضية. تحب أرفع بيانات الجهاز ('+localN+' موظف) عليها دلوقتي؟')){LST.setItem('gmg_hr_v3',localRaw);try{load()}catch(e){};await push(true)}
   }
@@ -8870,7 +8877,7 @@ var _set=LST.setItem.bind(localStorage);
 var _userTouched=false;
 try{['pointerdown','keydown','touchstart','input','change'].forEach(function(t){document.addEventListener(t,function(){_userTouched=true},{capture:true,passive:true})})}catch(e){}
 try{window.GMG_TOUCHED=function(){return _userTouched}}catch(e){}
-LST.setItem=function(k,v){_set(k,v);if(!C.suppress&&SYNC_KEYS[k]&&C.on&&_userTouched){try{_set('gmg_cloud_dirty','1')}catch(e){};schedule(1200)}};
+LST.setItem=function(k,v){_set(k,v);if(!C.suppress&&SYNC_KEYS[k]&&C.on&&_userTouched){try{_set('gmg_cloud_dirty','1')}catch(e){};try{_set('gmg_edit_at',new Date().toISOString())}catch(e){};schedule(1200)}};
 window.addEventListener('online',function(){if(C.on)schedule(400)});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&C.on&&!C.pushing&&_userTouched)push(false)});
 
