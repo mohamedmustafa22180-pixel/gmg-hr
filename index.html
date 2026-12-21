@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.9';window.GMGBUILD='v60i';</script>
+<script>window.GMGVER='V60.1';window.GMGBUILD='b70c41-hotfix';</script>
 <script id="gmgstore">
 /* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
 (function(){
@@ -881,9 +881,9 @@ function passForm(){if(SRV&&session?.srv){openModal('🔑 تغيير كلمة ا
 document.addEventListener('submit',async e=>{if(e.target.id!=='loginForm'||!SRV)return;e.preventDefault();e.stopImmediatePropagation();let u=$('lu').value.trim(),p=$('lp').value,bad=m=>{$('lerr').textContent=m;card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake')};
  try{let prev=LST.getItem('gmg_hr_v3'),r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:u,password:p})});if(!r.ok)return bad(r.status===429?'⏳ محاولات كثيرة، انتظر دقيقة':'❌ اسم المستخدم أو كلمة المرور غير صحيحة');let d=await r.json();TOK=d.token;sessionStorage.setItem('gmg_tok',TOK);session={u:d.user.username,admin:d.user.role==='admin',lv:d.user.perms,srv:true,emp:d.user.emp||'',dept:d.user.dept||'',manager:d.user.manager||'',head:!!d.user.head,perms2:d.user.perms2||{},role2:d.user.role2||'',full_name:d.user.full_name||'',dept2:d.user.dept2||[]};if(session.admin)ADMIN.u=session.u;await pull();
  if(session.admin&&!employees.length&&prev&&confirm('الخادم فارغ. هل تريد رفع البيانات الموجودة على هذا الجهاز إلى الخادم؟')){LST.setItem('gmg_hr_v3',prev);load();await push(true)}
- if(!allowedTabs().length&&session.role2!=='employee')return bad('⚠️ لا توجد أقسام مسموح بها لهذا المستخدم');$('lerr').textContent='';sessionStorage.setItem('gmg_session',JSON.stringify(session));current=allowedTabs()[0]??0;  /* v18: حساب العامل بلا تبويبات — يدخل بوابة الاستعلام الذاتي */let b=$('enterHR').getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2);land.classList.add('leaving');setTimeout(()=>{land.classList.remove('leaving')},650);$('lp').value='';showApp()}catch(x){bad('⚠️ تعذر الاتصال بالخادم')}},true);
+ if(!allowedTabs().length&&session.role2!=='employee')return bad('⚠️ لا توجد أقسام مسموح بها لهذا المستخدم');$('lerr').textContent='';sessionStorage.setItem('gmg_session',JSON.stringify(session));current=allowedTabs()[0]??0;  /* v18: حساب العامل بلا تبويبات — يدخل بوابة الاستعلام الذاتي */let b=$('enterHR').getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2);land.classList.add('leaving');setTimeout(()=>{land.classList.remove('leaving');$('lp').value='';showApp()},650)}catch(x){bad('⚠️ تعذر الاتصال بالخادم')}},true);
 $('homeBtn').addEventListener('click',()=>{if(SRV){TOK=null;sessionStorage.removeItem('gmg_tok');LST.removeItem('gmg_hr_v3')}});
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();if(SRV)return;let u=$('lu').value.trim(),p=$('lp').value,ok=null;try{ok=await GMGAuth.login(u,p)}catch(x){$('lerr').textContent=(x&&x.message)||'⚠️ تعذر الدخول';return}if(!ok){$('lerr').textContent='❌ اسم المستخدم أو كلمة المرور غير صحيحة';card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake');return}let uu=users.find(y=>y.u===u);if(!ok.admin&&(!uu||!uu.tabs||!uu.tabs.length)){$('lerr').textContent='⚠️ لا توجد أقسام مسموح بها لهذا المستخدم';return}$('lerr').textContent='';session=ok;sessionStorage.setItem('gmg_session',JSON.stringify(ok));current=allowedTabs()[0];let r=$('enterHR').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2);land.classList.add('leaving');setTimeout(()=>{land.classList.remove('leaving')},650);$('lp').value='';showApp()});$('homeBtn').addEventListener('click',()=>{session=null;sessionStorage.removeItem('gmg_session');$('app').classList.remove('show');land.style.display='grid';typeGreet();pills()});
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();if(SRV)return;let u=$('lu').value.trim(),p=$('lp').value,ok=null;try{ok=await GMGAuth.login(u,p)}catch(x){$('lerr').textContent=(x&&x.message)||'⚠️ تعذر الدخول';return}if(!ok){$('lerr').textContent='❌ اسم المستخدم أو كلمة المرور غير صحيحة';card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake');return}let uu=users.find(y=>y.u===u);if(!ok.admin&&(!uu||!uu.tabs||!uu.tabs.length)){$('lerr').textContent='⚠️ لا توجد أقسام مسموح بها لهذا المستخدم';return}$('lerr').textContent='';session=ok;sessionStorage.setItem('gmg_session',JSON.stringify(ok));current=allowedTabs()[0];let r=$('enterHR').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2);land.classList.add('leaving');setTimeout(()=>{land.classList.remove('leaving');$('lp').value='';showApp()},650)});$('homeBtn').addEventListener('click',()=>{session=null;sessionStorage.removeItem('gmg_session');$('app').classList.remove('show');land.style.display='grid';typeGreet();pills()});
 
 </script>
 <script type="text/plain" data-gmgdefer="1">
@@ -8401,8 +8401,7 @@ async function pushOne(t,row){
 async function pushRows(t,rows){
   var out=[],i=0,n=Math.min(6,rows.length);
   if(!n)return out;
-  /* V60.9: سجل واحد مرفوض ما يوقفش رفع باقي السجلات */
-  async function w(){while(i<rows.length){var row=rows[i++];try{var c=await pushOne(t,row);if(c)out.push(c)}catch(e){out.push({__err:e,tbl:t,key:keyOf(t,row)})}}}
+  async function w(){while(i<rows.length){var row=rows[i++];var c=await pushOne(t,row);if(c)out.push(c)}}
   var ws=[];for(var j=0;j<n;j++)ws.push(w());
   await Promise.all(ws);
   return out;
@@ -8541,14 +8540,14 @@ async function push(force){
   if(C.pushing){C.queued=true;return}
   C.pushing=true;
   try{
-    var R=build(),T=R.T,pres=R.pres,conf=[],errs=[];
+    var R=build(),T=R.T,pres=R.pres,conf=[];
     for(var tbl in T){
       if(pres[tbl]===false)continue;
       if(WT.indexOf(tbl)<0)continue;
       var cur=T[tbl]||{},old=C.snap[tbl]||{},up=[],next={},keys=Object.keys(cur);
       for(var i=0;i<keys.length;i++){var k=keys[i],s=JSON.stringify(cur[k]);next[k]=s;if(force||old[k]!==s)up.push(cur[k])}
       var del=(tbl==='app_settings')?[]:Object.keys(old).filter(function(x){return !next[x]});
-      if(up.length){var cf=await pushRows(tbl,up);if(cf.length)cf.forEach(function(x){if(x&&x.__err)errs.push(x);else conf.push(x)})}
+      if(up.length){var cf=await pushRows(tbl,up);if(cf.length)conf=conf.concat(cf)}
       for(var d=0;d<del.length;d++){
         var prow=JSON.parse(old[del[d]]);
         var n=await deleteOne(tbl,prow);
@@ -8556,13 +8555,8 @@ async function push(force){
       }
       C.snap[tbl]=next;
     }
-    if(errs.length){
-      var _e0=errs[0],_em=_e0.__err&&(_e0.__err.message||String(_e0.__err));
-      C.lastErr='تعذر رفع '+errs.length+' سجل في '+(TBLN[_e0.tbl]||_e0.tbl)+' ['+String(_e0.key)+']: '+String(_em).slice(0,160);
-      C.status='err';
-      try{chip()}catch(e){}
-    }else if(conf.length){C.status='conflict';chip();await resolveConflicts(conf)}
-    C.lastPush=Date.now();if(!errs.length)C.lastErr='';C.status=errs.length?'err':(C.status==='conflict'?'ok':'ok');try{LST.removeItem('gmg_edit_at');LST.removeItem('gmg_cloud_dirty')}catch(e){}
+    if(conf.length){C.status='conflict';chip();await resolveConflicts(conf)}
+    C.lastPush=Date.now();C.lastErr='';C.status=C.status==='conflict'?'ok':'ok';
   }catch(e){C.lastErr=e.message||String(e);C.status='err'}
   finally{C.pushing=false;chip();if(C.queued){C.queued=false;schedule(800)}}
 }
@@ -8640,7 +8634,7 @@ async function pullAll(){
   C.prog=null;chip();
   var D={};names.forEach(function(n,i){D[n]=res[i]||[]});
   D.audit_log=[];
-  /* V60.3: سجل التدقيق مش بيتحمّل وقت الدخول خالص — بيتحمّل أول ما تفتح شاشته */
+  try{D.audit_log=(await rest('GET','audit_log?select=*&order=ts.desc&limit=1500'))||[]}catch(e){D.audit_log=[]}
   names.forEach(function(n,i){var vt=(n==='employees_public')?'employees':n,m={};D[n].forEach(function(r){m[keyOf(vt,r)]=r.version});C.ver[vt]=m});
   var S=gj('gmg_hr_v3',{})||{};
   S.employees=(D.employees||D.employees_public||[]).map(rowEmp);
@@ -8710,7 +8704,7 @@ function chip(){
     var top=document.querySelector('header.top');
     if(top){n=document.createElement('span');n.id='syncNote';n.className='syncnote';var nb=el('navBack');if(nb&&nb.parentNode===top)top.insertBefore(n,nb.nextSibling);else top.appendChild(n)}
   }
-  if(n){n.textContent=showNote?('☁️ السحابة: '+st.txt+(st.tone==='bad'&&C.lastErr?(' — '+String(C.lastErr).slice(0,140)):'')):'';n.className='syncnote '+(st.tone==='bad'?'bad':'off');n.style.display=showNote?'inline-flex':'none'}
+  if(n){n.textContent=showNote?('☁️ السحابة: '+st.txt):'';n.className='syncnote '+(st.tone==='bad'?'bad':'off');n.style.display=showNote?'inline-flex':'none'}
 }
 try{window.chip=chip;window.cgState=cgState}catch(e){}
 function panel(){
@@ -8779,11 +8773,9 @@ async function gateAuth(mode){
   try{
     if(mode==='up'){await signUp(em,pw)}else{await signIn(em,pw)}
     C.on=true;
-    await Promise.all([ensureProfile(),loadAccess()]);
-    var _had=false;try{var _c=gj('gmg_hr_v3',{})||{};_had=!!(_c.employees&&_c.employees.length)}catch(e){_had=false}
-    if(_had)enterApp();
-    var _res=await loadData(_had);
-    await boot2(_res);
+    await ensureProfile();
+    await loadAccess();
+    await boot2();
   }catch(e){
     msg.textContent=(mode==='up'?'تعذر إنشاء الحساب: ':'تعذر الدخول: ')+(e.message||e);
   }finally{el('cg-in').disabled=el('cg-up').disabled=false}
@@ -8812,49 +8804,17 @@ function enterApp(){
   try{render()}catch(e){}
   injectUI();
 }
-/* V60.5: الشاشة بتظهر أول ما الدخول يخلص، والبيانات بتتحمّل بعدها مع مؤشر واضح */
-function loadNote(on){
-  var n=el('gmgLoadNote');
-  if(!on){if(n&&n.parentNode)n.parentNode.removeChild(n);return}
-  if(!n){
-    if(!el('gmgLoadNoteCss')){
-      var st=document.createElement('style');st.id='gmgLoadNoteCss';
-      st.textContent='#gmgLoadNote{position:fixed;top:0;left:0;right:0;z-index:100005;pointer-events:none;display:flex;justify-content:center}'
-       +'#gmgLoadNote .b{margin-top:8px;background:#0E3B43;color:#fff;font:700 12px/1.5 Tajawal,system-ui,sans-serif;padding:6px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.22);direction:rtl}';
-      document.head.appendChild(st);
-    }
-    n=document.createElement('div');n.id='gmgLoadNote';n.innerHTML='<div class="b"></div>';document.body.appendChild(n);
-  }
-  var b=n.firstChild;
-  (function tick(){
-    if(!el('gmgLoadNote'))return;
-    var p=C.prog;
-    b.textContent=p?('⏳ جاري تحميل البيانات ('+p.done+'/'+p.total+')'):'⏳ جاري تحميل البيانات…';
-    setTimeout(tick,250);
-  })();
-}
-async function loadData(hadCache){
-  loadNote(true);
-  if(!hadCache){try{var _m=el('cg-msg');if(_m)_m.textContent='جاري تحميل البيانات...'}catch(e){}}
-  var res=null;
-  try{res=await pullAll()}
-  catch(e){C.lastErr=(e&&(e.message||String(e)))||'تعذر تحميل البيانات'}
-  /* V60.8: بعد ما البيانات توصل بنروح للرئيسية بالمسار بتاع التطبيق نفسه */
-  try{if(window.GMG_NAV&&GMG_NAV.openById)await GMG_NAV.openById('home');else if(typeof render==='function')render()}catch(e){try{if(typeof render==='function')render()}catch(e2){}}
-  try{chip()}catch(e){}
-  loadNote(false);
-  if(!hadCache)enterApp();
-  return res;
-}
-async function boot2(res){
+async function boot2(){
   var localRaw=LST.getItem('gmg_hr_v3'),localN=((gj('gmg_hr_v3',{})||{}).employees||[]).length;
-  /* V60.8: مفيش أي سؤال عند الفتح — السحابة هي المرجع. الحالة الوحيدة اللي بنحمي فيها الجهاز: لو السحابة رجعت فاضية */
-  if(res&&res.employees===0&&localN>0&&localRaw){
-    try{C.suppress=true;LST.setItem('gmg_hr_v3',localRaw);load()}catch(e){}
-    finally{C.suppress=false}
-    try{C.lastErr='السحابة رجعت فاضية — بيانات الجهاز ('+localN+' موظف) زي ما هي، ومفيش حاجة اترفعت'}catch(e){}
+  var dirty=LST.getItem('gmg_cloud_dirty')==='1';
+  var res=await pullAll();
+  if(dirty&&localRaw){
+    if(confirm('فيه تغييرات على الجهاز لسه ما اترفعتش للسحابة. تحب أرفعها قبل ما أكمّل؟')){LST.setItem('gmg_hr_v3',localRaw);try{load()}catch(e){};await push(true)}
+  }else if(res.employees===0&&localN>0&&localRaw){
+    if(confirm('السحابة لسه فاضية. تحب أرفع بيانات الجهاز ('+localN+' موظف) عليها دلوقتي؟')){LST.setItem('gmg_hr_v3',localRaw);try{load()}catch(e){};await push(true)}
   }
-  try{LST.removeItem('gmg_cloud_dirty');LST.removeItem('gmg_edit_at')}catch(e){}
+  LST.removeItem('gmg_cloud_dirty');
+  enterApp();
 }
 function schedule(ms){
   if(!C.on)return;
@@ -8864,13 +8824,9 @@ function schedule(ms){
 
 /* ---------- الربط ---------- */
 var _set=LST.setItem.bind(localStorage);
-/* V60.6: رسم الشاشات مش تعديل — العلم بيتحط بعد ما المستخدم يلمس الشاشة بس، ومفيش رفع تلقائي وقت الدخول */
-var _userTouched=false;
-try{['pointerdown','keydown','touchstart','input','change'].forEach(function(t){document.addEventListener(t,function(){_userTouched=true},{capture:true,passive:true})})}catch(e){}
-try{window.GMG_TOUCHED=function(){return _userTouched}}catch(e){}
-LST.setItem=function(k,v){_set(k,v);if(!C.suppress&&SYNC_KEYS[k]&&C.on&&_userTouched){try{_set('gmg_cloud_dirty','1')}catch(e){};try{_set('gmg_edit_at',new Date().toISOString())}catch(e){};schedule(1200)}};
+LST.setItem=function(k,v){_set(k,v);if(!C.suppress&&SYNC_KEYS[k]&&C.on){try{_set('gmg_cloud_dirty','1')}catch(e){};schedule(1200)}};
 window.addEventListener('online',function(){if(C.on)schedule(400)});
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&C.on&&!C.pushing&&_userTouched)push(false)});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&C.on&&!C.pushing)push(false)});
 
 /* v36.5: الحساب الموقوف يتقفل من أول فحص، مش بعد تسجيل خروج */
 setInterval(function(){
@@ -8904,11 +8860,9 @@ async function boot(){
   try{
     if(C.sess.expires_at<Date.now()+120000)await refresh();
     C.on=true;
-    await Promise.all([ensureProfile(),loadAccess()]);
-    var _had=false;try{var _c=gj('gmg_hr_v3',{})||{};_had=!!(_c.employees&&_c.employees.length)}catch(e){_had=false}
-    if(_had)enterApp();
-    var _res=await loadData(_had);
-    await boot2(_res);
+    await ensureProfile();
+    await loadAccess();
+    await boot2();
   }catch(e){
     C.on=false;
     if(e.status===401){setSess(null);showGate('انتهت الجلسة. سجّل الدخول من جديد.')}
@@ -11575,43 +11529,5 @@ if(d)new MutationObserver(function(){try{render()}catch(e){}}).observe(d,{childL
 setInterval(function(){try{render()}catch(e){}},700);
 })();
 
-</script>
-<script>
-/* V60.3: تحميل سجل التدقيق عند فتح شاشته بس — وقت الدخول صفر طلبات */
-(function(){
-  var loaded=false,busy=false;
-  function merge(rows){
-    try{
-      var C=window.GMGCLOUD; var cur=[]; try{cur=JSON.parse(LST.getItem("gmg_audit")||"[]")||[]}catch(e){}
-      var seen={},out=[];
-      function k(x){return String((x&&x.ts)||"")+"|"+String((x&&(x.act||x.action))||"")}
-      (rows||[]).forEach(function(r){var x={ts:r.ts,who:r.actor,act:r.action,action:r.action};var kk=k(x);if(seen[kk])return;seen[kk]=1;out.push(x)});
-      cur.forEach(function(x){var kk=k(x);if(seen[kk])return;seen[kk]=1;out.push(x)});
-      out.sort(function(a,b){return String(b.ts||"")<String(a.ts||"")?-1:1});
-      if(out.length>5000)out=out.slice(0,5000);
-      if(C)C.suppress=true;
-      try{LST.setItem("gmg_audit",JSON.stringify(out))}finally{if(C)C.suppress=false}
-    }catch(e){}
-  }
-  function load(){
-    if(loaded||busy)return;busy=true;
-    try{
-      var C=window.GMGCLOUD; if(!C||!C.rest){busy=false;return}
-      C.rest("GET","audit_log?select=id,ts,actor,action&order=ts.desc&limit=300").then(function(rows){
-        merge(rows||[]);loaded=true;busy=false;
-        try{if(typeof render==="function"&&typeof current!=="undefined"&&current===14)render()}catch(e){}
-      }).catch(function(){busy=false});
-    }catch(e){busy=false}
-  }
-  function wrap(){
-    if(typeof window.renderAudit!=="function"){setTimeout(wrap,400);return}
-    if(window.renderAudit.__v603)return;
-    var orig=window.renderAudit;
-    var w=function(){var r=orig.apply(this,arguments);setTimeout(load,60);return r};
-    w.__v603=1;window.renderAudit=w;
-  }
-  function start(){setInterval(function(){try{if(typeof current!=="undefined"&&current===14)load()}catch(e){}},1500)}
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
-})();
 </script>
 </body></html>
