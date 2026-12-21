@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.1c';window.GMGBUILD='v601c';</script>
+<script>window.GMGVER='V60.1d';window.GMGBUILD='v601d';</script>
 <script id="gmgstore">
 /* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
 (function(){
@@ -8715,6 +8715,7 @@ function renderPres(){
   d.innerHTML='<span class="t">🗂 نسخ محفوظة من الجهاز:<br>'+a.map(function(x,i){return '<span style="display:inline-block;margin:2px 0">'+fmtTime(x.at)+' · '+(x.n||0)+' موظف <button type="button" class="sm-rest" data-i="'+i+'" style="padding:2px 8px;border-radius:8px;border:1px solid #c9d3d6;background:#f7f9fa;font:inherit;cursor:pointer">استرجاع</button></span>'}).join('<br>')+'</span>';
   [].forEach.call(d.querySelectorAll('.sm-rest'),function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();var a2=preservedList(),x=a2[+b.dataset.i];if(!x)return;if(confirm('استرجاع النسخة المحفوظة يوم '+fmtTime(x.at)+' ورفعها للسحابة؟')){restorePreserved(+b.dataset.i);setTimeout(renderPres,700)}}});
 }
+try{window.renderPres=renderPres;window.preservedList=preservedList;window.restorePreserved=restorePreserved}catch(e){}
 function panel(){
   var p=el('cgpanel');if(!p)return;
   p.innerHTML='<div class="cgp-t">حالة السحابة</div>'
@@ -11371,7 +11372,7 @@ function build(){
     menu.appendChild(sync);
     var pres=document.createElement('div');pres.id='smPres';pres.className='sm-sync';pres.style.display='none';
     menu.appendChild(pres);
-    try{renderPres()}catch(e){}
+    try{if(window.renderPres)window.renderPres()}catch(e){}
     var sb=document.createElement('button');sb.type='button';sb.id='smSyncBtn';sb.textContent='🔄 مزامنة الآن';
     sb.addEventListener('click',function(e){
       e.preventDefault();e.stopPropagation();
