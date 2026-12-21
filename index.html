@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.4';window.GMGBUILD='v60d';</script>
+<script>window.GMGVER='V60.5';window.GMGBUILD='v60e';</script>
 <script id="gmgstore">
 /* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
 (function(){
@@ -8773,9 +8773,11 @@ async function gateAuth(mode){
   try{
     if(mode==='up'){await signUp(em,pw)}else{await signIn(em,pw)}
     C.on=true;
-    await ensureProfile();
-    await loadAccess();
-    await boot2();
+    await Promise.all([ensureProfile(),loadAccess()]);
+    var _had=false;try{var _c=gj('gmg_hr_v3',{})||{};_had=!!(_c.employees&&_c.employees.length)}catch(e){_had=false}
+    if(_had)enterApp();
+    var _res=await loadData(_had);
+    await boot2(_res);
   }catch(e){
     msg.textContent=(mode==='up'?'تعذر إنشاء الحساب: ':'تعذر الدخول: ')+(e.message||e);
   }finally{el('cg-in').disabled=el('cg-up').disabled=false}
@@ -8804,17 +8806,48 @@ function enterApp(){
   try{render()}catch(e){}
   injectUI();
 }
-async function boot2(){
+/* V60.5: الشاشة بتظهر أول ما الدخول يخلص، والبيانات بتتحمّل بعدها مع مؤشر واضح */
+function loadNote(on){
+  var n=el('gmgLoadNote');
+  if(!on){if(n&&n.parentNode)n.parentNode.removeChild(n);return}
+  if(!n){
+    if(!el('gmgLoadNoteCss')){
+      var st=document.createElement('style');st.id='gmgLoadNoteCss';
+      st.textContent='#gmgLoadNote{position:fixed;top:0;left:0;right:0;z-index:100005;pointer-events:none;display:flex;justify-content:center}'
+       +'#gmgLoadNote .b{margin-top:8px;background:#0E3B43;color:#fff;font:700 12px/1.5 Tajawal,system-ui,sans-serif;padding:6px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.22);direction:rtl}';
+      document.head.appendChild(st);
+    }
+    n=document.createElement('div');n.id='gmgLoadNote';n.innerHTML='<div class="b"></div>';document.body.appendChild(n);
+  }
+  var b=n.firstChild;
+  (function tick(){
+    if(!el('gmgLoadNote'))return;
+    var p=C.prog;
+    b.textContent=p?('⏳ جاري تحميل البيانات ('+p.done+'/'+p.total+')'):'⏳ جاري تحميل البيانات…';
+    setTimeout(tick,250);
+  })();
+}
+async function loadData(hadCache){
+  loadNote(true);
+  if(!hadCache){try{var _m=el('cg-msg');if(_m)_m.textContent='جاري تحميل البيانات...'}catch(e){}}
+  var res=null;
+  try{res=await pullAll()}
+  catch(e){C.lastErr=(e&&(e.message||String(e)))||'تعذر تحميل البيانات'}
+  try{if(typeof render==='function')render()}catch(e){}
+  try{chip()}catch(e){}
+  loadNote(false);
+  if(!hadCache)enterApp();
+  return res;
+}
+async function boot2(res){
   var localRaw=LST.getItem('gmg_hr_v3'),localN=((gj('gmg_hr_v3',{})||{}).employees||[]).length;
   var dirty=LST.getItem('gmg_cloud_dirty')==='1';
-  var res=await pullAll();
   if(dirty&&localRaw){
     if(confirm('فيه تغييرات على الجهاز لسه ما اترفعتش للسحابة. تحب أرفعها قبل ما أكمّل؟')){LST.setItem('gmg_hr_v3',localRaw);try{load()}catch(e){};await push(true)}
-  }else if(res.employees===0&&localN>0&&localRaw){
+  }else if(res&&res.employees===0&&localN>0&&localRaw){
     if(confirm('السحابة لسه فاضية. تحب أرفع بيانات الجهاز ('+localN+' موظف) عليها دلوقتي؟')){LST.setItem('gmg_hr_v3',localRaw);try{load()}catch(e){};await push(true)}
   }
   LST.removeItem('gmg_cloud_dirty');
-  enterApp();
 }
 function schedule(ms){
   if(!C.on)return;
@@ -8860,9 +8893,11 @@ async function boot(){
   try{
     if(C.sess.expires_at<Date.now()+120000)await refresh();
     C.on=true;
-    await ensureProfile();
-    await loadAccess();
-    await boot2();
+    await Promise.all([ensureProfile(),loadAccess()]);
+    var _had=false;try{var _c=gj('gmg_hr_v3',{})||{};_had=!!(_c.employees&&_c.employees.length)}catch(e){_had=false}
+    if(_had)enterApp();
+    var _res=await loadData(_had);
+    await boot2(_res);
   }catch(e){
     C.on=false;
     if(e.status===401){setSess(null);showGate('انتهت الجلسة. سجّل الدخول من جديد.')}
