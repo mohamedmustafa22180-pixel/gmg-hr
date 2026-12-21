@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.8';window.GMGBUILD='v60h';</script>
+<script>window.GMGVER='V60.9';window.GMGBUILD='v60i';</script>
 <script id="gmgstore">
 /* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
 (function(){
@@ -8401,7 +8401,8 @@ async function pushOne(t,row){
 async function pushRows(t,rows){
   var out=[],i=0,n=Math.min(6,rows.length);
   if(!n)return out;
-  async function w(){while(i<rows.length){var row=rows[i++];var c=await pushOne(t,row);if(c)out.push(c)}}
+  /* V60.9: سجل واحد مرفوض ما يوقفش رفع باقي السجلات */
+  async function w(){while(i<rows.length){var row=rows[i++];try{var c=await pushOne(t,row);if(c)out.push(c)}catch(e){out.push({__err:e,tbl:t,key:keyOf(t,row)})}}}
   var ws=[];for(var j=0;j<n;j++)ws.push(w());
   await Promise.all(ws);
   return out;
@@ -8540,14 +8541,14 @@ async function push(force){
   if(C.pushing){C.queued=true;return}
   C.pushing=true;
   try{
-    var R=build(),T=R.T,pres=R.pres,conf=[];
+    var R=build(),T=R.T,pres=R.pres,conf=[],errs=[];
     for(var tbl in T){
       if(pres[tbl]===false)continue;
       if(WT.indexOf(tbl)<0)continue;
       var cur=T[tbl]||{},old=C.snap[tbl]||{},up=[],next={},keys=Object.keys(cur);
       for(var i=0;i<keys.length;i++){var k=keys[i],s=JSON.stringify(cur[k]);next[k]=s;if(force||old[k]!==s)up.push(cur[k])}
       var del=(tbl==='app_settings')?[]:Object.keys(old).filter(function(x){return !next[x]});
-      if(up.length){var cf=await pushRows(tbl,up);if(cf.length)conf=conf.concat(cf)}
+      if(up.length){var cf=await pushRows(tbl,up);if(cf.length)cf.forEach(function(x){if(x&&x.__err)errs.push(x);else conf.push(x)})}
       for(var d=0;d<del.length;d++){
         var prow=JSON.parse(old[del[d]]);
         var n=await deleteOne(tbl,prow);
@@ -8555,8 +8556,13 @@ async function push(force){
       }
       C.snap[tbl]=next;
     }
-    if(conf.length){C.status='conflict';chip();await resolveConflicts(conf)}
-    C.lastPush=Date.now();C.lastErr='';C.status=C.status==='conflict'?'ok':'ok';try{LST.removeItem('gmg_edit_at');LST.removeItem('gmg_cloud_dirty')}catch(e){}
+    if(errs.length){
+      var _e0=errs[0],_em=_e0.__err&&(_e0.__err.message||String(_e0.__err));
+      C.lastErr='تعذر رفع '+errs.length+' سجل في '+(TBLN[_e0.tbl]||_e0.tbl)+' ['+String(_e0.key)+']: '+String(_em).slice(0,160);
+      C.status='err';
+      try{chip()}catch(e){}
+    }else if(conf.length){C.status='conflict';chip();await resolveConflicts(conf)}
+    C.lastPush=Date.now();if(!errs.length)C.lastErr='';C.status=errs.length?'err':(C.status==='conflict'?'ok':'ok');try{LST.removeItem('gmg_edit_at');LST.removeItem('gmg_cloud_dirty')}catch(e){}
   }catch(e){C.lastErr=e.message||String(e);C.status='err'}
   finally{C.pushing=false;chip();if(C.queued){C.queued=false;schedule(800)}}
 }
