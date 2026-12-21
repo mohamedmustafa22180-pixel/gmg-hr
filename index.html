@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.1';window.GMGBUILD='b70c41-hotfix';</script>
+<script>window.GMGVER='V60.1b';window.GMGBUILD='v601b';</script>
 <script id="gmgstore">
 /* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
 (function(){
@@ -8714,10 +8714,12 @@ function panel(){
    +'<div class="cgp-r"><b>الحساب:</b> '+(C.sess?C.sess.email:'—')+'</div>'
    +'<div class="cgp-r"><b>آخر مزامنة ناجحة:</b> '+fmtTime(C.lastPush)+'</div>'
    +(C.lastErr?'<div class="cgp-r cgp-e"><b>آخر خطأ:</b> '+String(C.lastErr).slice(0,180)+'</div>':'')
+   +(function(){var a=preservedList();if(!a.length)return '';return '<div class="cgp-r"><b>نسخ محفوظة من الجهاز:</b><br>'+a.map(function(x,i){return fmtTime(x.at)+' · '+(x.n||0)+' موظف <button class="cgp-rest" data-i="'+i+'">استرجاع</button>'}).join('<br>')+'</div>'})()
    +'<div class="cgp-b"><button id="cgp-sync">مزامنة الآن</button><button id="cgp-out">تسجيل الخروج</button><button id="cgp-close">إغلاق</button></div>';
   p.style.display='block';
   el('cgp-close').onclick=function(){p.style.display='none'};
   el('cgp-sync').onclick=function(){el('cgp-sync').textContent='...';push(true).then(function(){panel()})};
+  Array.prototype.forEach.call(p.querySelectorAll('.cgp-rest'),function(b){b.onclick=function(){var a=preservedList(),x=a[+b.dataset.i];if(!x)return;if(confirm('استرجاع النسخة المحفوظة يوم '+fmtTime(x.at)+' ورفعها للسحابة؟')){restorePreserved(+b.dataset.i);setTimeout(function(){panel()},800)}}});
   el('cgp-out').onclick=function(){if(confirm('تسجيل الخروج من السحابة؟ هيتم مسح نسخة بيانات الموظفين من الجهاز.')){setSess(null);wipeLocal().then(function(){location.reload()})}};
 }
 function injectUI(){
@@ -8804,16 +8806,40 @@ function enterApp(){
   try{render()}catch(e){}
   injectUI();
 }
+/* V60.1b: نسخة الجهاز اللي فيها شغل مش مرفوع بتتحفظ الأول، والفتح ما بيسألش أي سؤال */
+var PRES_KEY='gmg_preserved_v1';
+function preservedList(){try{var a=JSON.parse(localStorage.getItem(PRES_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function preserveLocal(raw,n){
+  try{
+    var a=preservedList();
+    if(a.length&&a[0]&&a[0].raw===raw)return a[0];
+    a.unshift({at:new Date().toISOString(),n:n||0,raw:raw});
+    while(a.length>3)a.pop();
+    try{localStorage.setItem(PRES_KEY,JSON.stringify(a))}
+    catch(e){a=a.slice(0,1);try{localStorage.setItem(PRES_KEY,JSON.stringify(a))}catch(e2){}}
+    return a[0];
+  }catch(e){return null}
+}
+function restorePreserved(i){
+  var a=preservedList(),p=a[i];if(!p||!p.raw)return false;
+  try{C.suppress=true;LST.setItem('gmg_hr_v3',p.raw);load()}catch(e){}
+  finally{C.suppress=false}
+  try{LST.setItem('gmg_cloud_dirty','1')}catch(e){}
+  try{if(typeof render==='function')render()}catch(e){}
+  try{push(true)}catch(e){}
+  return true;
+}
 async function boot2(){
   var localRaw=LST.getItem('gmg_hr_v3'),localN=((gj('gmg_hr_v3',{})||{}).employees||[]).length;
   var dirty=LST.getItem('gmg_cloud_dirty')==='1';
+  if(dirty&&localRaw)preserveLocal(localRaw,localN);
   var res=await pullAll();
-  if(dirty&&localRaw){
-    if(confirm('فيه تغييرات على الجهاز لسه ما اترفعتش للسحابة. تحب أرفعها قبل ما أكمّل؟')){LST.setItem('gmg_hr_v3',localRaw);try{load()}catch(e){};await push(true)}
-  }else if(res.employees===0&&localN>0&&localRaw){
-    if(confirm('السحابة لسه فاضية. تحب أرفع بيانات الجهاز ('+localN+' موظف) عليها دلوقتي؟')){LST.setItem('gmg_hr_v3',localRaw);try{load()}catch(e){};await push(true)}
+  if(res&&res.employees===0&&localN>0&&localRaw){
+    try{C.suppress=true;LST.setItem('gmg_hr_v3',localRaw);load()}catch(e){}
+    finally{C.suppress=false}
+    try{C.lastErr='السحابة رجعت فاضية — بيانات الجهاز زي ما هي'}catch(e){}
   }
-  LST.removeItem('gmg_cloud_dirty');
+  try{LST.removeItem('gmg_cloud_dirty')}catch(e){}
   enterApp();
 }
 function schedule(ms){
