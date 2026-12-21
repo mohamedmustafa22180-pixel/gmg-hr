@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.3h';window.GMGBUILD='v603h2';</script>
+<script>window.GMGVER='V60.3i';window.GMGBUILD='v603k';</script>
 <script id="pvwshim2">
 /* ===== V60.2a — عزل تخزين المعاينة + نسخ أولي لمرة واحدة ===== */
 (function(){
@@ -12784,6 +12784,98 @@ var _r=window.render;
 window.render=function(){var x=_r.apply(this,arguments);try{apply()}catch(e){}return x};
 setInterval(apply,800);
 try{apply()}catch(e){}
+})();
+
+</script>
+<script>
+
+/* ===== GMG export v1 — XLSX (store-only zip) + PDF print ===== */
+(function(){
+'use strict';
+var CRC=(function(){var t=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0}return t})();
+function crc32(u8){var c=0xFFFFFFFF;for(var i=0;i<u8.length;i++)c=CRC[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+var ENC=new TextEncoder();
+function zip(files){var locals=[],centrals=[],off=0,i,f,nb,d,n,c,lh,dv,cd,cv;
+ for(i=0;i<files.length;i++){f=files[i];nb=ENC.encode(f.name);d=f.data;c=crc32(d);n=d.length;
+  lh=new Uint8Array(30+nb.length);dv=new DataView(lh.buffer);
+  dv.setUint32(0,0x04034b50,true);dv.setUint16(4,20,true);dv.setUint16(6,0x0800,true);dv.setUint16(8,0,true);
+  dv.setUint16(10,0,true);dv.setUint16(12,0x21,true);dv.setUint32(14,c,true);dv.setUint32(18,n,true);dv.setUint32(22,n,true);
+  dv.setUint16(26,nb.length,true);dv.setUint16(28,0,true);lh.set(nb,30);
+  locals.push(lh,d);
+  cd=new Uint8Array(46+nb.length);cv=new DataView(cd.buffer);
+  cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(10,0,true);
+  cv.setUint16(12,0x21,true);cv.setUint16(14,0,true);cv.setUint32(16,c,true);cv.setUint32(20,n,true);cv.setUint32(24,n,true);
+  cv.setUint16(28,nb.length,true);cv.setUint16(30,0,true);cv.setUint16(32,0,true);cv.setUint16(34,0,true);cv.setUint16(36,0,true);
+  cv.setUint32(38,0,true);cv.setUint32(42,off,true);cd.set(nb,46);
+  centrals.push(cd);off+=lh.length+n}
+ var cds=0;for(i=0;i<centrals.length;i++)cds+=centrals[i].length;
+ var end=new Uint8Array(22),ev=new DataView(end.buffer);
+ ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);
+ ev.setUint32(12,cds,true);ev.setUint32(16,off,true);
+ var all=locals.concat(centrals,[end]),tot=0;for(i=0;i<all.length;i++)tot+=all[i].length;
+ var out=new Uint8Array(tot),p=0;for(i=0;i<all.length;i++){out.set(all[i],p);p+=all[i].length}
+ return out}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function colName(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+function xlsx(headers,rows,sheet){var S=esc(sheet||'Sheet1'),xml,c,r,ref;
+ function cell(v,rn,cn){ref=colName(cn)+rn;if(typeof v==='number'&&isFinite(v))return '<c r="'+ref+'"><v>'+v+'</v></c>';return '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>'}
+ xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" rightToLeft="1"/></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>';
+ for(c=0;c<headers.length;c++)xml+='<col min="'+(c+1)+'" max="'+(c+1)+'" width="'+Math.min(42,Math.max(12,String(headers[c]).length+6))+'" customWidth="1"/>';
+ xml+='</cols><sheetData><row r="1">';
+ for(c=0;c<headers.length;c++)xml+=cell(headers[c],1,c);
+ xml+='</row>';
+ for(r=0;r<rows.length;r++){xml+='<row r="'+(r+2)+'">';for(c=0;c<rows[r].length;c++)xml+=cell(rows[r][c],r+2,c);xml+='</row>'}
+ xml+='</sheetData></worksheet>';
+ var ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
+ var rl='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+ var wb='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+S+'" sheetId="1" r:id="rId1"/></sheets></workbook>';
+ var wr='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>';
+ return zip([{name:'[Content_Types].xml',data:ENC.encode(ct)},{name:'_rels/.rels',data:ENC.encode(rl)},{name:'xl/workbook.xml',data:ENC.encode(wb)},{name:'xl/_rels/workbook.xml.rels',data:ENC.encode(wr)},{name:'xl/worksheets/sheet1.xml',data:ENC.encode(xml)}])}
+function pickTable(){var ts=document.querySelectorAll('table'),best=null,bn=0;
+ for(var i=0;i<ts.length;i++){var t=ts[i];if(t.offsetParent===null)continue;var n=t.querySelectorAll('tbody tr').length;if(n>bn){bn=n;best=t}}
+ return best}
+function liveTable(){return pickTable()}
+function sheetData(){var t=pickTable();if(!t)return null;
+ var hr=t.querySelectorAll('thead tr'),hl=[],hi,best=0;
+ for(hi=0;hi<hr.length;hi++){var c=hr[hi].querySelectorAll('th');if(c.length>=best){best=c.length;hl=c}}
+ var heads=[];
+ for(var i=0;i<hl.length;i++)heads.push(hl[i].innerText.trim());
+ var trs=t.querySelectorAll('tbody tr'),rows=[];
+ for(var j=0;j<trs.length;j++){if(trs[j].className&&/grp|group/.test(trs[j].className))continue;var tds=trs[j].querySelectorAll('td');if(!tds.length)continue;var r=[];for(var k=0;k<tds.length;k++)r.push(tds[k].innerText.replace(/\s+/g,' ').trim());rows.push(r)}
+ if(!heads.length||!rows.length)return null;
+ var skip={};for(var q=0;q<heads.length;q++){if(/^(إجراء|إجراءات|الاجراءات|actions?)$/i.test(heads[q]))skip[q]=1}
+ if(Object.keys(skip).length){var h2=[],r2=[];for(var q2=0;q2<heads.length;q2++)if(!skip[q2])h2.push(heads[q2]);
+  for(var i2=0;i2<rows.length;i2++){var rr=[];for(var k2=0;k2<rows[i2].length;k2++)if(!skip[k2])rr.push(rows[i2][k2]);r2.push(rr)}
+  heads=h2;rows=r2}
+ return {heads:heads,rows:rows,title:(document.getElementById('sectionTitle')||{}).textContent||'GMG'}}
+function b64(u8){var s='',i;for(i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+function injectCss(){if(document.getElementById('gmgxcss'))return;var st=document.createElement('style');st.id='gmgxcss';st.textContent="@media print{body.gmgpdf *{visibility:hidden!important}body.gmgpdf table.gmgprint,body.gmgpdf table.gmgprint *{visibility:visible!important}body.gmgpdf table.gmgprint{position:absolute;left:0;top:0;width:100%;font-size:11px;border-collapse:collapse}body.gmgpdf table.gmgprint th,body.gmgpdf table.gmgprint td{border:1px solid #999;padding:3px}body.gmgpdf .gmgx-hide{display:none!important}@page{size:A4 landscape;margin:7mm}body.gmgpdf table.gmgprint{width:100%!important;max-width:100%!important;font-size:8px!important;table-layout:fixed!important;word-break:break-word}body.gmgpdf table.gmgprint td,body.gmgpdf table.gmgprint th{white-space:normal!important;word-break:break-word;padding:2px!important;font-size:8px!important}}";document.head.appendChild(st)}
+function ensureBar(){injectCss();var b=document.getElementById('gmgxbar');
+ if(!b){b=document.createElement('div');b.id='gmgxbar';
+  b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:9999;display:flex;gap:8px;background:#fff;border:1px solid #cfc3a8;border-radius:10px;padding:6px 8px;box-shadow:0 6px 18px rgba(0,0,0,.14)';
+  b.innerHTML='<button type="button" class="btn small" data-gmgx="xlsx">⬇ تصدير Excel</button><button type="button" class="btn small" data-gmgx="pdf">🖨 تصدير PDF</button>';
+  document.body.appendChild(b)}
+ b.style.display=liveTable()?'flex':'none'}
+window.addEventListener('load',function(){ensureBar();var r=window.render;if(typeof r==='function'&&!r.__gmgx){window.render=function(){var x=r.apply(this,arguments);try{ensureBar()}catch(e){}return x};window.render.__gmgx=1}});
+setInterval(ensureBar,900);
+window.GMGX={
+ sheet:sheetData,
+ xlsxBytes:function(){var d=sheetData();if(!d||!d.rows.length)return null;return xlsx(d.heads,d.rows,d.title.slice(0,28))},
+ xlsxB64:function(){var b=this.xlsxBytes();return b?b64(b):null},
+ download:function(){var b=this.xlsxBytes();if(!b){alert('لا يوجد جدول للتصدير');return}
+  var blob=new Blob([b],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='GMG-'+(this.sheet()||{}).title.replace(/\s+/g,'-')+'.xlsx';document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)},
+ pdf:function(){var t=pickTable();if(!t){alert('لا يوجد جدول للطباعة');return}
+  var hr=t.querySelectorAll('thead tr'),hl=[],best=0,i;
+  for(i=0;i<hr.length;i++){var c=hr[i].querySelectorAll('th');if(c.length>=best){best=c.length;hl=c}}
+  var hide={};for(i=0;i<hl.length;i++){if(/^(إجراء|إجراءات|الاجراءات|actions?)$/i.test(hl[i].innerText.trim()))hide[i]=1}
+  if(Object.keys(hide).length){var rows=t.querySelectorAll('tr');for(var r=0;r<rows.length;r++){var cells=rows[r].children;for(var k=0;k<cells.length;k++)if(hide[k])cells[k].classList.add('gmgx-hide')}}
+  t.classList.add('gmgprint');document.body.classList.add('gmgpdf');
+  try{window.print()}finally{setTimeout(function(){document.body.classList.remove('gmgpdf');t.classList.remove('gmgprint');var h=document.querySelectorAll('.gmgx-hide');for(var z=0;z<h.length;z++)h[z].classList.remove('gmgx-hide')},1200)}}};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-gmgx]');if(!b)return;
+ if(b.getAttribute('data-gmgx')==='xlsx')window.GMGX.download();else if(b.getAttribute('data-gmgx')==='pdf')window.GMGX.pdf()});
 })();
 
 </script>
