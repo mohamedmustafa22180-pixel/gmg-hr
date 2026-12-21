@@ -11634,7 +11634,6 @@ function yr(s){var m=String(s||'').match(/(\d{4})/);return m?m[1]:''}
 function uid(){return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 
 var TABS=[
- {id:'basis',name:'التأصيل القانوني'},
  {id:'emp',name:'سجل قيد العاملين'},
  {id:'wage',name:'سجل الأجور'},
  {id:'pen',name:'سجل الجزاءات'},
@@ -11660,14 +11659,14 @@ var COLS={
    {k:'mil',t:'الموقف من التجنيد'},{k:'marital',t:'الحالة الإجتماعية'},
    {k:'kids',t:'عدد الاولاد'},{k:'kidssex',t:'نوعها'},
    {k:'cardno',t:'بيانات البطـــاقة'},{k:'cardfrom',t:'جهة الصدور'},{k:'addr',t:'العنـــوان'}],
- wage:[{k:'n',t:'م'},{k:'fixed',t:'الرقم الثابت'},{k:'code',t:'الرقم الكودى'},{k:'name',t:'الأســـم'},
+ wage:[{k:'fixed',t:'الرقم الثابت'},{k:'code',t:'الرقم الكودى'},{k:'name',t:'الأســـم'},
    {t:'اسحقاقات',sub:[{k:'basic',t:'اساسى'},
      {t:'البدلات غير خاضعه لاجر الاشتراك التأمينى',sub:[{k:'a_move',t:'بدل انتقال'},{k:'a_trip',t:'بدل سفر'},{k:'a_sess',t:'بدل حضور جلسات'},{k:'a_home',t:'بدل سكن'},{k:'a_cloth',t:'بدل ملبس'},{k:'a_car',t:'بدل السياره'},{k:'a_mission',t:'بدل انتداب'}]},
      {k:'other',t:'اخرى'},{k:'gross_all',t:'الاجر الشامل'},{k:'extra',t:'الاضافى'},{k:'gross',t:'اجمالى الاجر'}]},
    {t:'استقطاعات',sub:[{t:'تامينات',sub:[{k:'ins_worker',t:'عامل %'},{k:'ins_emp',t:'صاحب عمل %'}]},{k:'disc',t:'خصومات'}]},
    {k:'net',t:'صافى الاجر'},{k:'inswage',t:'الاجر التأمينى'},{k:'sign',t:'توقيع العامل'}],
- pen:[{k:'n',t:'م'},{k:'code',t:'كود'},{k:'name',t:'أســم الموظـف'},{k:'base',t:'الاجر الشهرى الاساسى'},{k:'kind',t:'الجزاء'},{k:'reason',t:'سبب الجزاء'},{k:'value',t:'قيمة الجزاء'},{k:'note',t:'ملاحظات'}],
- dis:[{k:'n',t:'م'},{k:'regno',t:'رقم وتاريخ التسجيل'},{k:'name',t:'الاسم'},{k:'age',t:'السن'},{k:'addr',t:'محل الاقامة'},
+ pen:[{k:'code',t:'كود'},{k:'name',t:'أســم الموظـف'},{k:'base',t:'الاجر الشهرى الاساسى'},{k:'kind',t:'الجزاء'},{k:'reason',t:'سبب الجزاء'},{k:'value',t:'قيمة الجزاء'},{k:'note',t:'ملاحظات'}],
+ dis:[{k:'regno',t:'رقم وتاريخ التسجيل'},{k:'name',t:'الاسم'},{k:'age',t:'السن'},{k:'addr',t:'محل الاقامة'},
    {k:'qual',t:'المؤهل الحاصل عليه'},
    {t:'حالة العجز',sub:[{k:'w_creat',t:'خلقى'},{k:'w_here',t:'وراثى'},{k:'w_acc',t:'حادث'}]},
    {k:'dis_job',t:'المهنة التى أهل عليها'},
@@ -11676,7 +11675,7 @@ var COLS={
    {k:'grade',t:'الفئه معين عليها'},{k:'enddate',t:'تاريخ أنتهاء الخدمه'},{k:'recert',t:'رقم وتاريخ أعادة شهادة القيد'},
    {t:'نوع المستند',sub:[{k:'doctype',t:'النوع'},{k:'docno',t:'رقمه'}]},
    {k:'cat',t:'الفئة (إعاقة / قزامة)'}],
- con:[{k:'n',t:'م'},{k:'file',t:'رقم الملف'},{k:'name',t:'الاسم'},
+ con:[{k:'file',t:'رقم الملف'},{k:'name',t:'الاسم'},
    {t:'الميلاد',sub:[{k:'dob',t:'التاريخ'},{k:'dob_from',t:'الجهة'}]},
    {t:'البطاقة',sub:[{k:'card_kind',t:'نوعها'},{k:'card_no',t:'الرقم'},{k:'card_from',t:'الجهة'}]},
    {k:'milno',t:'رقم بطاقه الخدمه العسكريه'},
@@ -11689,7 +11688,7 @@ var COLS={
    {k:'moved',t:'تاريخ النقل على الاحتياط'},
    {t:'مدة الاستدعاء',sub:[{k:'call_from',t:'من'},{k:'call_to',t:'الى'}]},
    {k:'endres',t:'تاريخ الانتهاء من الاحتياط'},{k:'addr',t:'اخر عنوان اقامة'}],
- for:[{k:'n',t:'م'},{k:'name_ar',t:'الاسم بالعربية والانجليزية'},{k:'surname',t:'اللقب'},{k:'dob',t:'تاريخ الميلاد'},
+ for:[{k:'name_ar',t:'الاسم بالعربية والانجليزية'},{k:'surname',t:'اللقب'},{k:'dob',t:'تاريخ الميلاد'},
    {k:'passport',t:'رقم الجواز'},{k:'nat',t:'الجنسية'},{k:'religion',t:'الديانة'},{k:'job',t:'المهنة'},{k:'qual',t:'المؤهل'},
    {k:'work',t:'نوع العمل الذى يقوم به'},{k:'entry',t:'تاريخ دخول البلاد'},
    {k:'lic',t:'رقم ترخيص العمل وتاريخة'},{k:'lic_end',t:'تاريخ انتهاء الترخيص'},{k:'blank',t:''},
@@ -11715,21 +11714,12 @@ function host(){
   return h;
 }
 function d10(v){if(!v)return '';var t=String(v);var m=t.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];var d=new Date(t);if(!isNaN(d.getTime()))return d.toISOString().slice(0,10);return t.slice(0,10)}
-function empRows(){
-  var out=[],s=LS();
-  try{emps().filter(function(e){return !e.out}).forEach(function(e){
-    out.push({file:e.c,name:e.n,job:e.job,hired:d10(e.hire),certno:'',certdate:'',
-      ins:e.no||'',dob:d10(e.dob),qual:'',mil:milOf(e.c,s),marital:'',kids:'',kidssex:'',
-      cardno:e.nid||'',cardfrom:'',addr:''});
-  })}catch(e){}
-  return out;
-}
 function milOf(code,s){
   s=s||LS();var c=(s.con||[]).filter(function(r){return String(r.file||'')===String(code||'')})[0];
   if(!c)return '';
   return c.defer?('تأجيل / إعفاء حتى '+c.defer):(c.milno?'أدى الخدمة':'—');
 }
-function rowsFor(id){if(id==='emp')return empRows();var s=LS();return (s[id]||[]).slice()}
+function rowsFor(id){var s=LS();return (s[id]||[]).slice()}
 function saveRows(id,rows){var s=LS();s[id]=rows;saveS(s)}
 var SYNC={mode:'unknown',note:'',tried:false,loading:false};window.__LGSYNC=SYNC;
 function kinds(){return ['wage','pen','dis','con','res','for']}
@@ -11771,25 +11761,26 @@ function noticeHTML(){
 }
 function rowHTML(lv,r,i,id){
   var tds=lv.map(function(c){return '<td>'+E(c.k==='n'?i:(r[c.k]||''))+'</td>'}).join('');
-  return '<tr data-id="'+E(r._id||'')+'"'+(id==='emp'?'':' class="lg-ed"')+'>'+tds+'</tr>';
+  var act='<td class="lg-act"><button type="button" class="lg-mini" data-lg="edit:'+E(r._id||'')+'">✏ تعديل</button><button type="button" class="lg-mini d" data-lg="del:'+E(r._id||'')+'">🗑 حذف</button></td>';
+  return '<tr data-id="'+E(r._id||'')+'">'+act+tds+'</tr>';
 }
 function tableHTML(id){
-  var cols=COLS[id]||[],rows=rowsFor(id),hr=headerRows(cols),lv=leaves(cols,[]),head=hr.map(function(r){return '<tr>'+r+'</tr>'}).join(''),body='';
+  var cols=COLS[id]||[],rows=rowsFor(id),hr=headerRows(cols),lv=leaves(cols,[]),head=hr.map(function(r,i){return '<tr>'+(i===0?'<th rowspan="'+hr.length+'" class="lg-acth">إجراء</th>':'')+r+'</tr>'}).join(''),body='';
   if(id==='con'){
     var g={},order=[];
     rows.forEach(function(r){var y=yr(r.dob)||'بدون سنة ميلاد';if(!g[y]){g[y]=[];order.push(y)}g[y].push(r)});
     order.sort(function(a,b){return (a<b?-1:a>b?1:0)});
     order.forEach(function(y){
-      body+='<tr class="lg-grp"><td colspan="'+lv.length+'">مواليد سنة '+E(y)+' — '+g[y].length+' عامل</td></tr>';
+      body+='<tr class="lg-grp"><td colspan="'+(lv.length+1)+'">مواليد سنة '+E(y)+' — '+g[y].length+' عامل</td></tr>';
       g[y].forEach(function(r,i){body+=rowHTML(lv,r,i+1,id)});
     });
   }else rows.forEach(function(r,i){body+=rowHTML(lv,r,i+1,id)});
-  if(!rows.length)body='<tr><td class="lg-empty" colspan="'+lv.length+'">لا توجد سجلات بعد</td></tr>';
+  if(!rows.length)body='<tr><td class="lg-empty" colspan="'+(lv.length+1)+'">لا توجد سجلات بعد — اضغط «إضافة سجل» واكتب كود الموظف</td></tr>';
   return '<div class="lg-wrap"><table class="lg-t"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>';
 }
 function emps(){try{return (typeof employees!=='undefined'&&employees)?employees:[]}catch(e){return []}}
 function ym(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)}
-var ST={tab:'basis',penMonth:ym()};
+var ST={tab:'emp',penMonth:ym()};
 function css(){
   if(document.getElementById('lgCss'))return;
   var s=document.createElement('style');s.id='lgCss';s.textContent=[
@@ -11825,6 +11816,18 @@ function css(){
    'table.lg-t td.lg-empty{color:#9ca3af;padding:16px}',
    '.lg-warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:11px;padding:9px 12px;font-size:13px;line-height:1.8;margin:0 0 10px}',
    '.lg-warn b{color:#b45309}',
+   '.lg-acth{width:132px}',
+   '.lg-act{white-space:nowrap;position:sticky;right:0;background:#fff;box-shadow:2px 0 0 #e5e7eb;z-index:2}',
+   'body.night .lg-act{background:#111827;box-shadow:2px 0 0 #374151}',
+   '.lg-acth{position:sticky;right:0;background:#f3f4f6;z-index:4;min-width:120px}',
+   'body.night .lg-acth{background:#1f2937}',
+   '.lg-mini{border:1px solid #d1d5db;background:#fff;color:#111827;border-radius:7px;padding:3px 7px;font:inherit;font-size:11px;cursor:pointer;margin:0 2px}',
+   '.lg-mini.d{color:#b91c1c;border-color:#fecaca}',
+   '.lg-emp{font-size:12px;color:#6b7280;margin-top:4px}',
+   '.lg-emp.ok{color:#15803d}',
+   '.lg-emp.bad{color:#b91c1c}',
+   '.lg-lock{font-size:10px;color:#0f766e;background:#f0fdfa;border-radius:5px;padding:0 4px}',
+   'body.night .lg-mini{background:#1f2937;border-color:#374151;color:#e5e7eb}',
    '.lg-note{font-size:12px;color:#6b7280;margin:8px 0 0;line-height:1.7}',
    '.lg-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}',
    '.lg-fm{background:#fff;border-radius:14px;max-width:760px;width:100%;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.25);direction:rtl}',
@@ -11886,12 +11889,11 @@ function monthsSel(){
 }
 function barHTML(id){
   var h='<div class="lg-bar">';
-  if(id!=='emp')h+='<button type="button" class="lg-btn p" data-lg="add">＋ إضافة سجل</button>';
+  h+='<button type="button" class="lg-btn p" data-lg="add">＋ إضافة سجل</button>';
   h+='<button type="button" class="lg-btn" data-lg="print">🖨 طباعة النموذج</button>';
   if(id==='pen')h+=monthsSel()+'<button type="button" class="lg-btn" data-lg="fund">تسجيل إيداع في الحساب الخاص</button>';
   if(id==='wage')h+='<button type="button" class="lg-btn" data-lg="rates">⚙ نسب وأجر الاشتراك</button>';
   if(id==='dis')h+='<button type="button" class="lg-btn" data-lg="return">📄 بيان يناير / يوليو</button>';
-  if(id==='emp')h+='<span class="lg-sub">تُقرأ من ملفات العاملين، ولا تُعدَّل هنا</span>';
   h+='</div>';
   return h;
 }
@@ -11934,23 +11936,62 @@ function paint(){
   h.innerHTML='<div class="lg-h"><h2>⚖️ السجلات القانونية</h2><span class="lg-sub">قانون العمل 14/2025 وما يفرضه من سجلات على المنشأة</span></div>'+tabsHTML+body;
 }
 var DATEF={'dob':1,'hired':1,'entry':1,'lic':1,'lic_end':1,'certdate':1,'defer':1,'keptdate':1,'civil':1,'moved':1,'call_from':1,'call_to':1,'endres':1,'edu_date':1,'h1_date':1,'enddate':1,'regno':0};
+var EMPFILL={
+ wage:{code:'c',name:'n',basic:'bas'},
+ pen:{code:'c',name:'n',base:'bas'},
+ dis:{code:'c',name:'n',job:'job',hired:'hire'},
+ con:{code:'c',name:'n',dob:'dob',card_no:'nid'},
+ res:{code:'c',name:'n'},
+ for:{code:'c',name:'n_ar'},
+ emp:{code:'c',name:'n',job:'job',hired:'hire',ins:'no',dob:'dob',cardno:'nid'}
+};
+function empByCode(code){
+  var c=String(code||'').trim();if(!c)return null;
+  var L=emps();
+  for(var i=0;i<L.length;i++){if(String(L[i].c)===c)return L[i]}
+  return null;
+}
+function empHint(e){
+  if(!e)return '';
+  return [e.n,e.job||'',e.dept||'',e.bas?('أساسي '+money(e.bas)):''].filter(Boolean).join(' — ');
+}
 function formOpen(id,row){
   var cols=leaves(COLS[id],[]).filter(function(c){return c.k!=='n'});
   var isNew=!row;row=row||{_id:uid()};
-  var fg=cols.map(function(c){
-    var v=row[c.k]==null?'':row[c.k];
-    var type=DATEF[c.k]?'date':'text';
-    if(c.k==='value'||c.k==='base'||/^(a_|basic|extra|other|disc|wage|gross)/.test(c.k))type='number';
-    return '<div><label>'+E(c.t||c.k)+'</label><input data-k="'+E(c.k)+'" type="'+type+'" value="'+E(v)+'"'+(type==='number'?' step="any"':'')+'></div>';
-  }).join('');
-  var monthBox=(id==='pen')?'<div><label>شهر الجزاء (لحساب الحد الشهري)</label><input data-k="month" type="month" value="'+E(row.month||(new Date().getFullYear()+'-'+('0'+(new Date().getMonth()+1)).slice(-2)))+'"></div>':'';
+  var fill=EMPFILL[id]||{};
+  var ro={};for(var k in fill)if(k!=='code')ro[k]=1;
+  var fg='<div class="lg-fg"><div style="grid-column:1/-1"><label>كود الموظف</label>'
+    +'<input data-k="code" id="lgCode" type="text" value="'+E(row.code||'')+'" placeholder="اكتب كود الموظف مثل 1011" autocomplete="off">'
+    +'<div class="lg-emp" id="lgEmp">'+(row.code?(empByCode(row.code)?('✓ '+E(empHint(empByCode(row.code)))):'لا يوجد موظف بهذا الكود'):'اكتب الكود وسيتم جلب بيانات الموظف تلقائيًا')+'</div></div>'
+    + cols.filter(function(c){return c.k!=='code'}).map(function(c){
+      var v=row[c.k]==null?'':row[c.k];
+      var type=DATEF[c.k]?'date':'text';
+      if(c.k==='value'||c.k==='base'||/^(a_|basic|extra|other|disc|wage|gross)/.test(c.k))type='number';
+      var rd=ro[c.k]?' readonly':'';
+      return '<div><label>'+E(c.t||c.k)+(rd?' <span class="lg-lock">من ملف الموظف</span>':'')+'</label><input data-k="'+E(c.k)+'" type="'+type+'" value="'+E(v)+'"'+(type==='number'?' step="any"':'')+rd+'></div>';
+    }).join('')+(id==='pen'?('<div><label>شهر الجزاء (لحساب الحد الشهري)</label><input data-k="month" type="month" value="'+E(row.month||(new Date().getFullYear()+'-'+('0'+(new Date().getMonth()+1)).slice(-2)))+'"></div>'):'')+'</div>';
+  var monthBox='';(id==='pen')?'<div><label>شهر الجزاء (لحساب الحد الشهري)</label><input data-k="month" type="month" value="'+E(row.month||(new Date().getFullYear()+'-'+('0'+(new Date().getMonth()+1)).slice(-2)))+'"></div>':'';
   var ov=document.createElement('div');ov.className='lg-ov';ov.setAttribute('data-lg','ov');
   ov.innerHTML='<div class="lg-fm"><h3>'+(isNew?'إضافة سجل — ':'تعديل سجل — ')+E((TABS.filter(function(t){return t.id===id})[0]||{}).name||'')+'</h3>'
-   +'<div class="lg-err" id="lgErr"></div><div class="lg-fg">'+fg+monthBox+'</div>'
+   +'<div class="lg-err" id="lgErr"></div>'+fg+monthBox
    +'<div class="lg-fa"><button type="button" class="lg-btn p" data-lg="save">حفظ</button>'
    +'<button type="button" class="lg-btn" data-lg="cancel">إلغاء</button>'
    +(isNew?'':'<button type="button" class="lg-btn d" data-lg="del">حذف السجل</button>')+'</div></div>';
   document.body.appendChild(ov);
+  var codeIn=ov.querySelector('#lgCode');
+  var apply=function(){
+    var e=empByCode(codeIn.value);
+    var hint=ov.querySelector('#lgEmp');
+    if(e){hint.textContent='✓ '+empHint(e);hint.className='lg-emp ok';
+      for(var rk in fill){var ek=fill[rk];if(rk==='code')continue;
+        var inp=ov.querySelector('input[data-k="'+rk+'"]');
+        if(inp&&ek&&e[ek]!=null&&e[ek]!=='')inp.value=(rk==='dob'||rk==='hired')?d10(e[ek]):e[ek];
+      }
+    }else{hint.textContent=codeIn.value.trim()?'لا يوجد موظف بهذا الكود':'اكتب الكود وسيتم جلب بيانات الموظف تلقائيًا';hint.className='lg-emp'+(codeIn.value.trim()?' bad':'')}
+  };
+  codeIn.addEventListener('input',apply);
+  codeIn.addEventListener('change',apply);
+  if(row.code)apply();
   ov.addEventListener('click',function(e){
     if(e.target===ov){ov.remove();return}
     var b=e.target.closest('[data-lg]');if(!b)return;
@@ -11967,14 +12008,17 @@ function formOpen(id,row){
       if(err){var box=ov.querySelector('#lgErr');box.textContent=err;box.style.display='block';return}
       if(id==='wage')computeWage(nr);
       var rows=rowsFor(id);
-      var idx=-1;for(var i=0;i<rows.length;i++)if(rows[i]._id===row._id){idx=i;break}
+      var idx=-1;for(var i2=0;i2<rows.length;i2++)if(rows[i2]._id===row._id){idx=i2;break}
       if(idx<0)rows.push(nr);else rows[idx]=nr;
       saveRows(id,rows);ov.remove();paint();persist(id,nr,'save').then(function(m){if(m==='cloud')toast('✅ اتحفظ السجل')});
     }
   });
-  var first=ov.querySelector('input');if(first)setTimeout(function(){first.focus()},60);
+  var first=ov.querySelector('#lgCode');if(first)setTimeout(function(){first.focus()},60);
 }
 function validate(id,r,old){
+  if(!String(r.code||'').trim())return 'أدخل كود الموظف أولًا، فكل سجل مربوط بموظف من ملف العاملين.';
+  var emp=empByCode(r.code);
+  if(!emp)return 'لا يوجد موظف بهذا الكود: '+r.code+'. راجع الكود أو أضف الموظف من شاشة التعيينات.';
   if(id==='pen'){
     var base=Number(r.base||0),v=Number(r.value||0);
     if(!base)return 'أدخل الأجر الشهري الأساسي للعامل أولًا، فالحد الموضوعي في المادتين 140 و143 يُحسب منه أجر اليوم.';
@@ -12066,6 +12110,8 @@ document.addEventListener('click',function(e){
   if(a.indexOf('tab:')===0){ST.tab=a.slice(4);paint();return}
   var id=ST.tab;
   if(a==='add'){formOpen(id,null)}
+  else if(a.indexOf('edit:')===0){var rid=a.slice(5);var rr=rowsFor(id).filter(function(x){return x._id===rid})[0];if(rr)formOpen(id,rr)}
+  else if(a.indexOf('del:')===0){var did=a.slice(4);var dr=rowsFor(id).filter(function(x){return x._id===did})[0];if(dr){if(!confirm('حذف هذا السجل نهائيًا؟'))return;var nrows=rowsFor(id).filter(function(x){return x._id!==did});saveRows(id,nrows);paint();persist(id,dr,'del').then(function(m){if(m==='cloud')toast('اتحذف السجل')})}}
   else if(a==='print'){printHTML(id)}
   else if(a==='return'){printHTML(id,'return')}
   else if(a==='rates'){ratesForm()}
