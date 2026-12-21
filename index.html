@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.5';window.GMGBUILD='v60e';</script>
+<script>window.GMGVER='V60.6';window.GMGBUILD='v60f';</script>
 <script id="gmgstore">
 /* v56: تخزين البيانات في IndexedDB بدل localStorage + ترحيل تلقائي مرة واحدة */
 (function(){
@@ -881,9 +881,9 @@ function passForm(){if(SRV&&session?.srv){openModal('🔑 تغيير كلمة ا
 document.addEventListener('submit',async e=>{if(e.target.id!=='loginForm'||!SRV)return;e.preventDefault();e.stopImmediatePropagation();let u=$('lu').value.trim(),p=$('lp').value,bad=m=>{$('lerr').textContent=m;card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake')};
  try{let prev=LST.getItem('gmg_hr_v3'),r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:u,password:p})});if(!r.ok)return bad(r.status===429?'⏳ محاولات كثيرة، انتظر دقيقة':'❌ اسم المستخدم أو كلمة المرور غير صحيحة');let d=await r.json();TOK=d.token;sessionStorage.setItem('gmg_tok',TOK);session={u:d.user.username,admin:d.user.role==='admin',lv:d.user.perms,srv:true,emp:d.user.emp||'',dept:d.user.dept||'',manager:d.user.manager||'',head:!!d.user.head,perms2:d.user.perms2||{},role2:d.user.role2||'',full_name:d.user.full_name||'',dept2:d.user.dept2||[]};if(session.admin)ADMIN.u=session.u;await pull();
  if(session.admin&&!employees.length&&prev&&confirm('الخادم فارغ. هل تريد رفع البيانات الموجودة على هذا الجهاز إلى الخادم؟')){LST.setItem('gmg_hr_v3',prev);load();await push(true)}
- if(!allowedTabs().length&&session.role2!=='employee')return bad('⚠️ لا توجد أقسام مسموح بها لهذا المستخدم');$('lerr').textContent='';sessionStorage.setItem('gmg_session',JSON.stringify(session));current=allowedTabs()[0]??0;  /* v18: حساب العامل بلا تبويبات — يدخل بوابة الاستعلام الذاتي */let b=$('enterHR').getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2);land.classList.add('leaving');setTimeout(()=>{land.classList.remove('leaving');$('lp').value='';showApp()},650)}catch(x){bad('⚠️ تعذر الاتصال بالخادم')}},true);
+ if(!allowedTabs().length&&session.role2!=='employee')return bad('⚠️ لا توجد أقسام مسموح بها لهذا المستخدم');$('lerr').textContent='';sessionStorage.setItem('gmg_session',JSON.stringify(session));current=allowedTabs()[0]??0;  /* v18: حساب العامل بلا تبويبات — يدخل بوابة الاستعلام الذاتي */let b=$('enterHR').getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2);land.classList.add('leaving');setTimeout(()=>{land.classList.remove('leaving')},650);$('lp').value='';showApp()}catch(x){bad('⚠️ تعذر الاتصال بالخادم')}},true);
 $('homeBtn').addEventListener('click',()=>{if(SRV){TOK=null;sessionStorage.removeItem('gmg_tok');LST.removeItem('gmg_hr_v3')}});
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();if(SRV)return;let u=$('lu').value.trim(),p=$('lp').value,ok=null;try{ok=await GMGAuth.login(u,p)}catch(x){$('lerr').textContent=(x&&x.message)||'⚠️ تعذر الدخول';return}if(!ok){$('lerr').textContent='❌ اسم المستخدم أو كلمة المرور غير صحيحة';card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake');return}let uu=users.find(y=>y.u===u);if(!ok.admin&&(!uu||!uu.tabs||!uu.tabs.length)){$('lerr').textContent='⚠️ لا توجد أقسام مسموح بها لهذا المستخدم';return}$('lerr').textContent='';session=ok;sessionStorage.setItem('gmg_session',JSON.stringify(ok));current=allowedTabs()[0];let r=$('enterHR').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2);land.classList.add('leaving');setTimeout(()=>{land.classList.remove('leaving');$('lp').value='';showApp()},650)});$('homeBtn').addEventListener('click',()=>{session=null;sessionStorage.removeItem('gmg_session');$('app').classList.remove('show');land.style.display='grid';typeGreet();pills()});
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();if(SRV)return;let u=$('lu').value.trim(),p=$('lp').value,ok=null;try{ok=await GMGAuth.login(u,p)}catch(x){$('lerr').textContent=(x&&x.message)||'⚠️ تعذر الدخول';return}if(!ok){$('lerr').textContent='❌ اسم المستخدم أو كلمة المرور غير صحيحة';card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake');return}let uu=users.find(y=>y.u===u);if(!ok.admin&&(!uu||!uu.tabs||!uu.tabs.length)){$('lerr').textContent='⚠️ لا توجد أقسام مسموح بها لهذا المستخدم';return}$('lerr').textContent='';session=ok;sessionStorage.setItem('gmg_session',JSON.stringify(ok));current=allowedTabs()[0];let r=$('enterHR').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2);land.classList.add('leaving');setTimeout(()=>{land.classList.remove('leaving')},650);$('lp').value='';showApp()});$('homeBtn').addEventListener('click',()=>{session=null;sessionStorage.removeItem('gmg_session');$('app').classList.remove('show');land.style.display='grid';typeGreet();pills()});
 
 </script>
 <script type="text/plain" data-gmgdefer="1">
@@ -8827,14 +8827,23 @@ function loadNote(on){
     setTimeout(tick,250);
   })();
 }
+function lockEdit(on){
+  try{
+    var a=el('app');if(!a)return;
+    if(on){a.style.pointerEvents='none';clearTimeout(window.__lockT);window.__lockT=setTimeout(function(){lockEdit(false)},12000)}
+    else{a.style.pointerEvents='';clearTimeout(window.__lockT)}
+  }catch(e){}
+}
 async function loadData(hadCache){
   loadNote(true);
+  if(hadCache)lockEdit(true);
   if(!hadCache){try{var _m=el('cg-msg');if(_m)_m.textContent='جاري تحميل البيانات...'}catch(e){}}
   var res=null;
   try{res=await pullAll()}
   catch(e){C.lastErr=(e&&(e.message||String(e)))||'تعذر تحميل البيانات'}
   try{if(typeof render==='function')render()}catch(e){}
   try{chip()}catch(e){}
+  lockEdit(false);
   loadNote(false);
   if(!hadCache)enterApp();
   return res;
@@ -8857,9 +8866,13 @@ function schedule(ms){
 
 /* ---------- الربط ---------- */
 var _set=LST.setItem.bind(localStorage);
-LST.setItem=function(k,v){_set(k,v);if(!C.suppress&&SYNC_KEYS[k]&&C.on){try{_set('gmg_cloud_dirty','1')}catch(e){};schedule(1200)}};
+/* V60.6: رسم الشاشات مش تعديل — العلم بيتحط بعد ما المستخدم يلمس الشاشة بس، ومفيش رفع تلقائي وقت الدخول */
+var _userTouched=false;
+try{['pointerdown','keydown','touchstart','input','change'].forEach(function(t){document.addEventListener(t,function(){_userTouched=true},{capture:true,passive:true})})}catch(e){}
+try{window.GMG_TOUCHED=function(){return _userTouched}}catch(e){}
+LST.setItem=function(k,v){_set(k,v);if(!C.suppress&&SYNC_KEYS[k]&&C.on&&_userTouched){try{_set('gmg_cloud_dirty','1')}catch(e){};schedule(1200)}};
 window.addEventListener('online',function(){if(C.on)schedule(400)});
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&C.on&&!C.pushing)push(false)});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&C.on&&!C.pushing&&_userTouched)push(false)});
 
 /* v36.5: الحساب الموقوف يتقفل من أول فحص، مش بعد تسجيل خروج */
 setInterval(function(){
