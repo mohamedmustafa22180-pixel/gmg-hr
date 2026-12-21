@@ -12095,6 +12095,7 @@ try{
   }
 }catch(e){console.warn('legal nav',e)}
 function drawerInject(){
+  if(!(typeof session!=='undefined'&&session&&session.admin))return;
   var d=document.getElementById('modDrawer');
   if(!d||!d.classList||!d.classList.contains('open'))return;
   if(d.querySelector('[data-lg-drawer]'))return;
@@ -12105,9 +12106,10 @@ function drawerInject(){
     try{if(window.GMG_NAV&&GMG_NAV.openById)GMG_NAV.openById('legal')}catch(e){}
     setTimeout(function(){try{loadOnce()}catch(e){}},400);
   });
-  d.appendChild(b);
+  var home=d.querySelector('.dr-i');
+  if(home&&home.parentNode===d)d.insertBefore(b,home.nextSibling);else d.insertBefore(b,d.firstChild);
 }
-setInterval(function(){try{drawerInject()}catch(e){}},700);
+setInterval(function(){try{drawerInject()}catch(e){}},300);
 try{if(window.MutationObserver){var dd=document.getElementById('modDrawer');if(!dd){setTimeout(function(){var x=document.getElementById('modDrawer');if(x)new MutationObserver(drawerInject).observe(x,{childList:true,subtree:true})},2500)}}}catch(e){}
 var _lgRender=window.render;
 window.render=function(){
