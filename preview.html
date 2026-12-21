@@ -8280,6 +8280,7 @@ async function rest(method,path,body,extra,retry){
   try{return await r.json()}catch(e){return true}
 }
 
+window.__gmgRest=rest;
 /* ---------- v35.4: الصلاحيات بقت من السيرفر ---------- */
 var ALL_TABLES=['employees','contracts','leaves','loans','holidays','pensions','missions','insurance_settings','payroll','efficiency','app_settings','org_units','audit_log','app_users'];
 async function loadAccess(){try{C.access=await rest('POST','rpc/my_access',{})}catch(e){C.access=null}return C.access}
@@ -11730,6 +11731,44 @@ function milOf(code,s){
 }
 function rowsFor(id){if(id==='emp')return empRows();var s=LS();return (s[id]||[]).slice()}
 function saveRows(id,rows){var s=LS();s[id]=rows;saveS(s)}
+var SYNC={mode:'unknown',note:'',tried:false,loading:false};window.__LGSYNC=SYNC;
+function kinds(){return ['wage','pen','dis','con','res','for']}
+function stripId(r){var o={};for(var k in r)if(k!=='_id'&&r[k]!=='')o[k]=r[k];return o}
+function apiBase(){try{if(!(typeof C!=='undefined'&&C&&C.sess&&C.sess.access_token))return null;return {u:CFG.url,k:CFG.key,t:C.sess.access_token}}catch(e){return null}}
+function api(method,path,body){
+  if(!window.__gmgRest)return Promise.reject(new Error('لا توجد جلسة'));
+  var extra=body?{'Prefer':'return=representation'}:undefined;
+  return Promise.resolve().then(function(){return window.__gmgRest(method,path,body||null,extra)});
+}
+function cleanNote(e){var t=String((e&&e.message)||e||'');if(/PGRST205|Could not find the table|42P01/.test(t))return 'الجدول غير موجود على الخادم بعد';if(/401|JWT|not signed/i.test(t))return 'انتهت الجلسة';if(/Failed to fetch|NetworkError|abort/i.test(t))return 'تعذر الاتصال بالخادم';return t.slice(0,140)}
+function loadOnce(){
+  if(SYNC.tried||SYNC.loading)return;
+  SYNC.loading=true;
+  var done=function(){SYNC.loading=false;SYNC.tried=true;try{paint()}catch(e){}};
+  api('GET','legal_registers?select=id,kind,data&order=created_at.asc').then(function(rows){
+    var st=LS();kinds().forEach(function(k){st[k]=[]});
+    (rows||[]).forEach(function(r){var d=r.data||{};d._id=r.id;(st[r.kind]=st[r.kind]||[]).push(d)});
+    saveS(st);SYNC.mode='cloud';SYNC.note='';
+  }).catch(function(e){
+    SYNC.mode='down';SYNC.note=cleanNote(e);
+  }).then(done);
+}
+function persist(kind,row,action){
+  if(SYNC.mode!=='cloud')return Promise.resolve('local');
+  var p;
+  if(action==='del')p=api('DELETE','legal_registers?id=eq.'+encodeURIComponent(row._id));
+  else if(/^r[a-z0-9]+$/.test(String(row._id||'')))p=api('POST','legal_registers',{kind:kind,data:stripId(row)}).then(function(r){var n=Array.isArray(r)?r[0]:r;if(n&&n.id)row._id=n.id;return n});
+  else p=api('PATCH','legal_registers?id=eq.'+encodeURIComponent(row._id),{data:stripId(row)});
+  return p.then(function(){
+    var st=LS();var rows=st[kind]||[];var i=-1;for(var j=0;j<rows.length;j++)if(rows[j]._id===row._id){i=j;break}
+    if(i>=0){if(action==='del')rows.splice(i,1);else rows[i]=row}saveS(st);return 'cloud';
+  }).catch(function(e){SYNC.mode='down';SYNC.note=cleanNote(e);try{paint()}catch(x){};toast('⚠ اتحفظ محليًا فقط');return 'local'});
+}
+function noticeHTML(){
+  if(SYNC.mode==='cloud')return '';
+  if(SYNC.mode==='unknown')return '<div class="lg-warn">جارٍ تحميل السجلات من قاعدة البيانات…</div>';
+  return '<div class="lg-warn"><b>تنبيه:</b> تعذر الوصول إلى جدول السجلات في قاعدة البيانات ('+E(SYNC.note||'غير متاح')+'). الشاشة تعمل الآن محليًا على هذا الجهاز، وما يُدخل فيها لا يظهر على جهاز آخر.</div>';
+}
 function rowHTML(lv,r,i,id){
   var tds=lv.map(function(c){return '<td>'+E(c.k==='n'?i:(r[c.k]||''))+'</td>'}).join('');
   return '<tr data-id="'+E(r._id||'')+'"'+(id==='emp'?'':' class="lg-ed"')+'>'+tds+'</tr>';
@@ -11784,6 +11823,8 @@ function css(){
    'table.lg-t tbody tr.lg-ed:hover td{background:#f0fdfa}',
    'table.lg-t tr.lg-grp td{background:#ecfeff;font-weight:800;text-align:right;color:#155e75}',
    'table.lg-t td.lg-empty{color:#9ca3af;padding:16px}',
+   '.lg-warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:11px;padding:9px 12px;font-size:13px;line-height:1.8;margin:0 0 10px}',
+   '.lg-warn b{color:#b45309}',
    '.lg-note{font-size:12px;color:#6b7280;margin:8px 0 0;line-height:1.7}',
    '.lg-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}',
    '.lg-fm{background:#fff;border-radius:14px;max-width:760px;width:100%;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.25);direction:rtl}',
@@ -11858,6 +11899,7 @@ function verFix(){try{var bs=document.querySelectorAll('b');for(var i=0;i<bs.len
 function paint(){
   if(!(typeof session!=='undefined'&&session))return;
   verFix();
+  if(SYNC.mode==='unknown'&&!SYNC.loading&&!SYNC.tried)setTimeout(function(){try{loadOnce()}catch(e){}},0);
   var h=host();
   var show=(typeof current!=='undefined'&&current===LTAB);
   h.className=show?'on':'';
@@ -11883,7 +11925,7 @@ function paint(){
       +'<p class="lg-note">ما لم يُتحقق منه بعد: صورة النموذج المرافق لقرار وزير الدفاع 122/1981، والنموذج رقم (17) المرافق للائحة التأمينات، وقيمة شرائح الأجر التأميني لعام 2027. '
       +'ولا تُستند الشاشة إلى القانون 12 لسنة 2003 ولا إلى القانون 39/1975: الأول أُلغي بالمادة 12 من مواد إصدار القانون 14/2025، والثاني أُلغي بالقانون 10/2018.</p>';
   }else{
-    body=basisHTML(id)+(id==='dis'?kpiDis():'')+(id==='pen'?kpiPen():'')+barHTML(id)+tableHTML(id);
+    body=basisHTML(id)+noticeHTML()+(id==='dis'?kpiDis():'')+(id==='pen'?kpiPen():'')+barHTML(id)+tableHTML(id);
     if(id==='pen')body+='<p class="lg-note">الحد الموضوعي (المادتان 140 و143): لا يزيد الجزاء عن أجر خمسة أيام للمخالفة الواحدة، ولا يتجاوز مجموع جزاءات الشهر أجر خمسة أيام. الشاشة ترفض ما يخالف ذلك عند الإدخال.</p>';
     if(id==='dis')body+='<p class="lg-note">القرار 271/2025 يوجب بيانًا إلى مديرية العمل في يناير ويوليو، وفيه إجمالي العاملين وعددهم من ذوي الإعاقة والأقزام والوظائف وأجر كل منهم. زر «بيان يناير / يوليو» يطبع هذا البيان.</p>';
     if(id==='con')body+='<p class="lg-note">قرار 122/1981 يوجب قيد مواليد كل سنة على حدة، والجدول مجمّع على سنة الميلاد. «الموقف من التجنيد» في سجل قيد العاملين يُقرأ من هذا السجل ولا يُدخل مرتين.</p>';
@@ -11916,7 +11958,7 @@ function formOpen(id,row){
     if(act==='cancel'){ov.remove()}
     else if(act==='del'){
       if(!confirm('حذف هذا السجل نهائيًا؟'))return;
-      var rows=rowsFor(id).filter(function(r){return r._id!==row._id});saveRows(id,rows);ov.remove();paint();toast('اتحذف السجل');
+      var rows=rowsFor(id).filter(function(r){return r._id!==row._id});saveRows(id,rows);ov.remove();paint();persist(id,row,'del').then(function(m){if(m==='cloud')toast('اتحذف السجل')});
     }
     else if(act==='save'){
       var nr={_id:row._id};
@@ -11927,7 +11969,7 @@ function formOpen(id,row){
       var rows=rowsFor(id);
       var idx=-1;for(var i=0;i<rows.length;i++)if(rows[i]._id===row._id){idx=i;break}
       if(idx<0)rows.push(nr);else rows[idx]=nr;
-      saveRows(id,rows);ov.remove();paint();toast('✅ اتحفظ السجل');
+      saveRows(id,rows);ov.remove();paint();persist(id,nr,'save').then(function(m){if(m==='cloud')toast('✅ اتحفظ السجل')});
     }
   });
   var first=ov.querySelector('input');if(first)setTimeout(function(){first.focus()},60);
@@ -12061,6 +12103,7 @@ function drawerInject(){
   b.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();
     try{if(window.closeMenu)closeMenu()}catch(e){}
     try{if(window.GMG_NAV&&GMG_NAV.openById)GMG_NAV.openById('legal')}catch(e){}
+    setTimeout(function(){try{loadOnce()}catch(e){}},400);
   });
   d.appendChild(b);
 }
@@ -12076,6 +12119,7 @@ try{css()}catch(e){}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){try{css();paint()}catch(e){}});
 else{try{paint()}catch(e){}}
 setTimeout(function(){try{css();paint()}catch(e){}},900);
+try{var _lo=window.openLegalModule;if(_lo)window.openLegalModule=function(){var r=_lo.apply(this,arguments);setTimeout(function(){try{loadOnce()}catch(e){}},400);return r}}catch(e){}
 window.legalOpen=function(t){if(t)ST.tab=t;try{return window.openLegalModule?window.openLegalModule():null}catch(e){return null}};
 })();
 
