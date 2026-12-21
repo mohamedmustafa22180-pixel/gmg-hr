@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.3e';window.GMGBUILD='v603e';</script>
+<script>window.GMGVER='V60.3f';window.GMGBUILD='v603f';</script>
 <script id="pvwshim2">
 /* ===== V60.2a — عزل تخزين المعاينة + نسخ أولي لمرة واحدة ===== */
 (function(){
@@ -11827,9 +11827,11 @@ function filteredEmps(){
 }
 function popEmps(id){
   var L=filteredEmps();
-  if(id==='wage'&&ST.wst!=='in'){
+  if(id==='wage'){
     L=emps().filter(function(e){
-      if(ST.wst==='out'?!e.out:false)return false;
+      var inm=inMonth(e,ST.penMonth);
+      if(ST.wst==='in'&&!inm)return false;
+      if(ST.wst==='out'&&inm)return false;
       if(ST.ins!=='all'){var on=!!e.ins;if(ST.ins==='in'?(!on):(on))return false}
       if(ST.dept!=='all'&&String(e.dept||'').trim()!==ST.dept)return false;
       return true;
@@ -11854,6 +11856,10 @@ function popNote(id){
   if(id==='dis'||id==='for'){
     out.push('المسجلون في هذا السجل: '+((LS()[id]||[]).length)+' — والجدول يعرض من لهم سجل فقط');
   }
+  if(id==='wage'){
+    var no=popEmps('wage').filter(function(e){return !payRec(e.c,ST.penMonth)}).length;
+    if(no)out.push('بدون راتب محفوظ لشهر '+ST.penMonth+': '+no+' — مش ظاهر لهم رقم');
+  }
   var pop=popEmps(id),seen={};pop.forEach(function(e){seen[String(e.c)]=1});
   var outside=(LS()[id]||[]).filter(function(r){return !seen[codeOf(r)]}).length;
   if(outside)out.push('سجلات محفوظة خارج الفلتر الحالي: '+outside);
@@ -11869,11 +11875,21 @@ function penRange(x){
   return true;
 }
 function penTypeOf(x){return String((x&&x.ptype)||'').trim()}
+function mkOf(d){if(!d)return '';var t=(d instanceof Date)?d:new Date(d);return isNaN(t.getTime())?'':(t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2))}
+function inMonth(e,m){
+  if(!m)return true;
+  var hm=mkOf(e.hire),xm=e.out?mkOf(e.xd):'';
+  return !(hm&&hm>m)&&!(xm&&m>xm);
+}
+function payRec(c,m){try{var P=(typeof pay!=='undefined'&&pay)?pay[m]:null;return (P&&P[String(c)])||null}catch(e){return null}}
 function wageVal(e){
   try{
-    if(ST.wtype==='gross')return (+e.bas||0)+(+e.al||0)+(+e.ex||0);
-    var r=(typeof insCalc==='function')?insCalc(e,ST.penMonth):null;
-    if(ST.wtype==='ins')return (r&&r.wage!=null)?r.wage:((+e.sw)||0);
+    var pr=payRec(e.c,ST.penMonth);
+    if(!pr)return '';
+    if(ST.wtype==='gross')return (pr.ah!=null&&pr.ah!=='')?pr.ah:'';
+    if(ST.wtype==='ins')return (pr.l!=null&&pr.l!=='')?pr.l:'';
+    var t={sw:(pr.l!=null?pr.l:e.sw)};for(var k in e)t[k]=e[k];t.sw=(pr.l!=null?pr.l:e.sw);
+    var r=(typeof insCalc==='function')?insCalc(t,ST.penMonth):null;
     return (r&&r.insurableWage!=null)?r.insurableWage:'';
   }catch(x){return ''}
 }
