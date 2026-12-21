@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta name="author" content="Mohamed Mustafa Helmy">
 <meta charset="utf-8">
-<script>window.GMGVER='V60.3c';window.GMGBUILD='v603c';</script>
+<script>window.GMGVER='V60.3d';window.GMGBUILD='v603d';</script>
 <script id="pvwshim2">
 /* ===== V60.2a — عزل تخزين المعاينة + نسخ أولي لمرة واحدة ===== */
 (function(){
@@ -991,8 +991,8 @@ function erpNav(){let n=$('tabs'),B=[...n.querySelectorAll('.tab')],G=[['👥 ش
 /* ===== GMG-HR v16 — employees.js — الموظفون: محرر البيانات والبحث ===== */
 'use strict';
 function employeeByCode(c){return employees.find(e=>e.c===c)}
-function employeeEditor(e=null){let fresh=!e;e=e||{c:'',n:'',job:'',dept:'',sec:'',hire:null,bas:0,al:0,ex:0,cd:'غير محدد المدة',cst:null,cen:null};let fields=`<div class="section-title">البيانات الأساسية</div>${field('كود الموظف','c',e.c)}${field('اسم الموظف','n',e.n)}${field('الوظيفة','job',e.job)}${field('القسم','dept',e.dept)}${field('القطاع','sec',e.sec)}${field('تاريخ التعيين','hire',e.hire,'text',null,false,'يوم/شهر/سنة مثال 1/8/2022')}${field('الراتب الأساسي','bas',e.bas,'number')}${field('البدلات','al',e.al,'number')}${field('إضافي/حوافز','ex',e.ex,'number')}${field('الرقم القومي','nid',e.nid)}${field('رقم الموبايل','mobile',e.mobile)}${field('رقم الحساب البنكي','acct',e.acct)}${field('تاريخ الميلاد','dob',e.dob,'text',null,false,'يوم/شهر/سنة')}${field('حالة الخدمة','out',String(!!e.out),'text',[['false','مستمر بالخدمة'],['true','غير مستمر']])}${field('تاريخ الانتهاء','xd',e.xd,'text',null,false,'يوم/شهر/سنة')}${field('سبب عدم الاستمرار','xr',e.xr||'')}<div class="section-title">بيانات العقد</div>${field('نوع العقد','cd',e.cd,'text', [['غير محدد المدة','غير محدد المدة'],['محدد المدة','محدد المدة'],['تحت الاختبار','تحت الاختبار'],['موسمي','موسمي']])}${field('تاريخ بداية العقد','cst',e.cst,'text',null,false,'يوم/شهر/سنة')}${field('تاريخ نهاية العقد / التجديد','cen',e.cen,'text',null,false,'يوم/شهر/سنة أو اتركه فارغًا')}`;
-openModal(fresh?'إضافة موظف جديد':'تعديل بيانات الموظف',fields,fd=>{let code=fd.get('c').trim(),name=fd.get('n').trim();if(!code||!name){alert('أدخل كود الموظف والاسم.');return;}if(fd.get('nid')&&!/^\d{14}$/.test(fd.get('nid').trim())){alert('الرقم القومي يجب أن يكون 14 رقمًا.');return;}if(fresh&&employeeByCode(code)){alert('كود الموظف موجود بالفعل.');return;}let hire=parseDate(fd.get('hire')),cst=parseDate(fd.get('cst')),cen=parseDate(fd.get('cen'));if(fd.get('hire')&&!hire||fd.get('cst')&&!cst||fd.get('cen')&&!cen){alert('راجع صيغة التاريخ. استخدم يوم/شهر/سنة مثل 1/8/2022.');return;}let data={c:code,n:name,job:fd.get('job'),dept:fd.get('dept'),sec:fd.get('sec'),hire,bas:+fd.get('bas')||0,al:+fd.get('al')||0,ex:+fd.get('ex')||0,cd:fd.get('cd'),cst,cen,dob:parseDate(fd.get('dob')),nid:fd.get('nid').trim(),mobile:fd.get('mobile').trim(),acct:fd.get('acct').trim(),out:fd.get('out')==='true',xd:parseDate(fd.get('xd')),xr:fd.get('xr'),cmp:(+fd.get('bas')||0)+(+fd.get('al')||0)+(+fd.get('ex')||0)};if(fresh){data.ins=false;data.ins_start=null;data.ins_end=null;data.ins_exit_reason='';data.ins_history=[];data.ty='عادي';data.no='';data.sw=0;data.docs=DOCS.map(name=>({name,status:'غير متوفر',fileName:''}));data.carry=0;data.leaveBalance=21;employees.push(data);}else Object.assign(e,data);save();render();});}
+function employeeEditor(e=null){let fresh=!e;e=e||{c:'',n:'',job:'',dept:'',sec:'',hire:null,bas:0,al:0,ex:0,cd:'غير محدد المدة',cst:null,cen:null};let fields=`<div class="section-title">البيانات الأساسية</div>${field('كود الموظف','c',e.c)}${field('اسم الموظف','n',e.n)}${field('الوظيفة','job',e.job)}${field('القسم','dept',e.dept)}${field('القطاع','sec',e.sec)}${field('تاريخ التعيين','hire',e.hire,'text',null,false,'يوم/شهر/سنة مثال 1/8/2022')}${field('الراتب الأساسي','bas',e.bas,'number')}${field('البدلات','al',e.al,'number')}${field('إضافي/حوافز','ex',e.ex,'number')}${field('الرقم القومي','nid',e.nid)}${field('رقم الموبايل','mobile',e.mobile)}${field('رقم الحساب البنكي','acct',e.acct)}${field('تاريخ الميلاد','dob',e.dob,'text',null,false,'يوم/شهر/سنة')+field('من ذوي الإعاقة (نسبة 5%)','dis_flag',String(!!e.dis_flag),'text',[['false','لا'],['true','نعم']])+field('الجنسية','nat',e.nat||'','text',null,false,'مثال: مصري')}${field('حالة الخدمة','out',String(!!e.out),'text',[['false','مستمر بالخدمة'],['true','غير مستمر']])}${field('تاريخ الانتهاء','xd',e.xd,'text',null,false,'يوم/شهر/سنة')}${field('سبب عدم الاستمرار','xr',e.xr||'')}<div class="section-title">بيانات العقد</div>${field('نوع العقد','cd',e.cd,'text', [['غير محدد المدة','غير محدد المدة'],['محدد المدة','محدد المدة'],['تحت الاختبار','تحت الاختبار'],['موسمي','موسمي']])}${field('تاريخ بداية العقد','cst',e.cst,'text',null,false,'يوم/شهر/سنة')}${field('تاريخ نهاية العقد / التجديد','cen',e.cen,'text',null,false,'يوم/شهر/سنة أو اتركه فارغًا')}`;
+openModal(fresh?'إضافة موظف جديد':'تعديل بيانات الموظف',fields,fd=>{let code=fd.get('c').trim(),name=fd.get('n').trim();if(!code||!name){alert('أدخل كود الموظف والاسم.');return;}if(fd.get('nid')&&!/^\d{14}$/.test(fd.get('nid').trim())){alert('الرقم القومي يجب أن يكون 14 رقمًا.');return;}if(fresh&&employeeByCode(code)){alert('كود الموظف موجود بالفعل.');return;}let hire=parseDate(fd.get('hire')),cst=parseDate(fd.get('cst')),cen=parseDate(fd.get('cen'));if(fd.get('hire')&&!hire||fd.get('cst')&&!cst||fd.get('cen')&&!cen){alert('راجع صيغة التاريخ. استخدم يوم/شهر/سنة مثل 1/8/2022.');return;}let data={c:code,n:name,job:fd.get('job'),dept:fd.get('dept'),sec:fd.get('sec'),hire,bas:+fd.get('bas')||0,al:+fd.get('al')||0,ex:+fd.get('ex')||0,cd:fd.get('cd'),cst,cen,dob:parseDate(fd.get('dob')),dis_flag:fd.get('dis_flag')==='true',nat:(fd.get('nat')||'').trim(),nid:fd.get('nid').trim(),mobile:fd.get('mobile').trim(),acct:fd.get('acct').trim(),out:fd.get('out')==='true',xd:parseDate(fd.get('xd')),xr:fd.get('xr'),cmp:(+fd.get('bas')||0)+(+fd.get('al')||0)+(+fd.get('ex')||0)};if(fresh){data.ins=false;data.ins_start=null;data.ins_end=null;data.ins_exit_reason='';data.ins_history=[];data.ty='عادي';data.no='';data.sw=0;data.docs=DOCS.map(name=>({name,status:'غير متوفر',fileName:''}));data.carry=0;data.leaveBalance=21;employees.push(data);}else Object.assign(e,data);save();render();});}
 function ensureEmp(c,n,job,dept,sec,hire){c=String(c);let e=employeeByCode(c);if(e)return e;e={c,n:n||c,job:job||'',dept:dept||'',sec:sec||'',hire:hire||null,sd:hire||null,nid:'',mobile:'',acct:'',dob:null,bas:0,al:0,ex:0,cd:'غير محدد المدة',cst:hire||null,cen:null,ins:false,ty:'عادي',no:'',sw:0,out:false,xd:null,xr:'',docs:DOCS.map(name=>({name,status:'غير متوفر',fileName:'',exp:null,st:null})),carry:0,leaveBalance:21,ins_start:null,ins_end:null,ins_exit_reason:'',ins_history:[]};employees.push(e);return e}
 
 </script>
@@ -1149,7 +1149,7 @@ $('xf').addEventListener('change',e=>{let f=e.target.files[0];e.target.value='';
 /* ===== GMG-HR v16 — penalties.js — الجزاءات ===== */
 'use strict';
 function importPens(){let [y,m]=PM.split('-').map(Number),d=new Date(y,m,0,12),n=0;for(const c in (eff[PM]||{})){let f=eff[PM][c];[['absPen','غياب بدون إذن'],['inv','جزاء تحقيق إداري']].forEach(([k,r])=>{let id='PN-'+PM+'-'+c+'-'+k;if(+f[k]>0&&!pens.some(x=>x.id===id)){pens.push({id,code:c,reason:r,date:d,days:+f[k],src:'مؤثرات',month:PM});n++}})}save();return n}
-function penForm(p){let it=p||{id:'PN'+Date.now(),code:'',reason:'',date:today,days:1,src:'يدوي',month:PM};openModal(p?'تعديل جزاء':'＋ إضافة جزاء',field('الموظف','code',it.code,'text',employees.map(e=>[e.c,e.c+' — '+e.n]),true)+field('سبب الجزاء','reason',it.reason,'text',null,true)+field('تاريخ التوقيع','date',it.date,'text',null,false,'يوم/شهر/سنة')+field('أيام الخصم','days',it.days),fd=>{let d=parseDate(fd.get('date'));if(!fd.get('code')||!fd.get('reason').trim()||!d){alert('راجع الموظف والسبب والتاريخ.');return}Object.assign(it,{code:fd.get('code'),reason:fd.get('reason').trim(),date:d,days:+fd.get('days')||0,month:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')});if(!p)pens.push(it);save();render()})}
+function penForm(p){let it=p||{id:'PN'+Date.now(),code:'',reason:'',date:today,days:1,src:'يدوي',month:PM};openModal(p?'تعديل جزاء':'＋ إضافة جزاء',field('الموظف','code',it.code,'text',employees.map(e=>[e.c,e.c+' — '+e.n]),true)+field('نوع الجزاء','ptype',it.ptype||'','text',[['غياب','غياب'],['تحقيق','تحقيق'],['عقوبة','عقوبة'],['','غير محدد']])+field('سبب الجزاء','reason',it.reason,'text',null,true)+field('تاريخ التوقيع','date',it.date,'text',null,false,'يوم/شهر/سنة')+field('أيام الخصم','days',it.days),fd=>{let d=parseDate(fd.get('date'));if(!fd.get('code')||!fd.get('reason').trim()||!d){alert('راجع الموظف والسبب والتاريخ.');return}Object.assign(it,{code:fd.get('code'),ptype:(fd.get('ptype')||''),reason:fd.get('reason').trim(),date:d,days:+fd.get('days')||0,month:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')});if(!p)pens.push(it);save();render()})}
 
 </script>
 <script type="text/plain" data-gmgdefer="1">
@@ -1901,10 +1901,10 @@ const PAYST_OK=t=>{let n=LE.canon(t),cf=LE.typeConf(n);return!!(cf&&cf.unit!=='h
 employeeEditor=function(e=null){let fresh=!e;e=e||{c:'',n:'',job:'',dept:'',sec:'',hire:null,bas:0,al:0,ex:0,cd:'غير محدد المدة',cst:null,cen:null};
  let cur=fresh?LE.DEF_WS:LE.wsAt(e,new Date());
  let wsHtml=`<div class="section-title">جدول العمل الأسبوعي (الجمعة راحة ثابتة دائمًا)</div><div class="wsgrid">${DN.map(([n,d])=>`<label><input type="checkbox" name="ws${d}" ${d!==5&&cur[d]?'checked':''} ${d===5?'disabled':''}> ${n}${d===5?' — راحة ثابتة':''}</label>`).join('')}</div>${fresh?'':field('تاريخ سريان الجدول الجديد (إجباري فقط عند تغيير الجدول)','ws_from','','text',null,false,'يوم/شهر/سنة — اتركه فارغًا إن لم يتغير الجدول')}`;
- let fields=`<div class="section-title">البيانات الأساسية</div>${field('كود الموظف','c',e.c)}${field('اسم الموظف','n',e.n)}${field('الوظيفة','job',e.job)}${field('القسم','dept',e.dept)}${field('القطاع','sec',e.sec)}${field('تاريخ التعيين','hire',e.hire,'text',null,false,'يوم/شهر/سنة مثال 1/8/2022')}${field('الراتب الأساسي','bas',e.bas,'number')}${field('البدلات','al',e.al,'number')}${field('إضافي/حوافز','ex',e.ex,'number')}${field('الرقم القومي','nid',e.nid)}${field('رقم الموبايل','mobile',e.mobile)}${field('رقم الحساب البنكي','acct',e.acct)}${field('تاريخ الميلاد','dob',e.dob,'text',null,false,'يوم/شهر/سنة')}${field('حالة الخدمة','out',String(!!e.out),'text',[['false','مستمر بالخدمة'],['true','غير مستمر']])}${field('تاريخ الانتهاء','xd',e.xd,'text',null,false,'يوم/شهر/سنة')}${field('سبب عدم الاستمرار','xr',e.xr||'')}`+wsHtml+`<div class="section-title">بيانات العقد</div>${field('نوع العقد','cd',e.cd,'text',[['غير محدد المدة','غير محدد المدة'],['محدد المدة','محدد المدة'],['تحت الاختبار','تحت الاختبار'],['موسمي','موسمي']])}${field('تاريخ بداية العقد','cst',e.cst,'text',null,false,'يوم/شهر/سنة')}${field('تاريخ نهاية العقد / التجديد','cen',e.cen,'text',null,false,'يوم/شهر/سنة أو اتركه فارغًا')}`;
+ let fields=`<div class="section-title">البيانات الأساسية</div>${field('كود الموظف','c',e.c)}${field('اسم الموظف','n',e.n)}${field('الوظيفة','job',e.job)}${field('القسم','dept',e.dept)}${field('القطاع','sec',e.sec)}${field('تاريخ التعيين','hire',e.hire,'text',null,false,'يوم/شهر/سنة مثال 1/8/2022')}${field('الراتب الأساسي','bas',e.bas,'number')}${field('البدلات','al',e.al,'number')}${field('إضافي/حوافز','ex',e.ex,'number')}${field('الرقم القومي','nid',e.nid)}${field('رقم الموبايل','mobile',e.mobile)}${field('رقم الحساب البنكي','acct',e.acct)}${field('تاريخ الميلاد','dob',e.dob,'text',null,false,'يوم/شهر/سنة')+field('من ذوي الإعاقة (نسبة 5%)','dis_flag',String(!!e.dis_flag),'text',[['false','لا'],['true','نعم']])+field('الجنسية','nat',e.nat||'','text',null,false,'مثال: مصري')}${field('حالة الخدمة','out',String(!!e.out),'text',[['false','مستمر بالخدمة'],['true','غير مستمر']])}${field('تاريخ الانتهاء','xd',e.xd,'text',null,false,'يوم/شهر/سنة')}${field('سبب عدم الاستمرار','xr',e.xr||'')}`+wsHtml+`<div class="section-title">بيانات العقد</div>${field('نوع العقد','cd',e.cd,'text',[['غير محدد المدة','غير محدد المدة'],['محدد المدة','محدد المدة'],['تحت الاختبار','تحت الاختبار'],['موسمي','موسمي']])}${field('تاريخ بداية العقد','cst',e.cst,'text',null,false,'يوم/شهر/سنة')}${field('تاريخ نهاية العقد / التجديد','cen',e.cen,'text',null,false,'يوم/شهر/سنة أو اتركه فارغًا')}`;
  openModal(fresh?'إضافة موظف جديد':'تعديل بيانات الموظف',fields,fd=>{let code=fd.get('c').trim(),name=fd.get('n').trim();if(!code||!name){alert('أدخل كود الموظف والاسم.');return}if(fd.get('nid')&&!/^\d{14}$/.test(fd.get('nid').trim())){alert('الرقم القومي يجب أن يكون 14 رقمًا.');return}if(fresh&&employeeByCode(code)){alert('كود الموظف موجود بالفعل.');return}let hire=parseDate(fd.get('hire')),cst=parseDate(fd.get('cst')),cen=parseDate(fd.get('cen'));if(fd.get('hire')&&!hire||fd.get('cst')&&!cst||fd.get('cen')&&!cen){alert('راجع صيغة التاريخ. استخدم يوم/شهر/سنة مثل 1/8/2022.');return}
  let ws={};for(let d=0;d<7;d++)ws[d]=d===5?0:(fd.get('ws'+d)?1:0);ws=LE.normWs(ws);
- let data={c:code,n:name,job:fd.get('job'),dept:fd.get('dept'),sec:fd.get('sec'),hire,bas:+fd.get('bas')||0,al:+fd.get('al')||0,ex:+fd.get('ex')||0,cd:fd.get('cd'),cst,cen,dob:parseDate(fd.get('dob')),nid:fd.get('nid').trim(),mobile:fd.get('mobile').trim(),acct:fd.get('acct').trim(),out:fd.get('out')==='true',xd:parseDate(fd.get('xd')),xr:fd.get('xr'),cmp:(+fd.get('bas')||0)+(+fd.get('al')||0)+(+fd.get('ex')||0)};
+ let data={c:code,n:name,job:fd.get('job'),dept:fd.get('dept'),sec:fd.get('sec'),hire,bas:+fd.get('bas')||0,al:+fd.get('al')||0,ex:+fd.get('ex')||0,cd:fd.get('cd'),cst,cen,dob:parseDate(fd.get('dob')),dis_flag:fd.get('dis_flag')==='true',nat:(fd.get('nat')||'').trim(),nid:fd.get('nid').trim(),mobile:fd.get('mobile').trim(),acct:fd.get('acct').trim(),out:fd.get('out')==='true',xd:parseDate(fd.get('xd')),xr:fd.get('xr'),cmp:(+fd.get('bas')||0)+(+fd.get('al')||0)+(+fd.get('ex')||0)};
  if(fresh){data.ins=false;data.ins_start=null;data.ins_end=null;data.ins_exit_reason='';data.ins_history=[];data.ty='عادي';data.no='';data.sw=0;data.docs=DOCS.map(name=>({name,status:'غير متوفر',fileName:''}));data.carry=0;data.leaveBalance=21;data.ws=ws;data.ws_hist=[{from:iso(hire)||'2000-01-01',ws}];employees.push(data)}
  else{let chg=JSON.stringify(ws)!==JSON.stringify(LE.normWs(LE.wsAt(e,new Date())));if(chg){let wf=parseDate(fd.get('ws_from'));if(!wf){alert('غيّرت جدول العمل — اكتب تاريخ سريان الجدول الجديد حتى لا تتغير حسابات الإجازات السابقة.');return}e.ws_hist=(e.ws_hist||[]).filter(h=>h.from!==iso(wf));e.ws_hist.push({from:iso(wf),ws:{...ws}});e.ws_hist.sort((a,b)=>String(a.from)<String(b.from)?-1:1);e.ws={...ws}}Object.assign(e,data)}
  save();render()})};
@@ -11829,8 +11829,8 @@ function popEmps(id){
   var L=filteredEmps();
   if(id==='con')return L.filter(function(e){var m=maleByNid(e),a=ageOf(e);return m===true&&a!==null&&a>=18&&a<=40});
   if(id==='res')return L.filter(function(e){var m=maleByNid(e),a=ageOf(e);return m===true&&a!==null&&a>=18&&a<=40&&!!storedByCode('res',e.c)});
-  if(id==='dis')return L.filter(function(e){return !!storedByCode('dis',e.c)});
-  if(id==='for')return L.filter(function(e){return !!storedByCode('for',e.c)});
+  if(id==='dis')return L.filter(function(e){return !!e.dis_flag||!!storedByCode('dis',e.c)});
+  if(id==='for')return L.filter(function(e){var n=String(e.nat||'').trim();return !!n&&n!=='مصري'&&n!=='مصر'||!!storedByCode('for',e.c)});
   return L;
 }
 function popNote(id){
@@ -11852,7 +11852,29 @@ function popNote(id){
   out.push('عدد الصفوف: '+pop.length);
   return out.length?'<p class="lg-note">'+out.map(function(t){return E(t)}).join(' · ')+'</p>':'';
 }
+function pensAll(){try{return (typeof pens!=='undefined'&&pens)?pens:[]}catch(e){return[]}}
+function penDate(x){var d=x&&x.date;if(!d)return null;var t=(d instanceof Date)?d:new Date(d);return isNaN(t.getTime())?null:t}
+function penRange(x){
+  var d=penDate(x);if(!d)return false;
+  if(ST.pfrom){var f=new Date(ST.pfrom);f.setHours(0,0,0,0);if(d<f)return false}
+  if(ST.pto){var t=new Date(ST.pto);t.setHours(23,59,59,999);if(d>t)return false}
+  return true;
+}
+function penTypeOf(x){return String((x&&x.ptype)||'').trim()}
 function rowsFor(id){
+  if(id==='pen'){
+    var seen={},out=[];
+    pensAll().filter(function(x){if(!penRange(x))return false;if(!ST.ptype)return true;if(ST.ptype==='__none')return penTypeOf(x)==='';return penTypeOf(x)===ST.ptype}).forEach(function(x){
+      var e=empByCode(x.code);if(!e)return;
+      if(!inSvc(e))return;
+      if(ST.ins!=='all'){var on=!!e.ins;if(ST.ins==='in'?(!on):(on))return}
+      if(ST.dept!=='all'&&String(e.dept||'').trim()!==ST.dept)return;
+      var amt='';try{var r=(typeof pcalc==='function')?pcalc(e.c):null;if(r&&r.ap!=null)amt=r.ap}catch(err){}
+      var d=penDate(x);
+      out.push({_id:'pen:'+(x.id||e.c+out.length),__pop:true,code:String(e.c),name:e.n,base:e.bas,kind:penTypeOf(x)||'غير محدد',reason:x.reason||'',value:amt,note:x.src||'',date:d?iso2d(d10(d)):''});
+    });
+    return out;
+  }
   var pop=popEmps(id);
   return pop.map(function(e){
     var base=masterRow(id,e),st=storedByCode(id,e.c);
@@ -11962,7 +11984,7 @@ function tableHTML(id){
 }
 function emps(){try{return (typeof employees!=='undefined'&&employees)?employees:[]}catch(e){return []}}
 function ym(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)}
-var ST={tab:'emp',penMonth:ym(),ins:'all',dept:'all'};
+var ST={tab:'emp',penMonth:ym(),ins:'all',dept:'all',ptype:'',pfrom:'',pto:''};
 function css(){
   if(document.getElementById('lgCss'))return;
   var s=document.createElement('style');s.id='lgCss';s.textContent=[
@@ -12092,7 +12114,12 @@ function barHTML(id){
   var h='<div class="lg-bar">';
   h+='<button type="button" class="lg-btn p" data-lg="add">＋ إضافة سجل</button>';
   h+='<button type="button" class="lg-btn" data-lg="print">🖨 طباعة النموذج</button>';
-  if(id==='pen')h+=monthsSel()+'<button type="button" class="lg-btn" data-lg="fund">تسجيل إيداع في الحساب الخاص</button>';
+  if(id==='pen'){
+    h+=monthsSel();
+    h+='<select id="lgPtype"><option value="">كل الأنواع</option>'+['غياب','تحقيق','عقوبة'].map(function(t){return '<option value="'+t+'"'+(ST.ptype===t?' selected':'')+'>'+t+'</option>'}).join('')+'<option value="__none"'+(ST.ptype==='__none'?' selected':'')+'>غير محدد</option></select>';
+    h+='<input id="lgPfrom" type="date" value="'+(ST.pfrom||'')+'" title="من تاريخ"><input id="lgPto" type="date" value="'+(ST.pto||'')+'" title="إلى تاريخ">';
+    h+='<button type="button" class="lg-btn" data-lg="fund">تسجيل إيداع في الحساب الخاص</button>';
+  }
   h+='<select id="lgIns"><option value="all"'+(ST.ins==='all'?' selected':'')+'>كل العمالة</option><option value="in"'+(ST.ins==='in'?' selected':'')+'>مؤمن</option><option value="out"'+(ST.ins==='out'?' selected':'')+'>غير مؤمن</option></select>';
   var ds=deptsAll();
   h+='<select id="lgDept"><option value="all"'+(ST.dept==='all'?' selected':'')+'>المصنع كله</option>'+ds.map(function(d){return '<option value="'+E(d)+'"'+(ST.dept===d?' selected':'')+'>'+E(d)+'</option>'}).join('')+'</select>';
@@ -12414,6 +12441,9 @@ document.addEventListener('click',function(e){
 },true);
 document.addEventListener('change',function(e){
   if(e.target&&e.target.id==='lgPenMonth'){ST.penMonth=e.target.value;paint()}
+  if(e.target&&e.target.id==='lgPtype'){ST.ptype=e.target.value;paint()}
+  if(e.target&&e.target.id==='lgPfrom'){ST.pfrom=e.target.value;paint()}
+  if(e.target&&e.target.id==='lgPto'){ST.pto=e.target.value;paint()}
   if(e.target&&e.target.id==='lgIns'){ST.ins=e.target.value;paint()}
   if(e.target&&e.target.id==='lgDept'){ST.dept=e.target.value;paint()}
 },true);
