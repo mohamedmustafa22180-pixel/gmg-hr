@@ -8746,6 +8746,7 @@ function injectUI(){
      +'#cggate input{width:100%;box-sizing:border-box;margin:0 0 10px;padding:12px;border:1px solid #c9d3d6;border-radius:12px;font:inherit;background:#fff;direction:ltr;text-align:left}'
      +'#cggate button{width:100%;box-sizing:border-box;margin:0 0 8px;padding:12px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}'
      +'#cg-in{background:#0E3B43;color:#fff}#cg-up{background:#C8A15A;color:#123}#cg-off{background:transparent;color:#33505a;font-weight:400;font-size:12px}'
+     +'#cg-in:disabled,#cg-up:disabled{opacity:.55;cursor:progress}'
      +'#cg-msg{min-height:18px;font-size:12px;color:#941c1c;margin:2px 0 8px;line-height:1.6}'
      +'.cgchip{position:fixed;bottom:10px;left:10px;z-index:100006;font-size:11px;padding:6px 10px;border-radius:999px;cursor:pointer;font-family:inherit;box-shadow:0 4px 14px rgba(0,0,0,.18);direction:rtl}'
      +'.cgchip.ok{background:#e6f7ec;color:#14683a;border:1px solid #b6e3c7}.cgchip.bad{background:#fdeaea;color:#941c1c;border:1px solid #efbcbc}.cgchip.off{background:#eef0f2;color:#454c52;border:1px solid #d5dade}'
@@ -8782,20 +8783,30 @@ function showGate(msg){
 }
 function hideGate(){C.gateOpen=false;var g=el('cggate');if(g)g.style.display='none'}
 async function gateAuth(mode){
+  if(C.gateBusy)return;
   var em=(el('cg-email').value||'').trim().toLowerCase(),pw=el('cg-pass').value||'';
   var msg=el('cg-msg');
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){msg.textContent='اكتب بريد إلكتروني صحيح.';return}
   if(pw.length<8){msg.textContent='كلمة المرور 8 أحرف على الأقل.';return}
-  el('cg-in').disabled=el('cg-up').disabled=true;msg.textContent='جاري الاتصال...';
+  C.gateBusy=true;
+  el('cg-in').disabled=el('cg-up').disabled=true;
+  var _btn=el('cg-in'),_lbl=_btn?_btn.textContent:'';try{if(_btn)_btn.textContent='جاري الدخول...'}catch(e){}
+  msg.textContent='جاري الاتصال...';
+  var _iv=setInterval(function(){try{var p=C.prog;if(p)msg.textContent='جاري تحميل البيانات '+p.done+'/'+p.total+(p.rows?(' — '+p.rows+' صف'):'')}catch(e){}},400);
   try{
     if(mode==='up'){await signUp(em,pw)}else{await signIn(em,pw)}
     C.on=true;
     await ensureProfile();
     await loadAccess();
+    try{msg.textContent='جاري تحميل البيانات...'}catch(e){}
     await boot2();
   }catch(e){
     msg.textContent=(mode==='up'?'تعذر إنشاء الحساب: ':'تعذر الدخول: ')+(e.message||e);
-  }finally{el('cg-in').disabled=el('cg-up').disabled=false}
+  }finally{
+    clearInterval(_iv);C.gateBusy=false;
+    try{if(_btn)_btn.textContent=_lbl}catch(e){}
+    el('cg-in').disabled=el('cg-up').disabled=false
+  }
 }
 
 /* ---------- الحساب والصلاحيات ---------- */
