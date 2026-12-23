@@ -12589,6 +12589,8 @@ function bar(){
    +'<b id="apCount"></b><div id="apNote" class="ap-note" style="display:none"></div>';
   ex.appendChild(d);
  }
+ /* V61.3: على الموبايل الفلتر فوق الكروت — عشان الملاحظة وزرها ما يقعوش تحت زر الطلبات العائم */
+ try{if(window.innerWidth<=640){var _k=document.getElementById('kpis');if(_k&&_k.parentNode&&_k.parentNode!==d.parentNode){_k.parentNode.insertBefore(d,_k)}}}catch(e){}
  apFill();
 }
 function apFill(){
