@@ -12491,7 +12491,7 @@ window.legalOpen=function(t){if(t)ST.tab=t;try{return window.openLegalModule?win
 /* ===== V60.1w — التعيينات: شاشة تفاعلية (قراءة فقط) ===== */
 (function(){
 'use strict';
-var AP={dept:'',st:'',sort:{i:-1,d:1}};
+var AP={sec:'',mgmt:'',dept:'',mach:'',cross:0,st:'',sort:{i:-1,d:1}};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function nm(n){var v=Number(n||0);return v?Math.round(v).toLocaleString('en-US'):'0'}
 function dfmt(v){if(!v)return '—';var d=(v instanceof Date)?v:new Date(v);if(isNaN(d.getTime()))return String(v);return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear()}
@@ -12552,22 +12552,95 @@ function cards(){
  k.querySelectorAll('.ap-k').forEach(function(n){n.remove()});
  extra.forEach(function(x){var d=document.createElement('div');d.className='kpi ap-k';d.innerHTML='<span>'+esc(x[0])+'</span><strong>'+esc(x[1])+'</strong>';k.appendChild(d)});
 }
+function HIS(){
+ return {
+  'القطاع الفني':{'إدارة الإنتاج':['السيكوريت','التربلكس','الطباعة'],'إدارة الصيانة':['ورشة الحدادة','ورشة النجارة','الدهانات','الصيانة']},
+  'قطاع الجودة':{'إدارة الجودة':[]},
+  'القطاع الإداري':{},'القطاع التجاري':{},'القطاع المالي':{}
+ };
+}
+function apSecs(){var h=HIS(),o={};empList().forEach(function(e){if(e.sec)o[e.sec]=1});Object.keys(h).forEach(function(k){o[k]=1});
+ return Object.keys(o).sort(function(a,b){var ka=Object.keys(h).indexOf(a),kb=Object.keys(h).indexOf(b);if(ka<0)ka=99;if(kb<0)kb=99;if(ka!==kb)return ka-kb;return a.localeCompare(b,'ar')})}
+function apMgmts(sec){var h=HIS()[sec]||{},o={};Object.keys(h).forEach(function(k){o[k]=1});
+ empList().forEach(function(e){if((!sec||e.sec===sec)&&e.mgmt)o[e.mgmt]=1});return Object.keys(o)}
+function apDepts(sec,mgmt){var h=((HIS()[sec]||{})[mgmt])||[],o={};h.forEach(function(k){o[k]=1});
+ empList().forEach(function(e){if((!sec||e.sec===sec)&&(!mgmt||e.mgmt===mgmt)&&e.dept)o[e.dept]=1});return Object.keys(o)}
+function apMachs(sec,mgmt,dept){var o={};empList().forEach(function(e){if((!sec||e.sec===sec)&&(!mgmt||e.mgmt===mgmt)&&(!dept||e.dept===dept)&&e.mach)o[e.mach]=1});return Object.keys(o)}
+function apOpt(v,label,cur){return '<option value="'+esc(v)+'"'+(String(cur||'')===String(v)?' selected':'')+'>'+esc(label)+'</option>'}
+function apStyle(){
+ if(document.getElementById('apStyle2'))return;
+ var st=document.createElement('style');st.id='apStyle2';
+ st.textContent='#apBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}'
+ +'#apBar select{max-width:190px;padding:7px 10px;border:1px solid #c9d3d6;border-radius:10px;font:inherit;background:#fff}'
+ +'#apBar select:disabled{opacity:.5}'
+ +'.ap-note{flex:1 1 100%;background:#FFF8E7;border:1px solid #E6C98A;border-radius:12px;padding:9px 12px;font-size:12.5px;line-height:1.7;color:#5b4713}'
+ +'#table td.ap-n{position:relative}'
+ +'#table td.ap-n::after{content:attr(data-sec);display:block;font-size:10px;line-height:1.3;color:#6b7280;font-weight:400}'
+ +'@media(max-width:640px){#apBar select{max-width:100%;flex:1 1 46%}.ap-note{font-size:12px}}';
+ document.head.appendChild(st);
+}
 function bar(){
  var ex=document.getElementById('extra');if(!ex)return;
- if(!ex.querySelector('#apBar')){
-  var L=empList(),ds={};L.forEach(function(e){if(e.dept)ds[e.dept]=1});
-  var opts=Object.keys(ds).sort(function(a,b){return a.localeCompare(b,'ar')}).map(function(d){return '<option value="'+esc(d)+'">'+esc(d)+'</option>'}).join('');
+ apStyle();
+ if(!document.getElementById('apBar')){
   var d=document.createElement('div');d.id='apBar';d.className='ap-bar';
-  d.innerHTML='<span>فلترة:</span><select id="apDept"><option value="">كل الأقسام</option>'+opts+'</select>'
+  d.innerHTML='<span>فلترة:</span><select id="apSec"></select><select id="apMgmt"></select><select id="apDept"></select><select id="apMach"></select>'
    +'<select id="apSt"><option value="">كل الحالات</option><option value="in">مستمر بالخدمة</option><option value="out">غير مستمر</option></select>'
-   +'<b id="apCount"></b>';
+   +'<b id="apCount"></b><div id="apNote" class="ap-note" style="display:none"></div>';
   ex.appendChild(d);
-  d.querySelector('#apDept').value=AP.dept;d.querySelector('#apSt').value=AP.st;
  }
+ apFill();
+}
+function apFill(){
+ var s=document.getElementById('apSec');if(!s)return;
+ var all=empList();
+ s.innerHTML=apOpt('','كل القطاعات',AP.sec)+apSecs().map(function(x){
+   var n=all.filter(function(e){return e.sec===x}).length;
+   return apOpt(x,x+' — '+n,AP.sec)}).join('');
+ var mg=document.getElementById('apMgmt');
+ var mgs=AP.sec?apMgmts(AP.sec):[];
+ mg.innerHTML=apOpt('','كل الإدارات',AP.mgmt)+mgs.map(function(x){
+   var n=all.filter(function(e){return e.sec===AP.sec&&e.mgmt===x}).length;
+   return apOpt(x,x+' — '+n,AP.mgmt)}).join('');
+ mg.disabled=!AP.sec;
+ var dp=document.getElementById('apDept');
+ dp.innerHTML=apOpt('','كل الأقسام',AP.dept)+apDepts(AP.sec,AP.mgmt).map(function(x){
+   var n=all.filter(function(e){return (!AP.sec||e.sec===AP.sec)&&(!AP.mgmt||e.mgmt===AP.mgmt)&&e.dept===x}).length;
+   return apOpt(x,x+' — '+n,AP.dept)}).join('');
+ var mc=document.getElementById('apMach');
+ var mcs=apMachs(AP.sec,AP.mgmt,AP.dept);
+ mc.innerHTML=apOpt('','كل الآلات والمعدات',AP.mach)+mcs.map(function(x){return apOpt(x,x,AP.mach)}).join('');
+ mc.disabled=!mcs.length;
+ var st=document.getElementById('apSt');if(st)st.value=AP.st;
+ var note=document.getElementById('apNote');if(!note)return;
+ var recorded=AP.sec?all.filter(function(e){return e.sec===AP.sec}).length:0;
+ var admins=AP.sec?Object.keys(HIS()[AP.sec]||{}):[];
+ var elsew=AP.sec?all.filter(function(e){return admins.indexOf(e.mgmt)>=0&&e.sec!==AP.sec}):[];
+ if(AP.sec&&recorded===0&&elsew.length){
+  var secs={};elsew.forEach(function(e){secs[e.sec||'—']=1});
+  note.style.display='';
+  note.innerHTML='لا يوجد موظف مسجل على '+esc(AP.sec)+'. عدد '+elsew.length+' موظفين تابعين لـ'+esc(admins[0]||'')+' مسجلون حاليًا على '+esc(Object.keys(secs).join('، '))+' في بيانات الموظف.';
+  var b=document.createElement('button');b.type='button';b.textContent=AP.cross?'إخفاء الـ'+elsew.length:'اعرض الـ'+elsew.length;
+  b.style.cssText='margin-inline-start:10px;padding:4px 12px;border:1px solid #C8A15A;background:#fff;border-radius:9px;cursor:pointer;font:inherit';
+  b.onclick=function(){AP.cross=AP.cross?0:1;paint()};
+  note.appendChild(b);
+ }else if(AP.cross&&AP.sec){
+  note.style.display='';
+  note.innerHTML='معروض موظفون مسجلون على قطاع آخر حسب بياناتهم — العرض فقط، مفيش أي تعديل على البيانات.';
+  var b2=document.createElement('button');b2.type='button';b2.textContent='إخفاء';b2.style.cssText='margin-inline-start:10px;padding:4px 12px;border:1px solid #c9d3d6;background:#fff;border-radius:9px;cursor:pointer;font:inherit';
+  b2.onclick=function(){AP.cross=0;paint()};note.appendChild(b2);
+ }else{note.style.display='none';note.innerHTML=''}
 }
 function match(e){
  if(!e)return false;
+ if(AP.sec){
+  var ok=(e.sec||'')===AP.sec;
+  if(!ok&&AP.cross){var adm=Object.keys(HIS()[AP.sec]||{});ok=adm.indexOf(e.mgmt)>=0}
+  if(!ok)return false;
+ }
+ if(AP.mgmt&&(e.mgmt||'')!==AP.mgmt)return false;
  if(AP.dept&&(e.dept||'')!==AP.dept)return false;
+ if(AP.mach&&(e.mach||'')!==AP.mach)return false;
  if(AP.st==='in'&&e.out)return false;
  if(AP.st==='out'&&!e.out)return false;
  return true;
@@ -12579,7 +12652,7 @@ function visible(){
   var e=(typeof employeeByCode==='function')?employeeByCode(c):empList().filter(function(x){return String(x.c)===c})[0];
   var ok=!!e&&match(e);
   tr.style.display=ok?'':'none';
-  if(e)tr.setAttribute('data-ap','1');else tr.removeAttribute('data-ap');
+  if(e){tr.setAttribute('data-ap','1')}else{tr.removeAttribute('data-ap')}
   if(ok)out.push(e);
  });
  var n=document.getElementById('apCount');if(n)n.textContent='المعروض: '+out.length+' من '+empList().length;
@@ -12659,7 +12732,10 @@ function paint(){
 }
 document.addEventListener('change',function(e){
  if(!onTab())return;
- if(e.target&&e.target.id==='apDept'){AP.dept=e.target.value;paint()}
+ if(e.target&&e.target.id==='apSec'){AP.sec=e.target.value;AP.mgmt='';AP.dept='';AP.mach='';AP.cross=0;paint()}
+ if(e.target&&e.target.id==='apMgmt'){AP.mgmt=e.target.value;AP.dept='';AP.mach='';paint()}
+ if(e.target&&e.target.id==='apDept'){AP.dept=e.target.value;AP.mach='';paint()}
+ if(e.target&&e.target.id==='apMach'){AP.mach=e.target.value;paint()}
  if(e.target&&e.target.id==='apSt'){AP.st=e.target.value;paint()}
 },true);
 document.addEventListener('click',function(e){
