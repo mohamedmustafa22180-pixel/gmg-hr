@@ -12959,4 +12959,36 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 })();
 
 </script>
+<script>
+/* ===== V61.6 — حاجز: لو الشاشة الجديدة ما اشتغلتش، رسالة خطأ واضحة بدل الواجهة القديمة ===== */
+(function(){
+'use strict';
+window.__gmgErr=[];
+window.addEventListener('error',function(e){try{window.__gmgErr.push(String((e&&e.message)||e))}catch(x){}});
+function cover(){
+ try{
+  if(document.getElementById('d37'))return;
+  var app=document.getElementById('app');
+  if(app&&!app.classList.contains('show'))return;
+  var p=document.getElementById('gmgFatal');
+  if(!p){
+   p=document.createElement('div');p.id='gmgFatal';
+   p.style.cssText='position:fixed;inset:0;z-index:999999;background:#0E3B43;display:flex;align-items:center;justify-content:center;padding:24px;font-family:inherit;direction:rtl';
+   document.body.appendChild(p);
+  }
+  var msg=(window.__gmgErr&&window.__gmgErr.length)?window.__gmgErr[0]:'الشاشة الجديدة لم تُحمّل';
+  var esc=function(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})};
+  p.innerHTML='<div style="max-width:520px;background:#FAF6EC;color:#123;border:2px solid #C8A15A;border-radius:18px;padding:24px">'
+   +'<h2 style="margin:0 0 10px;font-size:19px;color:#0E3B43">حصل خطأ في تحميل النظام</h2>'
+   +'<p style="margin:0 0 12px;font-size:13.5px;line-height:1.8">الصفحة ما اكتملتش. جرّب تحديث الصفحة (Ctrl+F5). لو الخطأ اتكرر، ابعت الرسالة دي للمسؤول:</p>'
+   +'<pre style="white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid #e2d8c3;border-radius:10px;padding:10px;font-size:12px;direction:ltr;text-align:left;margin:0">'+esc(msg)+'</pre>'
+   +'<button onclick="location.reload()" style="margin-top:12px;padding:10px 18px;border:0;border-radius:10px;background:#0E3B43;color:#fff;font:inherit;cursor:pointer">تحديث الصفحة</button>'
+   +'</div>';
+ }catch(e){}
+}
+var _n=0,_iv=setInterval(function(){_n++;try{cover()}catch(e){}if(_n>90)clearInterval(_iv)},1000);
+setTimeout(cover,2000);setTimeout(cover,5000);
+window.addEventListener('load',function(){setTimeout(cover,1200)});
+})();
+</script>
 </body></html>
